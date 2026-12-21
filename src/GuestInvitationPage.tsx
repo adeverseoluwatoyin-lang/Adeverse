@@ -78,7 +78,8 @@ export default function GuestInvitationPage() {
       {!token && <div className="auth-error">This invitation link is missing its token. Ask the ADEVERSE owner to issue a new invitation.</div>}
       {signedInEmail && !accepted ? <>
         <div className="guest-auth-account"><ShieldCheck size={17}/> Signed in as <strong>{signedInEmail}</strong></div>
-        <p className="guest-auth-intro">Continue to verify this account against the invited email address.</p>
+        <p className="guest-auth-intro">Continue to verify this account against the invited email address. If this is not the invited account, switch accounts first.</p>
+        <button type="button" className="auth-text-button" onClick={async()=>{await supabase?.auth.signOut();setSignedInEmail('');setError('');setMessage('')}}>Use another account</button>
         <button className="auth-submit" disabled={busy || !token} onClick={()=>void accept()}>{busy?'Checking invitation…':'Accept invitation'} <ArrowRight size={17}/></button>
       </> : !accepted && token ? <>
         <div className="guest-auth-tabs"><button className={mode==='signin'?'active':''} onClick={()=>setMode('signin')}>Sign in</button><button className={mode==='signup'?'active':''} onClick={()=>setMode('signup')}>Create account</button></div>
