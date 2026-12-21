@@ -165,7 +165,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
    if(!supabase){if(active){setCloudStatus('offline');setCloudReady(true)}return}
    const {data:userData,error:userError}=await client.auth.getUser()
    if(userError||!userData.user){if(active){setCloudError(userError?.message||'Sign in is required to load your academic records.');setCloudStatus('error')}return}
-   const {data,error}=await supabase.from('academic_office_records').select('record_type,record_data')
+   const {data,error}=await client.from('academic_office_records').select('record_type,record_data')
    if(error){if(active){setCloudError(error.message);setCloudStatus('error')}return}
    if(!active)return
    const cloudRows=new Map((data||[]).map((row:{record_type:string;record_data:unknown})=>[row.record_type,row.record_data]))
