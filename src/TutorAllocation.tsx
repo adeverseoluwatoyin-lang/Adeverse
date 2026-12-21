@@ -8,7 +8,7 @@ type Slot = { id:string; course:string; tutorId:string; day:string; date:string;
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 const load=<T,>(key:string,fallback:T):T=>{try{const v=localStorage.getItem(key);return v?JSON.parse(v) as T:fallback}catch{return fallback}}
 const uid=()=>globalThis.crypto?.randomUUID?.()??String(Date.now()+Math.random())
-const overlaps=(a:Slot,b:Slot)=>a.start<b.end&&b.start<a.end
+const overlaps=(a:Pick<Slot,'start'|'end'>,b:Pick<Slot,'start'|'end'>)=>a.start<b.end&&b.start<a.end
 export default function TutorAllocation({onBack}:{onBack:()=>void}){
  const [tutors,setTutors]=useState<Tutor[]>(()=>load('adeverse-tutors',[]))
  const [slots,setSlots]=useState<Slot[]>(()=>load('adeverse-tutorial-slots',[]))
@@ -61,7 +61,7 @@ export default function TutorAllocation({onBack}:{onBack:()=>void}){
  const persistTutors=(next:Tutor[])=>{setTutors(next);localStorage.setItem('adeverse-tutors',JSON.stringify(next))}
  const persistSlots=(next:Slot[])=>{setSlots(next);localStorage.setItem('adeverse-tutorial-slots',JSON.stringify(next))}
  const dayForDate=(value:string)=>{const d=new Date(value+'T12:00:00');return days[d.getDay()===0?6:d.getDay()-1]}
- const occursOnSameDay=(a:Slot,b:Slot)=>{
+ const occursOnSameDay=(a:Omit<Slot,'id'>,b:Slot)=>{
   if(a.kind==='Fixed weekly'&&b.kind==='Fixed weekly')return a.day===b.day
   if(a.kind==='Fixed weekly')return dayForDate(b.date)===a.day
   if(b.kind==='Fixed weekly')return dayForDate(a.date)===b.day
