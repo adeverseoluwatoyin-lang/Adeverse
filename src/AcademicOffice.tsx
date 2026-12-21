@@ -193,14 +193,15 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
   return()=>{active=false}
  },[])
  useEffect(()=>{
-  const backup=[
+  if(!cloudReady)return
+   const backup=[
    ['adeverse-academic-courses',courses],['adeverse-academic-tasks',tasks],['adeverse-academic-team',team],
    ['adeverse-academic-journal',journal],['adeverse-academic-events',events],['adeverse-academic-resources',resources],
    ['adeverse-academic-reports',reports],['adeverse-academic-presentations',slides],['adeverse-academic-attendance',attendance],
    ['adeverse-academic-assessments',assessments]
   ] as const
   backup.forEach(([key,value])=>localStorage.setItem(key,JSON.stringify(value)))
- },[courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments])
+ },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments])
  useEffect(()=>{
   const client=supabase
    if(!cloudReady||!client)return
