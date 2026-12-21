@@ -5,10 +5,10 @@ import './academic-office.css'
 import { supabase } from './lib/supabase'
 import TutorAllocation from './TutorAllocation'
 
-type Letter = { reference: string; date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
+type Letter = { date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
 const defaultLetter: Letter = {
-  reference: 'U25/MICRO/ACADEMIC/001', date: new Date().toISOString().slice(0,10), recipient: 'All Members, Academic Team', address: 'U25 Microbiology, Ahmadu Bello University, Zaria', subject: 'NOTICE TO MEMBERS OF THE ACADEMIC TEAM',
+  date: new Date().toISOString().slice(0,10), recipient: 'All Members, Academic Team', address: 'U25 Microbiology, Ahmadu Bello University, Zaria', subject: 'NOTICE TO MEMBERS OF THE ACADEMIC TEAM',
   salutation: 'Dear Team Members,', body: 'I write to warmly welcome every member of our Academic Team and to reaffirm our shared commitment to academic excellence, discipline, collaboration and mutual support.\n\nAs we prepare for the activities ahead, members are encouraged to remain actively engaged, share useful academic resources and participate in our planned tutorials and study sessions. Further details and updates will be communicated through our group platform.\n\nLet us work together, support one another and make our academic journey productive and successful. Thank you for your cooperation.', closing: 'Yours in academic service,', signer: 'Adeshina AbdulRahman Shuaib', designation: 'Director, Academic Team · U25 Microbiology'
 }
 const initialRows: TutorialRow[] = [
