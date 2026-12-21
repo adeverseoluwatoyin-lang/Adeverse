@@ -15,9 +15,10 @@ const departments: Department[] = [
   { name: 'Backend Operations & System Control Centre', group: 'FOUNDER CONTROL', description: 'Monitor backend connectivity, diagnose access issues and review system readiness.', icon: MonitorCog, status: 'Foundation', tone: 'cyan' },
   { name: 'Academic Director’s Office', group: 'PERSONAL & ACADEMIC', description: 'Your academic command centre: courses, schedules, assignments and official documents.', icon: GraduationCap, status: 'Planned', tone: 'blue' },
   { name: 'GPA & CGPA Centre', group: 'PERSONAL & ACADEMIC', description: 'Track semester performance, model targets and plan your next academic move.', icon: Activity, status: 'Planned', tone: 'blue' },
-  { name: 'Islamic Hub', group: 'PERSONAL & ACADEMIC', description: 'A calm space for Quran, Hadith, learning, reflection and personal practice.', icon: MoonStar, status: 'Planned', tone: 'emerald' },
+  { name: 'Islamic Centre', group: 'PERSONAL & ACADEMIC', description: 'A dignified Qur’an and Sunnah library with Arabic-only reading and Arabic, English transliteration and translation together.', icon: MoonStar, status: 'Planned', tone: 'emerald' },
   { name: 'Personal Executive Office', group: 'PERSONAL & ACADEMIC', description: 'Bring tasks, plans, correspondence and personal projects into one command centre.', icon: Crown, status: 'Foundation', tone: 'gold' },
   { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Planned', tone: 'silver' },
+  { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Planned', tone: 'violet' },
   { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Shape footage, sound, captions and motion into finished stories.', icon: Video, status: 'Planned', tone: 'violet' },
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Retouch, compose, restore and bring your visual ideas to life.', icon: Image, status: 'Planned', tone: 'cyan' },
   { name: 'Music & Writing Studio', group: 'CREATIVE STUDIOS', description: 'Compose, record, write and develop original creative work.', icon: AudioWaveform, status: 'Planned', tone: 'violet' },
@@ -113,12 +114,12 @@ function App() {
         </section>
 
         <section className="stats-grid">
-          <div className="stat-card"><div className="stat-icon blue"><Grid2X2 size={18}/></div><div><span>DEPARTMENTS IN MASTER PLAN</span><strong>21</strong><small>Across your personal universe</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
+          <div className="stat-card"><div className="stat-icon blue"><Grid2X2 size={18}/></div><div><span>DEPARTMENTS IN MASTER PLAN</span><strong>22</strong><small>Across your personal universe</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
           <div className="stat-card"><div className="stat-icon violet"><Layers3 size={18}/></div><div><span>ACTIVE PROJECTS</span><strong>00</strong><small>Your next chapter starts here</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
           <div className="stat-card"><div className="stat-icon emerald"><CheckCircle2 size={18}/></div><div><span>WORLD STATUS</span><strong className="status-text">Foundation</strong><small>Building carefully · Phase 01</small></div><div className="pulse-ring"/></div>
         </section>
 
-        <section className="section-heading"><div><div className="eyebrow">EXPLORE YOUR WORLD</div><h2>Your departments</h2><p>Different spaces. One connected life.</p></div><span className="section-count">21 SPACES IN THE MASTER PLAN</span></section>
+        <section className="section-heading"><div><div className="eyebrow">EXPLORE YOUR WORLD</div><h2>Your departments</h2><p>Different spaces. One connected life.</p></div><span className="section-count">22 SPACES IN THE MASTER PLAN</span></section>
         <div className="department-tools"><div className="search-box"><Search size={17}/><input id="department-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a department or explore an interest..." /></div><button className="filter-button" onClick={() => setQuery('')}>Clear search <X size={14}/></button></div>
         <div className="department-grid">
           {filtered.map((d) => { const Icon = d.icon; return <button className="department-card" key={d.name} onClick={() => openDepartment(d.name)}><div className="dept-card-top"><div className={`dept-icon tone-${d.tone}`}><Icon size={19} strokeWidth={1.7}/></div><span className={d.status === 'Foundation' ? 'tag tag-foundation' : 'tag'}>{d.status}</span></div><span className="dept-group">{d.group}</span><strong>{d.name}</strong><p>{d.description}</p><div className="dept-open">Explore space <ArrowRight size={14}/></div></button> })}
