@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { ArrowRight, LockKeyhole, ShieldCheck, Stars } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
@@ -28,7 +29,7 @@ export default function GuestInvitationPage() {
     return () => listener.subscription.unsubscribe()
   }, [])
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) return
     setBusy(true); setError(''); setMessage('')
