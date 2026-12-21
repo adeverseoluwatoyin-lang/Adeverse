@@ -180,7 +180,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
    hydrate('team','adeverse-academic-team',defaultTeam,setTeam)
    hydrate('journal','adeverse-academic-journal',[] as JournalEntry[],setJournal)
    hydrate('events','adeverse-academic-events',[] as AcademicEvent[],setEvents)
-   hydrate('resources','adeverse-academic-resources',[] as {title:string;type:string;date:string}[],setResources)
+   hydrate('resources','adeverse-academic-resources',[] as {title:string;type:string;date:string;storagePath?:string;fileName?:string;mimeType?:string;size?:number}[],setResources)
    hydrate('reports','adeverse-academic-reports',[] as {title:string;period:string;summary:string;actions:string;date:string}[],setReports)
    hydrate('presentations','adeverse-academic-presentations',[] as {title:string;audience:string;topic:string;outline:string;date:string}[],setSlides)
    hydrate('attendance','adeverse-academic-attendance',[] as {date:string;session:string;member:string;status:'Present'|'Absent'|'Excused'}[],setAttendance)
