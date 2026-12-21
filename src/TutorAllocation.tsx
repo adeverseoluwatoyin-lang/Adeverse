@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from './lib/supabase'
 import { AlertTriangle, CalendarClock, Download, Plus, Printer, Trash2, Users } from 'lucide-react'
 import './tutor-allocation.css'
 
@@ -16,6 +17,43 @@ export default function TutorAllocation({onBack}:{onBack:()=>void}){
  const [urgent,setUrgent]=useState(false)
  const [message,setMessage]=useState('')
  const [view,setView]=useState<'allocation'|'schedule'>('allocation')
+ const [cloudReady,setCloudReady]=useState(false)
+ const [cloudStatus,setCloudStatus]=useState('loading')
+ useEffect(()=>{
+  let active=true
+  const loadCloud=async()=>{
+   if(!supabase){if(active){setCloudStatus('offline');setCloudReady(true)}return}
+   const {data:userData,error:userError}=await supabase.auth.getUser()
+   if(userError||!userData.user){if(active)setCloudStatus('error');return}
+   const {data,error}=await supabase.from('academic_office_records').select('record_type,record_data').in('record_type',['tutors','tutorial_slots'])
+   if(error){if(active){setCloudStatus('error');setMessage('Cloud load issue: '+error.message)}return}
+   if(!active)return
+   const rows=new Map((data||[]).map((r:{record_type:string;record_data:unknown})=>[r.record_type,r.record_data]))
+   const cloudTutors=rows.get('tutors')
+   const cloudSlots=rows.get('tutorial_slots')
+   if(cloudTutors!==undefined){setTutors(cloudTutors as Tutor[]);localStorage.setItem('adeverse-tutors',JSON.stringify(cloudTutors))}
+   if(cloudSlots!==undefined){setSlots(cloudSlots as Slot[]);localStorage.setItem('adeverse-tutorial-slots',JSON.stringify(cloudSlots))}
+   setCloudStatus('saved');setCloudReady(true)
+  }
+  void loadCloud()
+  return()=>{active=false}
+ },[])
+ useEffect(()=>{
+  if(!cloudReady||!supabase)return
+  const timer=window.setTimeout(async()=>{
+   setCloudStatus('loading')
+   const {data:userData,error:userError}=await supabase.auth.getUser()
+   if(userError||!userData.user){setCloudStatus('error');return}
+   const rows=[
+    {owner_id:userData.user.id,record_type:'tutors',record_data:tutors},
+    {owner_id:userData.user.id,record_type:'tutorial_slots',record_data:slots}
+   ]
+   const {error}=await supabase.from('academic_office_records').upsert(rows,{onConflict:'owner_id,record_type'})
+   if(error){setCloudStatus('error');setMessage('Cloud sync issue: '+error.message)}
+   else setCloudStatus('saved')
+  },650)
+  return()=>window.clearTimeout(timer)
+ },[cloudReady,tutors,slots])
  const persistTutors=(next:Tutor[])=>{setTutors(next);localStorage.setItem('adeverse-tutors',JSON.stringify(next))}
  const persistSlots=(next:Slot[])=>{setSlots(next);localStorage.setItem('adeverse-tutorial-slots',JSON.stringify(next))}
  const conflicts=useMemo(()=>slots.filter(s=>s.kind==='Fixed weekly'||s.date===slot.date).filter(s=>s.id!==slot.id&&((slot.tutorId&&s.tutorId===slot.tutorId&&overlaps(slot,s))||(slot.venue.trim()&&s.venue.toLowerCase()===slot.venue.trim().toLowerCase()&&overlaps(slot,s))||(s.course.toLowerCase()===slot.course.trim().toLowerCase()&&s.day===slot.day&&overlaps(slot,s)))),[slots,slot])
