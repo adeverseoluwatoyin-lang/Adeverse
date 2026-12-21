@@ -16,14 +16,15 @@ export default function GuestInvitationPage() {
   const token = new URLSearchParams(window.location.search).get('token') ?? ''
 
   useEffect(() => {
-    if (!supabase) { setSessionReady(true); return }
+    const client = supabase
+    if (!client) { setSessionReady(true); return }
     const sync = async () => {
-      const { data } = await supabase.auth.getSession()
+      const { data } = await client.auth.getSession()
       setSignedInEmail(data.session?.user.email ?? '')
       setSessionReady(true)
     }
     void sync()
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setSignedInEmail(session?.user.email ?? '')
     })
     return () => listener.subscription.unsubscribe()
@@ -31,11 +32,12 @@ export default function GuestInvitationPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!supabase) return
+    const client = supabase
+    if (!client) return
     setBusy(true); setError(''); setMessage('')
     try {
       if (mode === 'signup') {
-        const { data, error: signUpError } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password })
+        const { data, error: signUpError } = await client.auth.signUp({ email: email.trim().toLowerCase(), password })
         if (signUpError) throw signUpError
         if (!data.session) {
           setMessage('Account created. Confirm your email using the message from Supabase, then return to this invitation link and sign in.')
@@ -44,7 +46,7 @@ export default function GuestInvitationPage() {
         }
         setSignedInEmail(data.user?.email ?? email)
       } else {
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+        const { data, error: signInError } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
         if (signInError) throw signInError
         setSignedInEmail(data.user?.email ?? email)
       }
