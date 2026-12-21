@@ -8,12 +8,17 @@ type Props = { children: ReactNode }
 export default function AuthGate({ children }: Props) {
   const [sessionReady, setSessionReady] = useState(false)
   const [ownerVerified, setOwnerVerified] = useState(false)
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   async function verifyOwner() {
     if (!supabase) {
@@ -51,15 +56,21 @@ export default function AuthGate({ children }: Props) {
       setSessionReady(true)
       return
     }
-    void verifyOwner()
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoveryMode(true)
+        setOwnerVerified(false)
+        setError('')
+        setNotice('Recovery link verified. Create a new password for your ADEVERSE account.')
+        setSessionReady(true)
+      } else if (!session) {
         setOwnerVerified(false)
         setSessionReady(true)
       } else {
         window.setTimeout(() => { void verifyOwner() }, 0)
       }
     })
+    void verifyOwner()
     return () => listener.subscription.unsubscribe()
   }, [])
 
@@ -68,6 +79,7 @@ export default function AuthGate({ children }: Props) {
     if (!supabase) return
     setBusy(true)
     setError('')
+    setNotice('')
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
@@ -76,7 +88,7 @@ export default function AuthGate({ children }: Props) {
       if (signInError) {
         const message = signInError.message.toLowerCase()
         if (message.includes('invalid login credentials')) {
-          setError('Supabase could not match this email and password. Check that you are using the exact email registered under Supabase Authentication → Users. If the password is uncertain, use Forgot password to create a new one.')
+          setError('Supabase could not match this email and password. Check the exact email registered under Supabase Authentication → Users, or use Forgot password to create a new password.')
         } else if (message.includes('email not confirmed')) {
           setError('This account email has not been confirmed. Confirm the email in Supabase Authentication → Users, then try again.')
         } else {
@@ -99,42 +111,103 @@ export default function AuthGate({ children }: Props) {
     }
     setBusy(true)
     setError('')
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: window.location.origin,
-    })
-    setError(resetError
-      ? 'We could not send a recovery email. Check your Supabase email settings.'
-      : 'If password recovery is enabled, a reset link has been sent to your account email.')
-    setBusy(false)
+    setNotice('')
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      })
+      if (resetError) {
+        setError(`We could not send a recovery email: ${resetError.message}`)
+      } else {
+        setNotice('If this email belongs to an ADEVERSE account, Supabase will send a password recovery link. Check your inbox and spam folder.')
+      }
+    } catch (resetException) {
+      setError(resetException instanceof Error ? resetException.message : 'Password recovery could not be started.')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  if (!sessionReady) return <div className="auth-loading">Verifying your private world…</div>
-  if (ownerVerified) return <>{children}</>
+  async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    if (newPassword.length < 8) {
+      setError('Your new password must contain at least 8 characters.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setError('The two passwords do not match.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+      if (updateError) {
+        setError(`Password could not be updated: ${updateError.message}. Request a fresh recovery link if this one has expired.`)
+      } else {
+        await supabase.auth.signOut()
+        setIsRecoveryMode(false)
+        setNewPassword('')
+        setConfirmPassword('')
+        setPassword('')
+        setNotice('Your password has been updated successfully. Sign in with your new password.')
+      }
+    } catch (updateException) {
+      setError(updateException instanceof Error ? updateException.message : 'An unexpected password update error occurred.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!sessionReady && !isRecoveryMode) return <div className="auth-loading">Verifying your private world…</div>
+  if (ownerVerified && !isRecoveryMode) return <>{children}</>
 
   return <main className="auth-screen">
     <div className="auth-orbit auth-orbit-one"/><div className="auth-orbit auth-orbit-two"/>
     <section className="auth-card">
       <div className="auth-brand-mark">A<span/></div>
       <div className="auth-eyebrow"><Stars size={13}/> FOUNDER AUTHENTICATION</div>
-      <h1>Welcome <em>back.</em></h1>
-      <p className="auth-intro">Sign in with your registered owner credentials to enter your private digital universe.</p>
-      {!hasSupabaseConfig ? <div className="auth-warning"><strong>Connection setup required</strong><span>Add the Supabase project URL and publishable key to the Vercel environment variables, then redeploy.</span></div> : <form onSubmit={signIn} className="auth-form">
-        <label>Email address
-          <input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Enter your registered email"/>
-        </label>
-        <label>Password
-          <span className="auth-password-wrap">
-            <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/>
-            <button type="button" className="auth-password-toggle" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
-          </span>
-        </label>
-        <div className="auth-form-options">
-          <label className="auth-remember"><input type="checkbox" checked={rememberMe} onChange={e=>setRememberMe(e.target.checked)}/> Remember this device</label>
-          <button type="button" className="auth-text-button" onClick={resetPassword} disabled={busy}>Forgot password?</button>
-        </div>
-        {error && <div className="auth-error" role="alert">{error}</div>}
-        <button className="auth-submit" disabled={busy}>{busy ? 'Verifying access…' : 'Sign in to ADEVERSE'} <ArrowRight size={17}/></button>
-      </form>}
+      {isRecoveryMode ? <>
+        <h1>Reset <em>password.</em></h1>
+        <p className="auth-intro">Choose a new secure password for your private ADEVERSE account.</p>
+        <form onSubmit={saveNewPassword} className="auth-form">
+          <label>New password
+            <span className="auth-password-wrap">
+              <input type={showNewPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="At least 8 characters"/>
+              <button type="button" className="auth-password-toggle" onClick={()=>setShowNewPassword(v=>!v)} aria-label={showNewPassword ? 'Hide password' : 'Show password'}>{showNewPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
+            </span>
+          </label>
+          <label>Confirm new password
+            <input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Enter the new password again"/>
+          </label>
+          {error && <div className="auth-error" role="alert">{error}</div>}
+          {notice && <div className="auth-success" role="status">{notice}</div>}
+          <button className="auth-submit" disabled={busy}>{busy ? 'Updating password…' : 'Save new password'} <ArrowRight size={17}/></button>
+        </form>
+      </> : <>
+        <h1>Welcome <em>back.</em></h1>
+        <p className="auth-intro">Sign in with your registered owner credentials to enter your private digital universe.</p>
+        {!hasSupabaseConfig ? <div className="auth-warning"><strong>Connection setup required</strong><span>Add the Supabase project URL and publishable key to the Vercel environment variables, then redeploy.</span></div> : <form onSubmit={signIn} className="auth-form">
+          <label>Email address
+            <input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Enter your registered email"/>
+          </label>
+          <label>Password
+            <span className="auth-password-wrap">
+              <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/>
+              <button type="button" className="auth-password-toggle" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
+            </span>
+          </label>
+          <div className="auth-form-options">
+            <label className="auth-remember"><input type="checkbox" checked={rememberMe} onChange={e=>setRememberMe(e.target.checked)}/> Remember this device</label>
+            <button type="button" className="auth-text-button" onClick={resetPassword} disabled={busy}>Forgot password?</button>
+          </div>
+          {error && <div className="auth-error" role="alert">{error}</div>}
+          {notice && <div className="auth-success" role="status">{notice}</div>}
+          <button className="auth-submit" disabled={busy}>{busy ? 'Verifying access…' : 'Sign in to ADEVERSE'} <ArrowRight size={17}/></button>
+        </form>}
+      </>}
       <div className="auth-privacy"><ShieldCheck size={15}/><span>FOUNDER ACCESS · PRIVATE BY DEFAULT</span></div>
       <div className="auth-note"><LockKeyhole size={13}/><span>Only the account assigned the owner role can enter. Public registration is disabled.</span></div>
     </section>
