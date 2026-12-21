@@ -96,7 +96,7 @@ as $$
       and g.status = 'active'
       and g.expires_at > now()
       and lower(trim(department_key)) = any (
-        select lower(trim(d)) from unnest(g.allowed_departments) as d
+        select lower(trim(x.department)) from unnest(g.allowed_departments) as x(department)
       )
   );
 $$;
