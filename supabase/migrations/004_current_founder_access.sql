@@ -1,6 +1,26 @@
--- ADEVERSE: add the current founder Auth account to owner access.
--- Run after 001_owner_profile.sql and 003_founder_owner_access.sql.
--- This is additive and idempotent: it does not remove any existing owner row.
+-- ADEVERSE: secure founder access for the current Auth account.
+-- Run after 001_owner_profile.sql.
+-- This migration is self-contained for app_access; it does not rely on the
+-- older 003 migration, which contains a previous Auth UID.
+-- Additive and idempotent: it does not remove any existing owner row.
+
+create table if not exists public.app_access (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  role text not null check (role in ('owner'))
+);
+
+alter table public.app_access enable row level security;
+
+revoke all on public.app_access from anon;
+revoke insert, update, delete on public.app_access from authenticated;
+grant select on public.app_access to authenticated;
+
+drop policy if exists "Users can read their own app access" on public.app_access;
+create policy "Users can read their own app access"
+  on public.app_access
+  for select
+  to authenticated
+  using (user_id = auth.uid());
 
 do $$
 begin
