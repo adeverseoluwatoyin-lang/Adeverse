@@ -3,6 +3,7 @@ import type { ChangeEvent } from 'react'
 import { ArrowLeft, Download, FileImage, FileText, GraduationCap, Plus, Printer, Save, Trash2, Upload, X } from 'lucide-react'
 import './academic-office.css'
 import { supabase } from './lib/supabase'
+import TutorAllocation from './TutorAllocation'
 
 type Letter = { reference: string; date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
@@ -98,7 +99,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
 }
 
 
-type AcademicSection = 'overview'|'calendar'|'courses'|'assignments'|'team'|'resources'|'journal'|'attendance'|'assessments'|'reports'|'presentations'|'documents'
+type AcademicSection = 'overview'|'calendar'|'courses'|'assignments'|'team'|'resources'|'journal'|'attendance'|'assessments'|'reports'|'presentations'|'documents'|'tutors'
 type AcademicCourse = { code:string; title:string; units:string; lecturer:string; note:string }
 type AcademicTask = { title:string; course:string; due:string; status:'Not started'|'In progress'|'Completed'; priority:'Normal'|'High' }
 type TeamMember = { name:string; role:string; responsibility:string; contact:string }
@@ -210,7 +211,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
   },700)
   return()=>window.clearTimeout(timer)
  },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments])
- const nav:[AcademicSection,string,string][]=[['overview','Overview','Your academic command centre'],['calendar','Calendar & tutorials','Plan sessions and deadlines'],['courses','Courses','Manage course information'],['assignments','Tasks & assignments','Track academic work'],['team','Academic team','People and responsibilities'],['resources','Resource hub','Organise learning materials'],['journal','Academic journal','Record reflections and progress'],['attendance','Attendance register','Record tutorial participation'],['assessments','Quizzes & assessments','Plan academic challenges'],['reports','Performance & reports','Review engagement and outcomes'],['presentations','Presentation studio','Prepare tutorials and briefings'],['documents','Letters & templates','Official documents and timetables']]
+ const nav:[AcademicSection,string,string][]=[['overview','Overview','Your academic command centre'],['calendar','Calendar & tutorials','Plan sessions and deadlines'],['courses','Courses','Manage course information'],['assignments','Tasks & assignments','Track academic work'],['team','Academic team','People and responsibilities'],['resources','Resource hub','Organise learning materials'],['journal','Academic journal','Record reflections and progress'],['attendance','Attendance register','Record tutorial participation'],['assessments','Quizzes & assessments','Plan academic challenges'],['reports','Performance & reports','Review engagement and outcomes'],['presentations','Presentation studio','Prepare tutorials and briefings'],['documents','Letters & templates','Official documents and timetables'],['tutors','Tutor allocation & scheduling','Allocate tutors and organise fixed or urgent tutorials']]
  const today=new Date().toISOString().slice(0,10)
  const pending=tasks.filter(t=>t.status!=='Completed').length
  const upcoming=[...events].filter(e=>e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5)
@@ -226,7 +227,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
  const addAssessment=()=>{if(!assessmentDraft.title.trim()||!assessmentDraft.date){setNotice('Enter an assessment title and date.');return}setAssessments(old=>[{...assessmentDraft},...old]);setAssessmentDraft({title:'',course:'',date:'',kind:'Quiz',details:''});setNotice('Assessment added to the academic plan.')}
  const exportList=(filename:string,rows:unknown[])=>{const blob=new Blob([JSON.stringify(rows,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
  const heading=nav.find(n=>n[0]===section)
- if(section==='documents') return <DocumentStudio onClose={()=>setSection('overview')}/>
+ if(section==='documents') return <DocumentStudio onClose={()=>setSection('overview')}/>\n  if(section==='tutors') return <TutorAllocation onBack={()=>setSection('overview')}/>
  return <div className="academic-overlay" role="dialog" aria-modal="true" aria-label="Academic Director Office">
   <div className="academic-workspace academic-command">
    <header className="academic-top"><button onClick={onClose} className="academic-back"><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="academic-brand"><GraduationCap size={22}/><div><strong>ACADEMIC DIRECTOR'S OFFICE</strong><small>U25 MICROBIOLOGY · AHMADU BELLO UNIVERSITY, ZARIA</small></div></div><button className="academic-close" onClick={onClose}><X size={18}/></button></header>
