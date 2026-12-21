@@ -144,12 +144,12 @@ function App() {
         </section>
 
         <section className="stats-grid">
-          <div className="stat-card"><div className="stat-icon blue"><Grid2X2 size={18}/></div><div><span>DEPARTMENTS IN MASTER PLAN</span><strong>22</strong><small>Across your personal universe</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
+          <div className="stat-card"><div className="stat-icon blue"><Grid2X2 size={18}/></div><div><span>DEPARTMENTS IN MASTER PLAN</span><strong>23</strong><small>Across your personal universe</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
           <div className="stat-card"><div className="stat-icon violet"><Layers3 size={18}/></div><div><span>ACTIVE PROJECTS</span><strong>00</strong><small>Your next chapter starts here</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
           <div className="stat-card"><div className="stat-icon emerald"><CheckCircle2 size={18}/></div><div><span>WORLD STATUS</span><strong className="status-text">Foundation</strong><small>Building carefully · Phase 01</small></div><div className="pulse-ring"/></div>
         </section>
 
-        <section className="section-heading"><div><div className="eyebrow">EXPLORE YOUR WORLD</div><h2>Your departments</h2><p>Different spaces. One connected life.</p></div><span className="section-count">22 SPACES IN THE MASTER PLAN</span></section>
+        <section className="section-heading"><div><div className="eyebrow">EXPLORE YOUR WORLD</div><h2>Your departments</h2><p>Different spaces. One connected life.</p></div><span className="section-count">23 SPACES IN THE MASTER PLAN</span></section>
         <div className="department-tools"><div className="search-box"><Search size={17}/><input id="department-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a department or explore an interest..." /></div><button className="filter-button" onClick={() => setQuery('')}>Clear search <X size={14}/></button></div>
         <div className="department-grid">
           {filtered.map((d) => { const Icon = d.icon; return <button className="department-card" key={d.name} onClick={() => openDepartment(d.name)}><div className="dept-card-top"><div className={`dept-icon tone-${d.tone}`}><Icon size={19} strokeWidth={1.7}/></div><span className={d.status === 'Foundation' ? 'tag tag-foundation' : 'tag'}>{d.status}</span></div><span className="dept-group">{d.group}</span><strong>{d.name}</strong><p>{d.description}</p><div className="dept-open">Explore space <ArrowRight size={14}/></div></button> })}
