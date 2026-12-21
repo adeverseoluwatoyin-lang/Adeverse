@@ -8,8 +8,8 @@ import TutorAllocation from './TutorAllocation'
 type Letter = { date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
 const defaultLetter: Letter = {
-  date: new Date().toISOString().slice(0,10), recipient: 'All Members, Academic Team', address: 'U25 Microbiology, Ahmadu Bello University, Zaria', subject: 'NOTICE TO MEMBERS OF THE ACADEMIC TEAM',
-  salutation: 'Dear Team Members,', body: 'I write to warmly welcome every member of our Academic Team and to reaffirm our shared commitment to academic excellence, discipline, collaboration and mutual support.\n\nAs we prepare for the activities ahead, members are encouraged to remain actively engaged, share useful academic resources and participate in our planned tutorials and study sessions. Further details and updates will be communicated through our group platform.\n\nLet us work together, support one another and make our academic journey productive and successful. Thank you for your cooperation.', closing: 'Yours in academic service,', signer: 'Adeshina AbdulRahman Shuaib', designation: 'Director, Academic Team · U25 Microbiology'
+  date: new Date().toISOString().slice(0,10), recipient: '[Recipient name / office]', address: '[Recipient address]', subject: '[LETTER SUBJECT]',
+  salutation: 'Dear [Recipient],', body: 'Write your letter here. This is your private editable template; review the recipient, details and wording before exporting.', closing: 'Yours faithfully,', signer: 'Adeshina AbdulRahman Shuaib', designation: 'Director, Academic Team · U25 Microbiology'
 }
 const initialRows: TutorialRow[] = [
   { day:'Monday', time:'4:00 PM – 5:30 PM', course:'MTH 101', topic:'Introduction to Mathematics', tutor:'To be assigned', venue:'To be announced' },
