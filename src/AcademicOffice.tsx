@@ -37,11 +37,13 @@ export default function AcademicOffice({ onClose }: { onClose: () => void }) {
   const print = () => { document.body.classList.add('academic-printing'); window.print(); window.setTimeout(()=>document.body.classList.remove('academic-printing'),800) }
   const exportImage = async () => {
     const node=document.getElementById('academic-export-sheet'); if(!node)return
-    const width=1200, height=tab==='letter'?1600:1400, canvas=document.createElement('canvas'); canvas.width=width;canvas.height=height
+    const width=1200, height=tab==='letter'?1600:Math.max(1400,650+rows.length*105), canvas=document.createElement('canvas'); canvas.width=width;canvas.height=height
     const ctx=canvas.getContext('2d'); if(!ctx)return
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height)
-    const drawLogo=(src:string,x:number,y:number)=>{if(!src)return;const img=new Image();img.onload=()=>{ctx.drawImage(img,x,y,100,100)};img.src=src}
-    drawLogo(u25Logo,70,55);drawLogo(abuLogo,1030,55)
+    const loadLogo=(src:string)=>new Promise<HTMLImageElement|undefined>(resolve=>{if(!src){resolve(undefined);return}const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(undefined);img.src=src})
+    const [u25Image,abuImage]=await Promise.all([loadLogo(u25Logo),loadLogo(abuLogo)])
+    if(u25Image){ctx.drawImage(u25Image,70,55,100,100);ctx.drawImage(u25Image,70,height-125,65,65)}
+    if(abuImage){ctx.drawImage(abuImage,1030,55,100,100);ctx.drawImage(abuImage,1065,height-125,65,65)}
     ctx.fillStyle='#123b32';ctx.textAlign='center';ctx.font='bold 34px Georgia';ctx.fillText('U25 MICROBIOLOGY',600,83)
     ctx.font='bold 23px Georgia';ctx.fillText('ACADEMIC TEAM',600,120)
     ctx.fillStyle='#263746';ctx.font='20px Georgia';ctx.fillText('AHMADU BELLO UNIVERSITY, ZARIA',600,155)
@@ -88,7 +90,7 @@ export default function AcademicOffice({ onClose }: { onClose: () => void }) {
           <div className="paper-header"><div className="paper-logo">{u25Logo?<img src={u25Logo}/>:<b>U25<br/>MICROBIOLOGY</b>}</div><div className="paper-heading"><strong>U25 MICROBIOLOGY</strong><b>ACADEMIC TEAM</b><span>AHMADU BELLO UNIVERSITY, ZARIA</span></div><div className="paper-logo">{abuLogo?<img src={abuLogo}/>:<b>ABU<br/>ZARIA</b>}</div></div>
           <div className="paper-rule"/>
           {tab==='letter'?<div className="paper-letter"><div className="paper-ref"><span>Ref: {letter.reference}</span><span>{previewDate}</span></div><p>To: {letter.recipient}<br/>{letter.address}</p><h2>{letter.subject}</h2><p>{letter.salutation}</p><div className="paper-body">{letter.body.split('\n').map((p,i)=><p key={i}>{p}</p>)}</div><p>{letter.closing}</p><div className="paper-signature"><strong>{letter.signer}</strong><span>{letter.designation}</span></div></div>:<div className="paper-timetable"><h2>{week}</h2><p>{term}</p><table><thead><tr>{['Day','Time','Course','Topic','Tutor','Venue'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{[r.day,r.time,r.course,r.topic,r.tutor,r.venue].map((x,j)=><td key={j}>{x}</td>)}</tr>)}</tbody></table></div>}
-          <div className="paper-footer"><strong>U25 MICROBIOLOGY · ACADEMIC TEAM</strong><span>AHMADU BELLO UNIVERSITY, ZARIA</span></div>
+          <div className="paper-footer"><div className="paper-footer-logos"><div>{u25Logo?<img src={u25Logo}/>:<b>U25</b>}</div><strong>U25 MICROBIOLOGY · ACADEMIC TEAM<br/><span>AHMADU BELLO UNIVERSITY, ZARIA</span></strong><div>{abuLogo?<img src={abuLogo}/>:<b>ABU</b>}</div></div></div>
         </article><p className="academic-preview-note">The U25 and ABU logo spaces stay in both the document header and footer. Upload the official image files above to replace the text marks.</p></section>
       </div>
     </div>
