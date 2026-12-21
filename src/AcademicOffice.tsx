@@ -138,7 +138,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
  const [slides,setSlides]=useState<{title:string;audience:string;topic:string;outline:string;date:string}[]>(()=>readStore('adeverse-academic-presentations',[]))
  const [slideDraft,setSlideDraft]=useState({title:'',audience:'U25 Microbiology students',topic:'',outline:''})
  const [attendance,setAttendance]=useState<{date:string;session:string;member:string;status:'Present'|'Absent'|'Excused'}[]>(()=>readStore('adeverse-academic-attendance',[]))
- const [attendanceDraft,setAttendanceDraft]=useState({date:today,session:'Tutorial',member:'',status:'Present' as 'Present'|'Absent'|'Excused'})
+ const [attendanceDraft,setAttendanceDraft]=useState({date:new Date().toISOString().slice(0,10),session:'Tutorial',member:'',status:'Present' as 'Present'|'Absent'|'Excused'})
  const [assessments,setAssessments]=useState<{title:string;course:string;date:string;kind:string;details:string}[]>(()=>readStore('adeverse-academic-assessments',[]))
  const [assessmentDraft,setAssessmentDraft]=useState({title:'',course:'',date:'',kind:'Quiz',details:''})
  useEffect(()=>{localStorage.setItem('adeverse-academic-courses',JSON.stringify(courses))},[courses])
