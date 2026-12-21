@@ -6,6 +6,7 @@ import {
   Sparkles, Target, Trash2, Wallet, X, BookOpen,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import './executive-office.css'
 
 type RecordType = 'task' | 'appointment' | 'project' | 'correspondence' | 'finance' | 'decision' | 'document'
 type OfficeRecord = {
