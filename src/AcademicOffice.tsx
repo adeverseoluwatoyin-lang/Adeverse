@@ -171,7 +171,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
  return <div className="academic-overlay" role="dialog" aria-modal="true" aria-label="Academic Director Office">
   <div className="academic-workspace academic-command">
    <header className="academic-top"><button onClick={onClose} className="academic-back"><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="academic-brand"><GraduationCap size={22}/><div><strong>ACADEMIC DIRECTOR'S OFFICE</strong><small>U25 MICROBIOLOGY · AHMADU BELLO UNIVERSITY, ZARIA</small></div></div><button className="academic-close" onClick={onClose}><X size={18}/></button></header>
-   <div className="academic-intro"><span>U25 MICROBIOLOGY · ACADEMIC LEADERSHIP</span><h1>Learn. Collaborate. <em>Excel.</em></h1><p>Plan the work, support the team, and build a culture of academic excellence.</p></div>
+   <div className="academic-intro"><span>U25 MICROBIOLOGY · ACADEMIC LEADERSHIP</span><h1>Learn. Collaborate. <em>Innovate. Excel.</em></h1><p>Plan the work, support the team, and build a culture of academic excellence.</p></div>
    <div className="academic-command-layout">
     <aside className="academic-side-nav">{nav.map(([id,label,desc])=><button key={id} className={section===id?'active':''} onClick={()=>setSection(id)}><span>{label}</span><small>{desc}</small></button>)}</aside>
     <main className="academic-main">
