@@ -24,10 +24,11 @@ export default function TutorAllocation({onBack}:{onBack:()=>void}){
  useEffect(()=>{
   let active=true
   const loadCloud=async()=>{
-   if(!supabase){if(active){setCloudStatus('offline');setCloudReady(true)}return}
-   const {data:userData,error:userError}=await supabase.auth.getUser()
+   const client=supabase
+   if(!client){if(active){setCloudStatus('offline');setCloudReady(true)}return}
+   const {data:userData,error:userError}=await client.auth.getUser()
    if(userError||!userData.user){if(active)setCloudStatus('error');return}
-   const {data,error}=await supabase.from('academic_office_records').select('record_type,record_data').in('record_type',['tutors','tutorial_slots'])
+   const {data,error}=await client.from('academic_office_records').select('record_type,record_data').in('record_type',['tutors','tutorial_slots'])
    if(error){if(active){setCloudStatus('error');setMessage('Cloud load issue: '+error.message)}return}
    if(!active)return
    const rows=new Map((data||[]).map((r:{record_type:string;record_data:unknown})=>[r.record_type,r.record_data]))
@@ -41,16 +42,17 @@ export default function TutorAllocation({onBack}:{onBack:()=>void}){
   return()=>{active=false}
  },[])
  useEffect(()=>{
-  if(!cloudReady||!supabase)return
+  const client=supabase
+  if(!cloudReady||!client)return
   const timer=window.setTimeout(async()=>{
    setCloudStatus('loading')
-   const {data:userData,error:userError}=await supabase.auth.getUser()
+   const {data:userData,error:userError}=await client.auth.getUser()
    if(userError||!userData.user){setCloudStatus('error');return}
    const rows=[
     {owner_id:userData.user.id,record_type:'tutors',record_data:tutors},
     {owner_id:userData.user.id,record_type:'tutorial_slots',record_data:slots}
    ]
-   const {error}=await supabase.from('academic_office_records').upsert(rows,{onConflict:'owner_id,record_type'})
+   const {error}=await client.from('academic_office_records').upsert(rows,{onConflict:'owner_id,record_type'})
    if(error){setCloudStatus('error');setMessage('Cloud sync issue: '+error.message)}
    else setCloudStatus('saved')
   },650)
@@ -68,7 +70,7 @@ export default function TutorAllocation({onBack}:{onBack:()=>void}){
  const conflicts=useMemo(()=>slots.filter(s=>s.id!==editingSlotId&&occursOnSameDay(slot,s)&&overlaps(slot,s)&&((slot.tutorId&&s.tutorId===slot.tutorId)||(slot.venue.trim()&&s.venue.trim().toLowerCase()===slot.venue.trim().toLowerCase())||(s.course.trim().toLowerCase()===slot.course.trim().toLowerCase()))),[slots,slot,editingSlotId])
  const addTutor=()=>{if(!draft.name.trim()||!draft.courses.trim()){setMessage('Enter the tutor name and at least one allocated course.');return}if(editingTutorId){persistTutors(tutors.map(t=>t.id===editingTutorId?{...draft,id:editingTutorId}:t));setMessage('Tutor details updated.');setEditingTutorId(null)}else{persistTutors([...tutors,{...draft,id:uid()}]);setMessage('Tutor added to the allocation register.')}setDraft({name:'',courses:'',availability:'',contact:'',responsibility:''})}
  const editTutor=(t:Tutor)=>{setDraft({name:t.name,courses:t.courses,availability:t.availability,contact:t.contact,responsibility:t.responsibility});setEditingTutorId(t.id);setView('allocation');setMessage('Update the tutor details, then save changes.')}
- const addSlot=()=>{if(!slot.course.trim()||!slot.tutorId||!slot.venue.trim()){setMessage('Choose a course and tutor, and enter a venue.');return}if(slot.start>=slot.end){setMessage('The end time must be later than the start time.');return}if(conflicts.length){setMessage('Scheduling conflict detected. Resolve the tutor, venue or course overlap before publishing.');return}const saved={...slot,id:editingSlotId??uid(),kind:urgent?'Urgent':slot.kind};persistSlots(editingSlotId?slots.map(s=>s.id===editingSlotId?saved:s):[...slots,saved]);setMessage(editingSlotId?'Tutorial session updated.':urgent?'Urgent tutorial scheduled.':'Tutorial session scheduled.');setEditingSlotId(null);setUrgent(false);setSlot({course:'',tutorId:'',day:'Monday',date:new Date().toISOString().slice(0,10),start:'16:00',end:'17:30',venue:'',topic:'',kind:'Fixed weekly'})}
+ const addSlot=()=>{if(!slot.course.trim()||!slot.tutorId||!slot.venue.trim()){setMessage('Choose a course and tutor, and enter a venue.');return}if(slot.start>=slot.end){setMessage('The end time must be later than the start time.');return}if(conflicts.length){setMessage('Scheduling conflict detected. Resolve the tutor, venue or course overlap before publishing.');return}const saved:Slot={...slot,id:editingSlotId??uid(),kind:urgent?'Urgent':slot.kind};persistSlots(editingSlotId?slots.map(s=>s.id===editingSlotId?saved:s):[...slots,saved]);setMessage(editingSlotId?'Tutorial session updated.':urgent?'Urgent tutorial scheduled.':'Tutorial session scheduled.');setEditingSlotId(null);setUrgent(false);setSlot({course:'',tutorId:'',day:'Monday',date:new Date().toISOString().slice(0,10),start:'16:00',end:'17:30',venue:'',topic:'',kind:'Fixed weekly'})}
  const editSlot=(s:Slot)=>{setSlot({course:s.course,tutorId:s.tutorId,day:s.day,date:s.date,start:s.start,end:s.end,venue:s.venue,topic:s.topic,kind:s.kind==='Urgent'?'One-off':s.kind});setUrgent(s.kind==='Urgent');setEditingSlotId(s.id);setView('schedule');setMessage('Edit the session details, then save changes.')}
  const cancelSlotEdit=()=>{setEditingSlotId(null);setUrgent(false);setSlot({course:'',tutorId:'',day:'Monday',date:new Date().toISOString().slice(0,10),start:'16:00',end:'17:30',venue:'',topic:'',kind:'Fixed weekly'})}
  const addSlot=()=>{if(!slot.course.trim()||!slot.tutorId||!slot.venue.trim()){setMessage('Choose a course and tutor, and enter a venue.');return}if(slot.start>=slot.end){setMessage('The end time must be later than the start time.');return}if(conflicts.length){setMessage('Scheduling conflict detected. Resolve the tutor, venue or course overlap before publishing.');return}persistSlots([...slots,{...slot,id:uid(),kind:urgent?'Urgent':slot.kind}]);setMessage(urgent?'Urgent tutorial scheduled.':'Tutorial session scheduled.')}
