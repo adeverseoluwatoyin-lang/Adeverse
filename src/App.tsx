@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { supabase } from './lib/supabase'
 import BackendOperations from './BackendOperations'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
@@ -6,10 +8,10 @@ import {
   Compass, Crown, FileText, FlaskConical, FolderHeart, Gamepad2,
   GraduationCap, Grid2X2, HeartHandshake, Home, Image, Layers3, LockKeyhole,
   MoonStar, MonitorCog, MoreHorizontal, Plus, Search, Settings2,
-  ShieldCheck, Sparkles, Stars, Sun, Video, X, Zap,
+  ShieldCheck, Sparkles, Stars, Sun, Video, X, Zap, Users, UserPlus, Copy, Clock3, Mail,
 } from 'lucide-react'
 
-type Department = { name: string; group: string; description: string; icon: typeof Atom; status: 'Planned' | 'Foundation'; tone: string }
+type Department = { name: string; group: string; description: string; icon: typeof Atom; status: 'Planned' | 'Foundation'; tone: string }\ntype GuestInvitation = { id: string; invited_email: string; access_level: string; allowed_departments: string[]; expires_at: string; status: string; created_at: string }
 
 const departments: Department[] = [
   { name: 'Backend Operations & System Control Centre', group: 'FOUNDER CONTROL', description: 'Monitor backend connectivity, diagnose access issues and review system readiness.', icon: MonitorCog, status: 'Foundation', tone: 'cyan' },
@@ -33,7 +35,7 @@ const departments: Department[] = [
   { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Planned', tone: 'rose' },
   { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Planned', tone: 'gold' },
   { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned', tone: 'emerald' },
-  { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Planned', tone: 'silver' },
+  { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Planned', tone: 'silver' },\n  { name: 'Guest Network', group: 'FOUNDER CONTROL', description: 'Invite people into selected parts of ADEVERSE while keeping your private spaces protected.', icon: Users, status: 'Foundation', tone: 'cyan' },
 ]
 
 const quickActions = [
@@ -47,7 +49,7 @@ function App() {
   const [active, setActive] = useState('Overview')
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
-  const [backendOpen, setBackendOpen] = useState(false)
+  const [backendOpen, setBackendOpen] = useState(false)\n  const [guestOpen, setGuestOpen] = useState(false)\n  const [guestEmail, setGuestEmail] = useState('')\n  const [guestLevel, setGuestLevel] = useState('explorer')\n  const [guestExpiry, setGuestExpiry] = useState('7')\n  const [guestDepartments, setGuestDepartments] = useState<string[]>([])\n  const [guestInvitations, setGuestInvitations] = useState<GuestInvitation[]>([])\n  const [guestBusy, setGuestBusy] = useState(false)\n  const [guestMessage, setGuestMessage] = useState('')
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('adeverse-theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
   })
@@ -69,12 +71,40 @@ function App() {
 
   const openDepartment = (name: string) => {
     setActive(name)
-    if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
+    if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }\n    if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
       ? 'The Executive Office foundation is being prepared. Its tools will be activated in a later build phase.'
       : `${name} is on the ADEVERSE master roadmap. This space will open as its features are built and tested.`)
   }
 
+  async function loadGuestInvitations() {
+    if (!supabase) return
+    setGuestBusy(true)
+    const { data, error } = await supabase.from('guest_invitations').select('*').order('created_at', { ascending: false }).limit(50)
+    if (error) setGuestMessage(`Guest Network database is not ready: ${error.message}. Run migration 005 in Supabase first.`)
+    else { setGuestInvitations((data ?? []) as GuestInvitation[]); setGuestMessage('') }
+    setGuestBusy(false)
+  }
+
+  async function createGuestInvitation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    setGuestBusy(true); setGuestMessage('')
+    const expires = new Date(Date.now() + Number(guestExpiry) * 24 * 60 * 60 * 1000).toISOString()
+    const { error } = await supabase.from('guest_invitations').insert({
+      invited_email: guestEmail.trim().toLowerCase(),
+      access_level: guestLevel,
+      allowed_departments: guestDepartments,
+      expires_at: expires,
+      status: 'draft',
+      created_by: (await supabase.auth.getUser()).data.user?.id,
+    })
+    if (error) setGuestMessage(`Could not save invitation: ${error.message}`)
+    else { setGuestEmail(''); setGuestDepartments([]); setGuestMessage('Invitation draft saved. Sending and guest access activation will be enabled after the secure invitation service and guest permissions are completed.'); await loadGuestInvitations() }
+    setGuestBusy(false)
+  }
+
+  const guestSpaceOptions = ['Personal Executive Office','Academic Director’s Office','GPA & CGPA Centre','Islamic Centre','Personal Gallery','ADEVERSE AI Intelligence','Learning Academy','Science & Research Centre','A&S Creations HQ','Tiling Workshop','Entertainment Complex']
   const dateLabel = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const timeLabel = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
@@ -133,6 +163,20 @@ function App() {
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {[[Home,'Home','Overview'],[Compass,'Universe','My Universe'],[Grid2X2,'Spaces','Departments'],[Activity,'Progress','Progress'],[Settings2,'More','More']].map(([Icon,label,target])=>{const NavIcon=Icon as typeof Home;return <button key={label as string} className={active===target?'active':''} onClick={()=>{setActive(target as string);if(target==='More')setNotice('Account settings and additional controls will be added in a later phase.')}}><NavIcon size={18}/><span>{label as string}</span></button>})}
       </nav>
+      {guestOpen && <div className="guest-overlay" role="dialog" aria-modal="true" aria-labelledby="guest-title"><section className="guest-panel">
+        <div className="guest-head"><div><span className="eyebrow">FOUNDER CONTROL · INVITATION MANAGEMENT</span><h2 id="guest-title"><Users size={22}/> Guest Network</h2><p>Welcome people into selected ADEVERSE spaces without exposing your private universe.</p></div><button className="backend-close" onClick={()=>setGuestOpen(false)} aria-label="Close"><X size={18}/></button></div>
+        <div className="guest-safety"><ShieldCheck size={17}/><span>Your private gallery, personal AI conversations, academic records, documents, finances and spiritual journal remain private by default.</span></div>
+        <form className="guest-form" onSubmit={createGuestInvitation}>
+          <label>Guest email<input type="email" required value={guestEmail} onChange={e=>setGuestEmail(e.target.value)} placeholder="friend@example.com"/></label>
+          <div className="guest-form-row"><label>Access level<select value={guestLevel} onChange={e=>setGuestLevel(e.target.value)}><option value="explorer">Explorer</option><option value="visitor">Visitor</option><option value="collaborator">Collaborator</option><option value="special_guest">Special Guest</option></select></label><label>Draft expiry<select value={guestExpiry} onChange={e=>setGuestExpiry(e.target.value)}><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label></div>
+          <fieldset><legend>Spaces being considered for access</legend><div className="guest-space-grid">{guestSpaceOptions.map(space=><label key={space}><input type="checkbox" checked={guestDepartments.includes(space)} onChange={e=>setGuestDepartments(old=>e.target.checked?[...old,space]:old.filter(x=>x!==space))}/>{space}</label>)}</div></fieldset>
+          <button className="backend-run" disabled={guestBusy}><UserPlus size={16}/>{guestBusy?'Saving…':'Save invitation draft'}</button>
+        </form>
+        {guestMessage && <div className="guest-message" role="status">{guestMessage}</div>}
+        <div className="guest-list-head"><h3>Invitation records</h3><button className="guest-refresh" onClick={()=>void loadGuestInvitations()} disabled={guestBusy}>Refresh</button></div>
+        {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small></div></article>)}</div>}
+        <div className="guest-notice"><strong>Secure rollout:</strong> These are invitation drafts only. Email delivery, one-time invitation links, guest sign-in and department-level enforcement will be activated through a trusted backend service before anyone can enter as a guest. This prevents accidental exposure of your owner-only data.</div>
+      </section></div>}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
