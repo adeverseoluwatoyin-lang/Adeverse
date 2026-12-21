@@ -93,6 +93,28 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     add('Storage monitoring', 'Skipped', 'Bucket usage and file diagnostics need a protected server-side endpoint.')
     add('Backup & recovery', 'Skipped', 'Backup status cannot be confirmed until a secure provider integration is configured.')
 
+    const counts = {
+      passed: results.filter(item => item.state === 'Passed').length,
+      warning: results.filter(item => item.state === 'Warning').length,
+      failed: results.filter(item => item.state === 'Failed').length,
+      skipped: results.filter(item => item.state === 'Skipped').length,
+    }
+    const overall = counts.failed > 0 ? 'attention' : counts.warning > 0 || counts.skipped > 0 ? 'warning' : 'healthy'
+    try {
+      const { error } = await supabase.rpc('record_backend_diagnostic', {
+        p_overall_status: overall,
+        p_passed_count: counts.passed,
+        p_warning_count: counts.warning,
+        p_failed_count: counts.failed,
+        p_skipped_count: counts.skipped,
+        p_checks: results.map(({ label, state, detail, duration }) => ({ label, state, detail, duration: duration ?? null })),
+      })
+      if (error) add('Diagnostic history', 'Warning', `Checks ran, but history was not saved. Apply migration 002_backend_diagnostics.sql. ${error.message}`)
+      else add('Diagnostic history', 'Passed', 'This diagnostic run was securely saved to the owner-only history table.')
+    } catch (error) {
+      add('Diagnostic history', 'Warning', `Checks ran, but history could not be saved: ${errorMessage(error)}`)
+    }
+
     setChecks(results)
     setLastRun(new Date().toLocaleString())
     setBusy(false)
