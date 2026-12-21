@@ -162,9 +162,9 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
   const loadCloud=async()=>{
    if(!supabase){if(active){setCloudStatus('offline');setCloudReady(true)}return}
    const {data:userData,error:userError}=await supabase.auth.getUser()
-   if(userError||!userData.user){if(active){setCloudError(userError?.message||'Sign in is required to load your academic records.');setCloudStatus('error');setCloudReady(true)}return}
+   if(userError||!userData.user){if(active){setCloudError(userError?.message||'Sign in is required to load your academic records.');setCloudStatus('error')}return}
    const {data,error}=await supabase.from('academic_office_records').select('record_type,record_data')
-   if(error){if(active){setCloudError(error.message);setCloudStatus('error');setCloudReady(true)}return}
+   if(error){if(active){setCloudError(error.message);setCloudStatus('error')}return}
    if(!active)return
    const cloudRows=new Map((data||[]).map((row:{record_type:string;record_data:unknown})=>[row.record_type,row.record_data]))
    const hydrate=<T,>(type:string,key:string,fallback:T,setter:(value:T)=>void)=>{
