@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { ArrowLeft, Download, FileImage, FileText, GraduationCap, Plus, Printer, Save, Trash2, Upload, X } from 'lucide-react'
 import './academic-office.css'
+import { supabase } from './lib/supabase'
 
 type Letter = { reference: string; date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
@@ -141,16 +142,74 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
  const [attendanceDraft,setAttendanceDraft]=useState({date:new Date().toISOString().slice(0,10),session:'Tutorial',member:'',status:'Present' as 'Present'|'Absent'|'Excused'})
  const [assessments,setAssessments]=useState<{title:string;course:string;date:string;kind:string;details:string}[]>(()=>readStore('adeverse-academic-assessments',[]))
  const [assessmentDraft,setAssessmentDraft]=useState({title:'',course:'',date:'',kind:'Quiz',details:''})
- useEffect(()=>{localStorage.setItem('adeverse-academic-courses',JSON.stringify(courses))},[courses])
- useEffect(()=>{localStorage.setItem('adeverse-academic-tasks',JSON.stringify(tasks))},[tasks])
- useEffect(()=>{localStorage.setItem('adeverse-academic-team',JSON.stringify(team))},[team])
- useEffect(()=>{localStorage.setItem('adeverse-academic-journal',JSON.stringify(journal))},[journal])
- useEffect(()=>{localStorage.setItem('adeverse-academic-events',JSON.stringify(events))},[events])
- useEffect(()=>{localStorage.setItem('adeverse-academic-resources',JSON.stringify(resources))},[resources])
- useEffect(()=>{localStorage.setItem('adeverse-academic-reports',JSON.stringify(reports))},[reports])
- useEffect(()=>{localStorage.setItem('adeverse-academic-presentations',JSON.stringify(slides))},[slides])
- useEffect(()=>{localStorage.setItem('adeverse-academic-attendance',JSON.stringify(attendance))},[attendance])
- useEffect(()=>{localStorage.setItem('adeverse-academic-assessments',JSON.stringify(assessments))},[assessments])
+ const [cloudReady,setCloudReady]=useState(false)
+ const [cloudStatus,setCloudStatus]=useState<'loading'|'saved'|'error'|'offline'>('loading')
+ const [cloudError,setCloudError]=useState('')
+ const academicData = {
+  courses,
+  tasks,
+  team,
+  journal,
+  events,
+  resources,
+  reports,
+  presentations:slides,
+  attendance,
+  assessments
+ }
+ useEffect(()=>{
+  let active=true
+  const loadCloud=async()=>{
+   if(!supabase){if(active){setCloudStatus('offline');setCloudReady(true)}return}
+   const {data:userData,error:userError}=await supabase.auth.getUser()
+   if(userError||!userData.user){if(active){setCloudError(userError?.message||'Sign in is required to load your academic records.');setCloudStatus('error');setCloudReady(true)}return}
+   const {data,error}=await supabase.from('academic_office_records').select('record_type,record_data')
+   if(error){if(active){setCloudError(error.message);setCloudStatus('error');setCloudReady(true)}return}
+   if(!active)return
+   const cloudRows=new Map((data||[]).map((row:{record_type:string;record_data:unknown})=>[row.record_type,row.record_data]))
+   const hydrate=<T,>(type:string,key:string,fallback:T,setter:(value:T)=>void)=>{
+    const cloudValue=cloudRows.get(type)
+    if(cloudValue!==undefined&&cloudValue!==null){setter(cloudValue as T);return}
+    const localValue=readStore<T|null>(key,null)
+    setter(localValue??fallback)
+   }
+   hydrate('courses','adeverse-academic-courses',defaultCourses,setCourses)
+   hydrate('tasks','adeverse-academic-tasks',[] as AcademicTask[],setTasks)
+   hydrate('team','adeverse-academic-team',defaultTeam,setTeam)
+   hydrate('journal','adeverse-academic-journal',[] as JournalEntry[],setJournal)
+   hydrate('events','adeverse-academic-events',[] as AcademicEvent[],setEvents)
+   hydrate('resources','adeverse-academic-resources',[] as {title:string;type:string;date:string}[],setResources)
+   hydrate('reports','adeverse-academic-reports',[] as {title:string;period:string;summary:string;actions:string;date:string}[],setReports)
+   hydrate('presentations','adeverse-academic-presentations',[] as {title:string;audience:string;topic:string;outline:string;date:string}[],setSlides)
+   hydrate('attendance','adeverse-academic-attendance',[] as {date:string;session:string;member:string;status:'Present'|'Absent'|'Excused'}[],setAttendance)
+   hydrate('assessments','adeverse-academic-assessments',[] as {title:string;course:string;date:string;kind:string;details:string}[],setAssessments)
+   setCloudStatus('saved')
+   setCloudReady(true)
+  }
+  void loadCloud()
+  return()=>{active=false}
+ },[])
+ useEffect(()=>{
+  const backup=[
+   ['adeverse-academic-courses',courses],['adeverse-academic-tasks',tasks],['adeverse-academic-team',team],
+   ['adeverse-academic-journal',journal],['adeverse-academic-events',events],['adeverse-academic-resources',resources],
+   ['adeverse-academic-reports',reports],['adeverse-academic-presentations',slides],['adeverse-academic-attendance',attendance],
+   ['adeverse-academic-assessments',assessments]
+  ] as const
+  backup.forEach(([key,value])=>localStorage.setItem(key,JSON.stringify(value)))
+ },[courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments])
+ useEffect(()=>{
+  if(!cloudReady||!supabase)return
+  const timer=window.setTimeout(async()=>{
+   setCloudStatus('loading')
+   const {data:userData,error:userError}=await supabase.auth.getUser()
+   if(userError||!userData.user){setCloudError(userError?.message||'Sign in is required to save.');setCloudStatus('error');return}
+   const rows=Object.entries(academicData).map(([record_type,record_data])=>({owner_id:userData.user.id,record_type,record_data,updated_at:new Date().toISOString()}))
+   const {error}=await supabase.from('academic_office_records').upsert(rows,{onConflict:'owner_id,record_type'})
+   if(error){setCloudError(error.message);setCloudStatus('error')}else{setCloudError('');setCloudStatus('saved')}
+  },700)
+  return()=>window.clearTimeout(timer)
+ },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments])
  const nav:[AcademicSection,string,string][]=[['overview','Overview','Your academic command centre'],['calendar','Calendar & tutorials','Plan sessions and deadlines'],['courses','Courses','Manage course information'],['assignments','Tasks & assignments','Track academic work'],['team','Academic team','People and responsibilities'],['resources','Resource hub','Organise learning materials'],['journal','Academic journal','Record reflections and progress'],['attendance','Attendance register','Record tutorial participation'],['assessments','Quizzes & assessments','Plan academic challenges'],['reports','Performance & reports','Review engagement and outcomes'],['presentations','Presentation studio','Prepare tutorials and briefings'],['documents','Letters & templates','Official documents and timetables']]
  const today=new Date().toISOString().slice(0,10)
  const pending=tasks.filter(t=>t.status!=='Completed').length
@@ -175,6 +234,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
    <div className="academic-command-layout">
     <aside className="academic-side-nav">{nav.map(([id,label,desc])=><button key={id} className={section===id?'active':''} onClick={()=>setSection(id)}><span>{label}</span><small>{desc}</small></button>)}</aside>
     <main className="academic-main">
+     <div className="academic-cloud-status" role="status">{cloudStatus==='loading'?'Syncing academic records…':cloudStatus==='saved'?'Cloud records synchronised':cloudStatus==='offline'?'Cloud sync unavailable — local backup only':'Cloud sync needs attention'}{cloudError&&<small>{cloudError}</small>}</div>
      <div className="academic-section-heading"><div><span>ACADEMIC DIRECTOR'S WORKSPACE</span><h2>{heading?.[1]}</h2><p>{heading?.[2]}</p></div>{section!=='overview'&&section!=='documents'&&<button className="academic-export-btn" onClick={()=>exportList('U25-'+section+'.json',section==='courses'?courses:section==='assignments'?tasks:section==='team'?team:section==='journal'?journal:section==='calendar'?events:section==='reports'?reports:section==='presentations'?slides:section==='attendance'?attendance:section==='assessments'?assessments:resources)}><Download size={15}/> Export records</button>}</div>
      {section==='overview'&&<div className="academic-overview">
       <div className="academic-welcome-card"><div><span>DIRECTOR'S DESK</span><h3>Good work begins with a clear plan.</h3><p>Coordinate structured tutorials, academic resources, team engagement, assessments and scientific development for U25 Microbiology.</p></div><GraduationCap size={42}/></div>
