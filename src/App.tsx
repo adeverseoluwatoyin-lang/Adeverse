@@ -11,7 +11,8 @@ import {
   ShieldCheck, Sparkles, Stars, Sun, Video, X, Zap, Users, UserPlus, Copy, Clock3, Mail,
 } from 'lucide-react'
 
-type Department = { name: string; group: string; description: string; icon: typeof Atom; status: 'Planned' | 'Foundation'; tone: string }\ntype GuestInvitation = { id: string; invited_email: string; access_level: string; allowed_departments: string[]; expires_at: string; status: string; created_at: string }
+type Department = { name: string; group: string; description: string; icon: typeof Atom; status: 'Planned' | 'Foundation'; tone: string }
+type GuestInvitation = { id: string; invited_email: string; access_level: string; allowed_departments: string[]; expires_at: string; status: string; created_at: string }
 
 const departments: Department[] = [
   { name: 'Backend Operations & System Control Centre', group: 'FOUNDER CONTROL', description: 'Monitor backend connectivity, diagnose access issues and review system readiness.', icon: MonitorCog, status: 'Foundation', tone: 'cyan' },
@@ -35,7 +36,8 @@ const departments: Department[] = [
   { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Planned', tone: 'rose' },
   { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Planned', tone: 'gold' },
   { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned', tone: 'emerald' },
-  { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Planned', tone: 'silver' },\n  { name: 'Guest Network', group: 'FOUNDER CONTROL', description: 'Invite people into selected parts of ADEVERSE while keeping your private spaces protected.', icon: Users, status: 'Foundation', tone: 'cyan' },
+  { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Planned', tone: 'silver' },
+  { name: 'Guest Network', group: 'FOUNDER CONTROL', description: 'Invite people into selected parts of ADEVERSE while keeping your private spaces protected.', icon: Users, status: 'Foundation', tone: 'cyan' },
 ]
 
 const quickActions = [
@@ -49,7 +51,15 @@ function App() {
   const [active, setActive] = useState('Overview')
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
-  const [backendOpen, setBackendOpen] = useState(false)\n  const [guestOpen, setGuestOpen] = useState(false)\n  const [guestEmail, setGuestEmail] = useState('')\n  const [guestLevel, setGuestLevel] = useState('explorer')\n  const [guestExpiry, setGuestExpiry] = useState('7')\n  const [guestDepartments, setGuestDepartments] = useState<string[]>([])\n  const [guestInvitations, setGuestInvitations] = useState<GuestInvitation[]>([])\n  const [guestBusy, setGuestBusy] = useState(false)\n  const [guestMessage, setGuestMessage] = useState('')
+  const [backendOpen, setBackendOpen] = useState(false)
+  const [guestOpen, setGuestOpen] = useState(false)
+  const [guestEmail, setGuestEmail] = useState('')
+  const [guestLevel, setGuestLevel] = useState('explorer')
+  const [guestExpiry, setGuestExpiry] = useState('7')
+  const [guestDepartments, setGuestDepartments] = useState<string[]>([])
+  const [guestInvitations, setGuestInvitations] = useState<GuestInvitation[]>([])
+  const [guestBusy, setGuestBusy] = useState(false)
+  const [guestMessage, setGuestMessage] = useState('')
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('adeverse-theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
   })
@@ -71,7 +81,8 @@ function App() {
 
   const openDepartment = (name: string) => {
     setActive(name)
-    if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }\n    if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
+    if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
+    if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
       ? 'The Executive Office foundation is being prepared. Its tools will be activated in a later build phase.'
       : `${name} is on the ADEVERSE master roadmap. This space will open as its features are built and tested.`)
