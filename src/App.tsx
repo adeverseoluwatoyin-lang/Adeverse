@@ -8,7 +8,7 @@ import {
   Compass, Crown, FileText, FlaskConical, FolderHeart, Gamepad2,
   GraduationCap, Grid2X2, HeartHandshake, Home, Image, Layers3, LockKeyhole,
   MoonStar, MonitorCog, MoreHorizontal, Plus, Search, Settings2,
-  ShieldCheck, Sparkles, Stars, Sun, Video, X, Zap, Users, UserPlus, Copy, Clock3, Mail,
+  ShieldCheck, Sparkles, Stars, Sun, Video, X, Zap, Users, UserPlus, Clock3, Mail,
 } from 'lucide-react'
 
 type Department = { name: string; group: string; description: string; icon: typeof Atom; status: 'Planned' | 'Foundation'; tone: string }
