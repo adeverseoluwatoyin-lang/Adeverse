@@ -163,7 +163,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
   let active=true
   const loadCloud=async()=>{
    if(!supabase){if(active){setCloudStatus('offline');setCloudReady(true)}return}
-   const {data:userData,error:userError}=await supabase.auth.getUser()
+   const {data:userData,error:userError}=await client.auth.getUser()
    if(userError||!userData.user){if(active){setCloudError(userError?.message||'Sign in is required to load your academic records.');setCloudStatus('error')}return}
    const {data,error}=await supabase.from('academic_office_records').select('record_type,record_data')
    if(error){if(active){setCloudError(error.message);setCloudStatus('error')}return}
@@ -207,7 +207,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
    const {data:userData,error:userError}=await supabase.auth.getUser()
    if(userError||!userData.user){setCloudError(userError?.message||'Sign in is required to save.');setCloudStatus('error');return}
    const rows=Object.entries(academicData).map(([record_type,record_data])=>({owner_id:userData.user.id,record_type,record_data,updated_at:new Date().toISOString()}))
-   const {error}=await supabase.from('academic_office_records').upsert(rows,{onConflict:'owner_id,record_type'})
+   const {error}=await client.from('academic_office_records').upsert(rows,{onConflict:'owner_id,record_type'})
    if(error){setCloudError(error.message);setCloudStatus('error')}else{setCloudError('');setCloudStatus('saved')}
   },700)
   return()=>window.clearTimeout(timer)
@@ -235,7 +235,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
    <header className="academic-top"><button onClick={onClose} className="academic-back"><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="academic-brand"><GraduationCap size={22}/><div><strong>ACADEMIC DIRECTOR'S OFFICE</strong><small>U25 MICROBIOLOGY · AHMADU BELLO UNIVERSITY, ZARIA</small></div></div><button className="academic-close" onClick={onClose}><X size={18}/></button></header>
    <div className="academic-intro"><span>U25 MICROBIOLOGY · ACADEMIC LEADERSHIP</span><h1>Learn. Collaborate. <em>Innovate. Excel.</em></h1><p>Plan the work, support the team, and build a culture of academic excellence.</p></div>
    <div className="academic-command-layout">
-    <aside className="academic-side-nav">{nav.map(([id,label,desc])=><button key={id} className={section===id?'active':''} onClick={()=>setSection(id)}><span>{label}</span><small>{desc}</small></button>)}</aside>
+    <aside className="academic-side-nav">{nav.map(([id,label,desc])=><button key={id} className={String(section)===id?'active':''} onClick={()=>setSection(id)}><span>{label}</span><small>{desc}</small></button>)}</aside>
     <main className="academic-main">
      <div className="academic-cloud-status" role="status">{cloudStatus==='loading'?'Syncing academic records…':cloudStatus==='saved'?'Cloud records synchronised':cloudStatus==='offline'?'Cloud sync unavailable — local backup only':'Cloud sync needs attention'}{cloudError&&<small>{cloudError}</small>}</div>
      <div className="academic-section-heading"><div><span>ACADEMIC DIRECTOR'S WORKSPACE</span><h2>{heading?.[1]}</h2><p>{heading?.[2]}</p></div>{section!=='overview'&&section!=='documents'&&<button className="academic-export-btn" onClick={()=>exportList('U25-'+section+'.json',section==='courses'?courses:section==='assignments'?tasks:section==='team'?team:section==='journal'?journal:section==='calendar'?events:section==='reports'?reports:section==='presentations'?slides:section==='attendance'?attendance:section==='assessments'?assessments:resources)}><Download size={15}/> Export records</button>}</div>
