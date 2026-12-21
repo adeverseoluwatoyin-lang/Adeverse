@@ -98,3 +98,65 @@
 .academic-secondary-action{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:11px 15px;border:1px solid #c7d9d3;border-radius:12px;background:#f2f7f5;color:#164b3d;font:600 13px inherit;cursor:pointer;transition:background .18s ease,transform .18s ease}
 .academic-secondary-action:hover{background:#e5f0ec;transform:translateY(-1px)}
 .academic-journal-entry .academic-row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+
+/* Approved U25 Microbiology formal-letter template */
+.academic-paper:has(.u25-letterhead){width:100%;min-height:297mm;padding:0;display:flex;flex-direction:column;overflow:hidden;position:relative;background:#fff}
+.u25-letterhead{position:relative;padding:11mm 8mm 0;min-height:53mm;color:#075b43;background:radial-gradient(ellipse at 100% 0%,#075b43 0 15%,transparent 15.3%),linear-gradient(130deg,#fff 0 76%,#f8fbf9 76% 100%);isolation:isolate}
+.u25-letterhead:after{content:"";position:absolute;z-index:-1;right:-12mm;top:-18mm;width:68mm;height:38mm;border-radius:0 0 0 100%;border:5mm solid #e6b83f;border-top:0;border-right:0;transform:rotate(8deg);opacity:.95}
+.u25-letterhead-top{display:grid;grid-template-columns:29mm 1fr 32mm;align-items:center;gap:4mm;min-height:27mm}
+.u25-crest{width:26mm;height:28mm;display:grid;place-items:center;color:#087b59;border-right:1px solid #087b59;padding-right:3mm}
+.u25-crest svg{width:24mm;height:27mm}
+.u25-letterhead-title{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1mm;color:#075b43}
+.u25-letterhead-title>strong{font:bold 15pt Georgia,serif;letter-spacing:.3px;white-space:nowrap}
+.u25-letterhead-title>span{font:700 8pt Arial,sans-serif;letter-spacing:3px}
+.u25-letterhead-title>i{width:100%;height:1px;background:#269b79;margin:1mm 0}
+.u25-letterhead-title>b{font:900 23pt Arial,sans-serif;letter-spacing:-.7px;white-space:nowrap}
+.u25-microscope{height:28mm;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#075b43;background:radial-gradient(circle,#d8f2e8 0 48%,transparent 50%)}
+.u25-microscope>span{font-size:37pt;line-height:1}
+.u25-microscope>small{font:bold 5.5pt Arial;letter-spacing:1px;text-align:center}
+.u25-office-banner{margin:2mm auto 0;width:79%;border-radius:20mm;padding:2mm 3mm;background:#075b43;color:white;text-align:center;font:bold 10pt Arial,sans-serif;letter-spacing:.5px}
+.u25-motto{display:flex;align-items:center;justify-content:center;gap:5mm;margin:3mm 0 0;color:#087b59}
+.u25-motto>i{height:1mm;flex:1;background:#e6b83f}
+.u25-motto>strong{font:bold italic 11pt Arial,sans-serif;letter-spacing:1px;white-space:nowrap}
+.academic-paper:has(.u25-letterhead) .paper-letter{position:relative;z-index:1;flex:1;min-height:0;padding:7mm 13mm 8mm;font-size:11pt;line-height:1.75}
+.academic-paper:has(.u25-letterhead) .paper-letter:before{content:"";position:absolute;z-index:-1;left:50%;top:48%;width:115mm;height:115mm;transform:translate(-50%,-50%);opacity:.075;background-image:radial-gradient(ellipse at center,transparent 28%,#169a70 29%,transparent 30%),linear-gradient(45deg,transparent 48%,#169a70 49%,transparent 51%);border-radius:50%;pointer-events:none}
+.academic-paper:has(.u25-letterhead) .paper-date{margin:0 0 10mm;font-size:10pt}
+.academic-paper:has(.u25-letterhead) .paper-letter>p{margin:0 0 5mm}
+.academic-paper:has(.u25-letterhead) .paper-letter h2{font-size:12pt;margin:6mm 0 5mm;color:#153b2f;text-decoration:underline;text-underline-offset:2px}
+.academic-paper:has(.u25-letterhead) .paper-body p{margin:0 0 4mm}
+.academic-paper:has(.u25-letterhead) .paper-signature{margin-top:8mm}
+.academic-paper:has(.u25-letterhead) .paper-signature strong{font-family:"Brush Script MT","Segoe Script","URW Chancery L",cursive;font-style:italic;font-size:21pt;color:#075b43}
+.academic-paper:has(.u25-letterhead) .paper-signature span{font-size:10pt}
+.u25-letter-footer{height:34mm;flex:none;display:grid;grid-template-columns:24% 1fr 25%;align-items:center;gap:3mm;padding:4mm 7mm 3mm;color:#fff;background:linear-gradient(170deg,#087d5b,#034a39 48%,#063c31);border-top:2mm solid #e4b83d;position:relative;overflow:hidden}
+.u25-letter-footer:before{content:"";position:absolute;left:-18mm;bottom:-22mm;width:65mm;height:56mm;border:2mm solid #e4b83d;border-radius:50%;background:radial-gradient(circle at 50% 50%,#0d9b70,#034b39 68%);opacity:.95}
+.u25-footer-art{z-index:1;display:grid;place-items:center;height:100%;font-size:35pt}
+.u25-footer-copy{z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.5mm;border-right:1px solid #e6bd4b;padding-right:3mm}
+.u25-footer-copy>strong{font:bold 11pt Arial,sans-serif;white-space:nowrap}
+.u25-footer-copy>i{width:95%;height:1mm;background:#e6bd4b}
+.u25-footer-copy>b{font:bold 12pt Arial,sans-serif}
+.u25-footer-copy>em{font:italic 11pt Georgia,serif}
+.u25-footer-science{z-index:1;display:flex;align-items:center;justify-content:center;gap:2mm;flex-wrap:wrap}
+.u25-footer-science>span{width:10mm;height:10mm;border:1px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:16pt}
+.u25-footer-science>small{width:100%;text-align:center;font:italic 8pt Georgia,serif;line-height:1.25}
+@media print{
+ .academic-paper:has(.u25-letterhead){width:210mm;min-height:297mm;height:297mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .u25-letterhead,.u25-letter-footer,.u25-office-banner,.u25-motto>i,.u25-footer-copy>i{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+@media(max-width:560px){
+ .u25-letterhead{padding:7mm 4mm 0;min-height:43mm}
+ .u25-letterhead-top{grid-template-columns:18mm 1fr 19mm;gap:2mm}
+ .u25-crest{width:17mm;height:22mm;padding-right:1mm}
+ .u25-crest svg{width:16mm;height:20mm}
+ .u25-letterhead-title>strong{font-size:8pt}
+ .u25-letterhead-title>span{font-size:5pt;letter-spacing:1.5px}
+ .u25-letterhead-title>b{font-size:13pt}
+ .u25-microscope>span{font-size:24pt}
+ .u25-office-banner{width:92%;font-size:7pt}
+ .u25-motto{gap:2mm}.u25-motto>strong{font-size:7pt;letter-spacing:.3px}
+ .academic-paper:has(.u25-letterhead) .paper-letter{padding:6mm 7mm}
+ .u25-letter-footer{height:29mm;grid-template-columns:18% 1fr 23%;padding:3mm}
+ .u25-footer-copy>strong{font-size:7pt}.u25-footer-copy>b{font-size:8pt}.u25-footer-copy>em{font-size:7pt}
+ .u25-footer-art{font-size:22pt}.u25-footer-science>span{width:7mm;height:7mm;font-size:10pt}
+ .u25-footer-science>small{font-size:6pt}
+}
