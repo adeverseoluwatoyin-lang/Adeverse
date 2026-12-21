@@ -206,7 +206,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
    ['adeverse-academic-assessments',assessments],['adeverse-academic-announcements',announcements]
   ] as const
   backup.forEach(([key,value])=>localStorage.setItem(key,JSON.stringify(value)))
- },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments])
+ },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments,announcements])
  useEffect(()=>{
   const client=supabase
    if(!cloudReady||!client)return
@@ -219,7 +219,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
    if(error){setCloudError(error.message);setCloudStatus('error')}else{setCloudError('');setCloudStatus('saved')}
   },700)
   return()=>window.clearTimeout(timer)
- },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments])
+ },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments,announcements])
  const nav:[AcademicSection,string,string][]=[['overview','Overview','Your academic command centre'],['calendar','Calendar & tutorials','Plan sessions and deadlines'],['courses','Courses','Manage course information'],['assignments','Tasks & assignments','Track academic work'],['team','Academic team','People and responsibilities'],['resources','Resource hub','Organise learning materials'],['journal','Academic journal','Record reflections and progress'],['attendance','Attendance register','Record tutorial participation'],['assessments','Quizzes & assessments','Plan academic challenges'],['reports','Performance & reports','Review engagement and outcomes'],['presentations','Presentation studio','Prepare tutorials and briefings'],['documents','Letters & templates','Official documents and timetables'],['tutors','Tutor allocation & scheduling','Allocate tutors and organise fixed or urgent tutorials'],['announcements','Announcements & engagement','Prepare team notices and engagement updates']]
  const today=new Date().toISOString().slice(0,10)
  const pending=tasks.filter(t=>t.status!=='Completed').length
