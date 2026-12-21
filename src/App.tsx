@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import BackendOperations from './BackendOperations'
+import ExecutiveOffice from './ExecutiveOffice'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
   Box, BrainCircuit, CalendarDays, Camera, CheckCircle2, ChevronDown,
@@ -52,6 +53,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [backendOpen, setBackendOpen] = useState(false)
+  const [executiveOpen, setExecutiveOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
   const [guestLevel, setGuestLevel] = useState('explorer')
@@ -82,6 +84,8 @@ function App() {
   const openDepartment = (name: string) => {
     setActive(name)
     if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
+    if (name === 'Personal Executive Office') { setExecutiveOpen(true); setNotice(''); return }
+    if (name === 'Guest Network') { setNotice('Guest Network activation is intentionally paused until the core ADEVERSE departments are complete.'); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
       ? 'The Executive Office foundation is being prepared. Its tools will be activated in a later build phase.'
@@ -207,6 +211,7 @@ function App() {
         <div className="guest-notice"><strong>Secure rollout:</strong> Invitation drafts are stored securely. Sending uses the protected Supabase Edge Function and becomes operational after deployment and email-provider configuration. Guest sign-in and department-level enforcement remain locked until the acceptance flow is completed and tested.</div>
       </section></div>}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
+      {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )
