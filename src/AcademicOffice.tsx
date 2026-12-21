@@ -88,11 +88,19 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
           {message&&<p className="academic-message">{message}</p>}
         </section>
         <section className="academic-preview-wrap"><div className="preview-label">LIVE DOCUMENT PREVIEW</div><article id="academic-export-sheet" className="academic-paper">
-          <div className="paper-header"><div className="paper-logo">{u25Logo?<img src={u25Logo}/>:<b>U25<br/>MICROBIOLOGY</b>}</div><div className="paper-heading"><strong>U25 MICROBIOLOGY</strong><b>ACADEMIC TEAM</b><span>AHMADU BELLO UNIVERSITY, ZARIA</span></div><div className="paper-logo">{abuLogo?<img src={abuLogo}/>:<b>ABU<br/>ZARIA</b>}</div></div>
-          <div className="paper-rule"/>
+          {tab==='letter'?<div className="u25-letterhead">
+            <div className="u25-letterhead-top">
+              <div className="u25-crest" aria-label="Decorative university crest"><svg viewBox="0 0 100 110" role="img"><path d="M50 5 58 17 74 20 69 35 88 78 50 98 12 78 31 35 26 20 42 17Z" fill="none" stroke="currentColor" strokeWidth="3"/><path d="M24 76Q50 91 76 76M34 38Q50 28 66 38M50 27V77M35 52H65M40 66H60" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M43 14 50 4 57 14" fill="none" stroke="currentColor" strokeWidth="3"/></svg></div>
+              <div className="u25-letterhead-title"><strong>AHMADU BELLO UNIVERSITY</strong><span>ZARIA, NIGERIA</span><i></i><b>U25 | MICROBIOLOGY</b></div>
+              <div className="u25-microscope" aria-hidden="true"><span>🔬</span><small>SCIENCE<br/> &amp; DISCOVERY</small></div>
+            </div>
+            <div className="u25-office-banner">OFFICE OF THE DIRECTOR • ACADEMIC TEAM</div>
+            <div className="u25-motto"><i></i><strong>LEARN • COLLABORATE • INNOVATE • EXCEL</strong><i></i></div>
+          </div>:<div className="paper-header"><div className="paper-logo">{u25Logo?<img src={u25Logo}/>:<b>U25<br/>MICROBIOLOGY</b>}</div><div className="paper-heading"><strong>U25 MICROBIOLOGY</strong><b>ACADEMIC TEAM</b><span>AHMADU BELLO UNIVERSITY, ZARIA</span></div><div className="paper-logo">{abuLogo?<img src={abuLogo}/>:<b>ABU<br/>ZARIA</b>}</div></div>}
+          {tab==='timetable'&&<div className="paper-rule"/>}
           {tab==='letter'?<div className="paper-letter"><div className="paper-date"><span>{previewDate}</span></div><p>To: {letter.recipient}<br/>{letter.address}</p><h2>{letter.subject}</h2><p>{letter.salutation}</p><div className="paper-body">{letter.body.split('\n').map((p,i)=><p key={i}>{p}</p>)}</div><p>{letter.closing}</p><div className="paper-signature"><strong>{letter.signer}</strong><span>{letter.designation}</span></div></div>:<div className="paper-timetable"><h2>{week}</h2><p>{term}</p><table><thead><tr>{['Day','Time','Course','Topic','Tutor','Venue'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{[r.day,r.time,r.course,r.topic,r.tutor,r.venue].map((x,j)=><td key={j}>{x}</td>)}</tr>)}</tbody></table></div>}
-          <div className="paper-footer"><div className="paper-footer-logos"><div>{u25Logo?<img src={u25Logo}/>:<b>U25</b>}</div><strong>U25 MICROBIOLOGY · ACADEMIC TEAM<br/><span>AHMADU BELLO UNIVERSITY, ZARIA</span></strong><div>{abuLogo?<img src={abuLogo}/>:<b>ABU</b>}</div></div></div>
-        </article><p className="academic-preview-note">The U25 and ABU logo spaces stay in both the document header and footer. Upload the official image files above to replace the text marks.</p></section>
+          {tab==='letter'?<div className="u25-letter-footer"><div className="u25-footer-art"><span>🧬</span></div><div className="u25-footer-copy"><strong>U25 MICROBIOLOGY | ACADEMIC TEAM</strong><i></i><b>Abdulrahman Shuaib Adeshina</b><em>Director, Academic Team</em></div><div className="u25-footer-science"><span>⚗</span><span>◉</span><span>🦠</span><small>…Advancing Science,<br/>Building Knowledge</small></div></div>:<div className="paper-footer"><div className="paper-footer-logos"><div>{u25Logo?<img src={u25Logo}/>:<b>U25</b>}</div><strong>U25 MICROBIOLOGY · ACADEMIC TEAM<br/><span>AHMADU BELLO UNIVERSITY, ZARIA</span></strong><div>{abuLogo?<img src={abuLogo}/>:<b>ABU</b>}</div></div></div>}
+        </article><p className="academic-preview-note">Letter documents now use the approved U25 green-and-white letterhead layout. The decorative crest treatment is a design element; replace it with verified institutional artwork only when supplied.</p></section>
       </div>
     </div>
   </div>
