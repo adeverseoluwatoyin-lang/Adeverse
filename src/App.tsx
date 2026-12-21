@@ -115,6 +115,24 @@ function App() {
     setGuestBusy(false)
   }
 
+  async function sendGuestInvitation(invitationId: string) {
+    if (!supabase) return
+    setGuestBusy(true)
+    setGuestMessage('')
+    const { data, error } = await supabase.functions.invoke('send-guest-invitation', {
+      body: { invitation_id: invitationId },
+    })
+    if (error) {
+      setGuestMessage(`Could not send invitation: ${error.message}. Deploy the Edge Function and configure the email provider before retrying.`)
+    } else if (data?.error) {
+      setGuestMessage(`Invitation was not sent: ${data.error}`)
+    } else {
+      setGuestMessage(`Invitation email sent to ${data?.email ?? 'the guest'}.`)
+      await loadGuestInvitations()
+    }
+    setGuestBusy(false)
+  }
+
   const guestSpaceOptions = ['Personal Executive Office','Academic Director’s Office','GPA & CGPA Centre','Islamic Centre','Personal Gallery','ADEVERSE AI Intelligence','Learning Academy','Science & Research Centre','A&S Creations HQ','Tiling Workshop','Entertainment Complex']
   const dateLabel = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const timeLabel = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -185,8 +203,8 @@ function App() {
         </form>
         {guestMessage && <div className="guest-message" role="status">{guestMessage}</div>}
         <div className="guest-list-head"><h3>Invitation records</h3><button className="guest-refresh" onClick={()=>void loadGuestInvitations()} disabled={guestBusy}>Refresh</button></div>
-        {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small></div></article>)}</div>}
-        <div className="guest-notice"><strong>Secure rollout:</strong> These are invitation drafts only. Email delivery, one-time invitation links, guest sign-in and department-level enforcement will be activated through a trusted backend service before anyone can enter as a guest. This prevents accidental exposure of your owner-only data.</div>
+        {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small>{inv.status==='draft' && <button className="guest-send" disabled={guestBusy || !inv.allowed_departments?.length || new Date(inv.expires_at).getTime()<=Date.now()} onClick={()=>void sendGuestInvitation(inv.id)}><Mail size={14}/>{guestBusy?'Working…':'Send invitation'}</button>}</div></article>)}</div>}
+        <div className="guest-notice"><strong>Secure rollout:</strong> Invitation drafts are stored securely. Sending uses the protected Supabase Edge Function and becomes operational after deployment and email-provider configuration. Guest sign-in and department-level enforcement remain locked until the acceptance flow is completed and tested.</div>
       </section></div>}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
