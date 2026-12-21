@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import {
   Activity, ArrowLeft, BriefcaseBusiness, CalendarDays, CheckCircle2,
   Clock3, FileText, Landmark, Mail, Plus, Search, ShieldCheck,
-  Sparkles, Target, Trash2, Wallet, X, BookOpen,
+  Sparkles, Target, Trash2, Wallet, X, BookOpen, IdCard,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './executive-office.css'
@@ -125,7 +125,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           <div className="executive-private"><ShieldCheck size={16}/><span>Private workspace<br/><small>Owner access only</small></span></div>
         </aside>
         <main className="executive-main">
-          <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div><button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : (tab === 'identity' ? 'record' : typeLabels[tab as RecordType].toLowerCase())}</button></div>
+          <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div>{tab !== 'identity' && <button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : typeLabels[tab as RecordType].toLowerCase()}</button>}</div>
           {tab === 'identity' && <FounderIdentity />}
           {tab === 'overview' && <div className="executive-metrics">
             <article><span className="metric-icon blue"><CheckCircle2 size={18}/></span><small>OPEN TASKS</small><strong>{counts.tasks}</strong><em>Tasks not yet completed</em></article>
