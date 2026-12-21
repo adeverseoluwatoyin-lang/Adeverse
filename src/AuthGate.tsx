@@ -68,16 +68,28 @@ export default function AuthGate({ children }: Props) {
     if (!supabase) return
     setBusy(true)
     setError('')
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    })
-    if (signInError) {
-      setError('Sign-in failed. Check your email and password, then try again.')
-    } else {
-      await verifyOwner()
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      })
+      if (signInError) {
+        const message = signInError.message.toLowerCase()
+        if (message.includes('invalid login credentials')) {
+          setError('Supabase could not match this email and password. Check that you are using the exact email registered under Supabase Authentication → Users. If the password is uncertain, use Forgot password to create a new one.')
+        } else if (message.includes('email not confirmed')) {
+          setError('This account email has not been confirmed. Confirm the email in Supabase Authentication → Users, then try again.')
+        } else {
+          setError(`Sign-in error: ${signInError.message}`)
+        }
+      } else {
+        await verifyOwner()
+      }
+    } catch (signInException) {
+      setError(signInException instanceof Error ? signInException.message : 'An unexpected sign-in error occurred.')
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
   }
 
   async function resetPassword() {
