@@ -227,7 +227,8 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
  const addAssessment=()=>{if(!assessmentDraft.title.trim()||!assessmentDraft.date){setNotice('Enter an assessment title and date.');return}setAssessments(old=>[{...assessmentDraft},...old]);setAssessmentDraft({title:'',course:'',date:'',kind:'Quiz',details:''});setNotice('Assessment added to the academic plan.')}
  const exportList=(filename:string,rows:unknown[])=>{const blob=new Blob([JSON.stringify(rows,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)}
  const heading=nav.find(n=>n[0]===section)
- if(section==='documents') return <DocumentStudio onClose={()=>setSection('overview')}/>\n  if(section==='tutors') return <TutorAllocation onBack={()=>setSection('overview')}/>
+ if(section==='documents') return <DocumentStudio onClose={()=>setSection('overview')}/>
+  if(section==='tutors') return <TutorAllocation onBack={()=>setSection('overview')}/>
  return <div className="academic-overlay" role="dialog" aria-modal="true" aria-label="Academic Director Office">
   <div className="academic-workspace academic-command">
    <header className="academic-top"><button onClick={onClose} className="academic-back"><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="academic-brand"><GraduationCap size={22}/><div><strong>ACADEMIC DIRECTOR'S OFFICE</strong><small>U25 MICROBIOLOGY · AHMADU BELLO UNIVERSITY, ZARIA</small></div></div><button className="academic-close" onClick={onClose}><X size={18}/></button></header>
