@@ -11,6 +11,7 @@ import {
 type Department = { name: string; group: string; description: string; icon: typeof Atom; status: 'Planned' | 'Foundation'; tone: string }
 
 const departments: Department[] = [
+  { name: 'Backend Operations & System Control Centre', group: 'FOUNDER CONTROL', description: 'Monitor backend connectivity, diagnose access issues and review system readiness.', icon: MonitorCog, status: 'Foundation', tone: 'cyan' },
   { name: 'Academic Director’s Office', group: 'PERSONAL & ACADEMIC', description: 'Your academic command centre: courses, schedules, assignments and official documents.', icon: GraduationCap, status: 'Planned', tone: 'blue' },
   { name: 'GPA & CGPA Centre', group: 'PERSONAL & ACADEMIC', description: 'Track semester performance, model targets and plan your next academic move.', icon: Activity, status: 'Planned', tone: 'blue' },
   { name: 'Islamic Hub', group: 'PERSONAL & ACADEMIC', description: 'A calm space for Quran, Hadith, learning, reflection and personal practice.', icon: MoonStar, status: 'Planned', tone: 'emerald' },
@@ -44,6 +45,7 @@ function App() {
   const [active, setActive] = useState('Overview')
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
+  const [backendOpen, setBackendOpen] = useState(false)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('adeverse-theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
   })
@@ -65,6 +67,7 @@ function App() {
 
   const openDepartment = (name: string) => {
     setActive(name)
+    if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
     setNotice(name === 'Personal Executive Office'
       ? 'The Executive Office foundation is being prepared. Its tools will be activated in a later build phase.'
       : `${name} is on the ADEVERSE master roadmap. This space will open as its features are built and tested.`)
@@ -128,6 +131,7 @@ function App() {
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {[[Home,'Home','Overview'],[Compass,'Universe','My Universe'],[Grid2X2,'Spaces','Departments'],[Activity,'Progress','Progress'],[Settings2,'More','More']].map(([Icon,label,target])=>{const NavIcon=Icon as typeof Home;return <button key={label as string} className={active===target?'active':''} onClick={()=>{setActive(target as string);if(target==='More')setNotice('Account settings and additional controls will be added in a later phase.')}}><NavIcon size={18}/><span>{label as string}</span></button>})}
       </nav>
+      {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )
