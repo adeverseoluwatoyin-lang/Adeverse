@@ -1,0 +1,215 @@
+# ADEVERSE — MASTER PROPOSAL & DEVELOPMENT ROADMAP
+## Version 1.0 — Authoritative scope baseline
+
+**ADEVERSE — THE WORLD WITHIN YOUR WORLD**  
+**Founder & Owner:** Abdul Rahman Shuaib (Adeshina)  
+**Classification:** Private Personal Digital Universe  
+**Platform:** Mobile-first web application / installable PWA  
+**Ownership:** Exclusively controlled by the founder  
+**Core philosophy:** One individual. Multiple lives. Unlimited possibilities.
+
+> This is the authoritative project blueprint. Every department, feature, sub-feature, safety boundary and long-term ambition below remains in scope. Implementation may be staged; staging does not mean cancellation.
+
+## 1. Executive vision
+ADEVERSE recreates, organises and expands aspects of real-world life in one connected interactive environment. It is not an ordinary productivity app, social network or entertainment platform. It combines realistic virtual environments, AI and human-behaviour simulation, virtual relationships, academic administration, professional offices, business and career simulations, creative studios, multimedia editing, software development, science and medical exploration, education, entertainment, personal development, memories and controlled guest access.
+
+The owner should be able to enter environments, interact with transparently fictional characters, undertake activities, manage responsibilities, create projects, learn skills and experience simulated professional and personal situations.
+
+## 2. The virtual world
+The long-term product is a realistic 3D world of buildings, offices, rooms, studios, laboratories, recreation facilities and interactive environments—not dashboards alone.
+
+### 2.1 Personal residence
+Bedroom, living room, personal study, entertainment room, personal library, guest reception, private relaxation environment, wardrobe and digital calendar. Activities include watching videos, listening to music, reading, communicating with virtual companions, accessing a personal computer and reviewing daily activities.
+
+### 2.2 Virtual transportation
+Walking between locations, virtual vehicles, driving simulations, travelling between buildings and exploring outdoor environments.
+
+## 3. Virtual Relationship & Human Interaction Centre
+A research-informed simulation of fictional AI-generated people and social situations. All characters must be transparently identified as fictional.
+
+**Research foundation:** human psychology; personality differences; emotional intelligence; romantic relationships; friendship; communication patterns; cultural differences; human attachment; social behaviour; human imperfections; conflict resolution; human development; decision-making; trust and loyalty; empathy and compassion. Use established psychological research, cultural studies and behavioural science, avoiding stereotypes.
+
+**Virtual girlfriend:** consistent recognisable appearance; customisable personality; background and interests; text and voice conversations; generated photographs; virtual dates; shared fictional memories; relationship development; preferences; emotional expression; celebrations and daily interactions. She must have a distinct personality and need not agree with everything.
+
+**Virtual friends:** distinct humorous, intellectual, adventurous, philosophical, creative, professional and reserved personalities.
+
+**Virtual society:** fictional families, colleagues, academic personalities, professional networks, social gatherings, group conversations and interactive social events.
+
+## 4. Academic Director's Office
+Personal academic headquarters for **Director, Academic Team — U25 Microbiology — Ahmadu Bello University, Zaria**.
+
+**Administration:** academic calendar, lecture timetable, tutorials, assignments, examination preparation, academic meetings, correspondence, announcements, records and personal reports.
+
+### 4.1 GPA & CGPA Management System (mandatory)
+Configurable grading rules matching applicable ABU regulations; never assume one universal grading scale.
+- Semester GPA: course registration, course codes/titles, credit units, scores, grades, grade points, total registered units, quality points and automatic GPA.
+- Cumulative GPA: multiple semesters/sessions, previous CGPA import, semester records, cumulative units/quality points and automatic CGPA.
+- First-class target tracker, projected CGPA, required GPA, grade improvement and retake simulations, performance charts, result archive, transcript generator and exportable reports.
+
+### 4.2 Academic Journal
+Daily academic entries, lectures attended, challenges, achievements, reflections, voice dictation and daily summaries.
+
+### 4.3 Academic Document & Letterhead Studio
+Default identity: **DIRECTOR, ACADEMIC TEAM / U25 MICROBIOLOGY / AHMADU BELLO UNIVERSITY, ZARIA**. Include officially supplied U25 logo, Academic Team identification, owner name/designation, reference number, date, recipient, subject, body and signature. Do not invent institutional endorsement or official marks.
+
+### 4.4 Permanent document templates
+Editable and reusable formal letters, memoranda, circulars, invitations, tutorial/meeting invitations, announcements, public notices, appointment/resignation/recommendation letters, apology/appreciation/acknowledgement letters, tutorial schedules, examination notices, academic reports, tendering letters, proposals, quotations, minutes, resolutions, official addresses, certificates, commendations and appreciation letters. Export PDF and DOCX.
+
+### 4.5 Presentation Studio
+Templates for tutorials, lectures, research presentations, academic meetings, scientific conferences, project defence and personal presentations.
+
+## 5. Tiling Simulator & Virtual Tiling Career
+A full professional career and practical workshop, not just a calculator.
+
+**Career levels:** Beginner → Apprentice → Junior Tiler → Professional Tiler → Senior Tiler → Tiling Specialist → Master Tiler → Tiling Contractor. Advancement depends on practical simulations, assessments and projects.
+
+**Interactive simulator:** enter virtual rooms; measure walls/floors; choose tile sizes, colours and patterns; arrange tiles; simulate cutting; apply adhesive; position tiles; adjust spacing; grout; inspect finished work.
+
+**Projects:** bedroom, living room, kitchen, bathroom, wall, staircase, outdoor, commercial and decorative installations.
+
+**Calculation centre:** floor/wall area, tile quantity, cutting allowance, wastage, adhesive, grout, material cost, labour and quotations.
+
+**Tiling Business Office:** client registration, projects, quotations, invoices, receipts, payment tracking, project photos, completion reports, customer database and portfolio.
+
+**Knowledge Academy:** tile classifications, procedures, tools, surface preparation, cutting, adhesive selection, grouting, waterproofing, common mistakes and safety. Teach actual techniques and calculations.
+
+## 6. A&S Ifemide Creations — Creative Headquarters
+**Brand:** A&S (IFEMIDE) CREATIONS. **Tagline:** Turning Moments into Magic.
+
+**Creative Management Office:** client registration/enquiries, service catalogue, project management, quotations, invoices, receipts, communication, payment records, deadlines, delivery, portfolio and business reports.
+
+**Graphics Design Studio:** posters, flyers, invitations, birthday/wedding designs, event banners, business advertisements, social graphics, certificates, promotional designs, brand identity, logos and infographics.
+
+**Celebration Studio:** birthdays, anniversaries, weddings, graduations, retirements, congratulations, tributes, memorials and special occasions.
+
+**Video Production Studio:** celebration, promotional, wedding, birthday and tribute videos; advertisements, short films, social videos and event highlights.
+
+**Creative Writing:** poems, speeches, scripts, captions, advertisements, romantic/event messages and voiceover scripts.
+
+**Client Delivery Centre:** controlled links for completed projects.
+
+## 7. Premium Video Editing Centre
+A standalone advanced editor, not a basic trimmer. Multi-track timeline; split/trim/crop/merge; keyframes and animation; transitions; colour correction/grading; noise reduction, mixing and equalisation; animated titles/subtitles; filters, overlays and effects; slow motion, speed ramping and time remapping; chroma key/background replacement; multi-resolution export.
+
+Advanced goals: picture-in-picture, masking, motion tracking, green screen, stabilisation, audio sync, voiceover, automatic captions, AI assistance, cinematic presets, intro/outro, custom aspect ratios and project save/restore. 1080p and 4K where device/processing resources permit. Use a proper media-processing engine; do not misrepresent simple filters as professional editing.
+
+## 8. Premium Photo Editing Centre
+Basic: crop, resize, rotate, brightness, contrast, saturation, exposure and sharpness. Advanced: background/object removal or replacement, restoration, portrait retouching, skin-tone correction, colour grading, layers, masks, selective adjustments, compositing, perspective correction and AI enhancement. Creative: posters, flyers, collages, product ads, social graphics, event photography, magazine covers and digital artwork. Export PNG, JPG, WebP and high-resolution PDF.
+
+## 9. Music Creation & Audio Production Centre
+Music tools: virtual piano/instruments, drum machine, MIDI sequencing, beats, loop library, recording, mixing, sound effects and arrangement. Audio tools: voice recording, noise reduction, trimming, EQ, reverb, compression, merging and mastering. Connected writing environment for songwriting, lyrics, poetry, stories, screenplays, scripts, articles, speeches and reflections. Export original compositions and recordings.
+
+## 10. Personal Software Development Office
+**ADEVERSE SOFTWARE & TECHNOLOGY HEADQUARTERS.**
+
+**Development Laboratory:** code editor; HTML, CSS, JavaScript, TypeScript, React, Python and SQL; database exploration, API testing, Git and GitHub.
+
+**Application Development Studio:** create web apps, landing pages, dashboards and mobile-first apps; database design, API connections, testing, debugging, version management and deployment.
+
+**Personal Project Registry:** name, description, objectives, development stage, source repository, tasks, milestones, errors, version history and deployment status.
+
+**AI Development Assistant:** code writing, debugging, architecture, database design, SQL generation, code reviews, security assessments, documentation and testing. Eventually support ADEVERSE's own development.
+
+## 11. Science & Research Centre
+**Scientific departments:** Microbiology, Molecular Biology, Genetics, Biochemistry, Biotechnology, Immunology, Cell Biology, Environmental Science, Virology, Parasitology, Mycology and Food Science.
+
+**Virtual Laboratory:** microscope simulations, microbial identification, staining, culture interpretation, laboratory equipment, experimental procedures, scientific observation, lab safety and simulated practical exams.
+
+**Research Centre:** paper library, literature reviews, proposal writing, citation management, scientific reports, project management, publication discovery and research summaries.
+
+## 12. Medicine & Health Sciences Centre
+Educational exploration, not a substitute for clinical care. Departments: Anatomy (interactive anatomy), Physiology (organ functions), Pharmacology (medicines/mechanisms), Pathology (disease processes), Histology (tissues), Microbiology (medical microorganisms), Immunology, Haematology, Clinical Medicine (educational cases), Medical Laboratory Science, Public Health and First Aid (emergency-response education).
+
+Additional tools: 3D anatomy, virtual examinations, terminology dictionary, disease knowledge database, drug reference, clinical case simulations, quizzes and patient-case reasoning. Clearly distinguish education from medical advice.
+
+## 13. Learning & Intellectual Development Centre
+Subjects: Mathematics, Physics, Chemistry, Biology, Economics, Geography, History, Psychology, Philosophy, Computer Science, Literature, Languages, Political Science and General Knowledge. Features: interactive/video lessons, flashcards, examinations, practice questions, notes, challenges, progress tracking, knowledge assessments and daily recommendations.
+
+## 14. Observation & Investigation Centre
+Nature, scientific, behaviour and photography observation; environmental records; pattern recognition; investigation exercises; evidence documentation; critical thinking and logical deduction. Allow owner to record, describe and analyse observations.
+
+## 15. Entertainment & Recreation Complex
+- **Comedy Arena:** daily jokes, Nigerian/African/international humour, funny stories, AI comedy and challenges.
+- **Music and Video Centre:** player, playlists, discovery, music videos, artist information and film/entertainment discovery.
+- **Action Games:** racing, adventure, sports, strategy, survival, arcade and mission-based games.
+- **Brain Games:** chess, Sudoku, word, memory, mathematical and logic challenges.
+- **Science Games:** microbiology, anatomy, genetics, chemistry, lab identification and medical knowledge.
+- **Mystery & Investigation Games:** detective cases, fictional crime mysteries, evidence analysis, historical mysteries, scientific puzzles and interactive storylines.
+
+## 16. Personal Executive Office
+Central management headquarters: personal secretary, daily schedule, tasks, correspondence, projects, document archive, personal finances, appointments, decision journal, daily/weekly/monthly reports and AI secretary assistance.
+
+**Mandatory owner identity and creation tools:**
+- Display the owner's personal photograph in the office/profile.
+- ADEVERSE identity card generator including owner's image and approved identity details.
+- Invitation poster generator.
+- Certificate generator.
+These must be functional, editable and exportable tools, not decorative buttons.
+
+## 17. Personal Progress & Improvement Centre
+Track Academic (GPA/CGPA/grades), Professional (tiling/career), Creative (design/video/writing/music), Technical (software skills), Intellectual (learning/assessments), Scientific (research/lab learning), Personal (habits/goals/achievements), Financial (income/expenses/savings) and Physical (exercise/fitness).
+
+Daily, weekly, monthly and yearly progress; milestones; skill assessments; badges; recommendations. Monthly reports cover accomplishments, learning, improved skills, completed projects, struggles, improvement needs and next objectives.
+
+## 18. Personal Document & Template Headquarters
+Central document production for letters, reports, proposals, presentations, contracts, invoices, receipts, certificates, CVs, business/academic documents and personal correspondence. Create, edit, save and duplicate templates; add logos/signatures; set default letterheads; generate documents.
+
+## 19. Islamic Hub — Knowledge, Faith, Reflection & Lifelong Learning
+A major department, not just a Quran reader.
+
+**Holy Quran Centre:** complete Quran, Arabic and translations, recitations by different Qaris, Surah/Ayah navigation, Tafsir, bookmarks, notes, reading history, memorisation tracker and daily goals.
+
+**Islamic Knowledge & Global Exploration:** Islamic history/civilisation, Prophets, companions of Prophet Muhammad ﷺ, scholars and contributions, countries/cultures/traditions, architecture/sites, schools of thought and scholarly perspectives.
+
+**Hadith & Sunnah Library:** Sahih al-Bukhari, Sahih Muslim, Riyad as-Salihin, An-Nawawi's Forty Hadith and other recognised collections; explanations, authenticity grades, lessons and daily reading.
+
+**Sermons and lectures:** Friday khutbahs, recognised scholars' lessons, reminders and teachings on patience, discipline, honesty, forgiveness, gratitude and character. Attribute sources and scholarly differences; do not present every online teaching as established knowledge.
+
+**Private spiritual development:** Salah consistency journal, Quran reading/memorisation progress, learning history, duas/adhkar, Ramadan/fasting journal, reflections, goals, gratitude and repentance journal, milestones and lessons. Never claim to measure the strength of a person's Iman; support reflection without judging faith.
+
+**Islamic Personal Library:** save verses, Hadith, duas, books, sermons, lectures and notes.
+
+**Islamic Calendar:** Hijri calendar, Ramadan planner, Eid reminders, Islamic historical events, important dates and personal reminders.
+
+## 20. Personal Memories & Life History
+Private records of current friends, former close friends, new acquaintances, influential people, teachers, mentors and admired people. Preserve memorable conversations, dates, occasions, photos/videos, where people were met, relationship lessons and reflections across life stages. Organise as Current Connections, Past Connections, New Acquaintances, Important People, Life Memories and Lessons from Relationships. Each person's record may have a timeline, photos, notes and events. Private unless deliberately shared. Connect this archive to—but keep it distinct from—the Islamic Hub and Personal Gallery.
+
+## 21. Personal Gallery — Private Photos, Videos & Visual Memories
+Private photo/video storage; albums by people, occasions, places and events; chronological timeline; favourites; search and filters; captions/tags/notes; full-screen viewing and slideshows; secure upload/download/delete; storage management; backup; privacy controls; owner-only by default and controlled sharing. Connect media to Life Memories.
+
+## 22. Guest Network and privacy/access
+Owner-exclusive control. Future guest access must be invitation-based, explicit, limited to selected spaces/actions and revocable. Owner-only departments and private records remain inaccessible unless specifically authorised.
+
+## 23. Cross-department intelligence
+Connect departments without erasing their distinct purposes: GPA to Academic Office and Progress; A&S projects to design/video/writing/invoices/delivery; Gallery to Life Memories; Tiling to career, calculations, clients and portfolio; Executive Office to schedules, tasks, correspondence and reports. AI must be permission-aware and respect each department's privacy.
+
+## 24. Trust, safety and integrity
+Private by default; secure authentication and least privilege; explicit revocable guest permissions; secrets never in source or browser bundles; private media/journals protected; fictional AI and generated media labelled; educational medical/scientific simulations not misrepresented as real services; no false institutional endorsement; reliable source attribution; no spiritual-practice score presented as Iman measurement.
+
+## 25. Recommended implementation sequence
+1. Scope register, architecture and quality baseline.
+2. Secure owner authentication, Supabase, database and access policies.
+3. Executive Office, owner photo and identity document tools.
+4. Academic Office and GPA/CGPA engine.
+5. Document and presentation generation.
+6. Personal Gallery and Life Memories/private storage.
+7. Tiling Workshop and business workflows.
+8. A&S Ifemide Creations.
+9. Photo, video, music and audio engines.
+10. Software Development Office and project registry.
+11. Science & Research and Medicine & Health Sciences.
+12. Learning Academy and Observation & Investigation.
+13. Islamic Hub and verified content workflows.
+14. Virtual Relationship & Human Interaction Centre.
+15. Entertainment and recreation.
+16. Progress Centre and cross-department reporting.
+17. Guest Network and permissions.
+18. 3D world, residence, buildings, transport and immersive interaction.
+19. Integration, performance, security, accessibility and QA.
+
+Sequence can evolve as dependencies become clear, but no scope is cancelled by reordering.
+
+## 26. Status and acceptance rules
+Every requirement is tracked as **Planned**, **In progress**, **Implemented**, **Tested**, **Complete**, or **Blocked**. A card, menu item, placeholder, mock interaction or toast is not a working feature. Mark complete only after implementation, relevant testing and acceptance against its requirements.
+
+**Motto:** ONE INDIVIDUAL. MULTIPLE LIVES. UNLIMITED POSSIBILITIES.
