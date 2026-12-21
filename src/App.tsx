@@ -4,7 +4,7 @@ import {
   Box, BrainCircuit, CalendarDays, Camera, ChevronDown, CircleHelp,
   Command, Compass, Crown, FileText, FlaskConical, FolderHeart, Gamepad2,
   GraduationCap, Grid2X2, HeartHandshake, Home, Image, Layers3, LockKeyhole,
-  Menu, Mic2, MonitorCog, MoonStar, MoreHorizontal, Music2, Plus, Search,
+  Menu, MonitorCog, MoonStar, MoreHorizontal, Plus, Search,
   Settings2, ShieldCheck, Sparkles, Stars, Video, X, Zap,
 } from 'lucide-react'
 
@@ -27,7 +27,10 @@ const departments: Department[] = [
   { name: 'Tiling Workshop', group: 'REAL-WORLD SKILLS', description: 'Practise layouts, estimate materials and grow a professional portfolio.', icon: Layers3, status: 'Planned' },
   { name: 'Observation & Investigation', group: 'REAL-WORLD SKILLS', description: 'Record observations, examine evidence and sharpen analytical thinking.', icon: Search, status: 'Planned' },
   { name: 'Entertainment Complex', group: 'LIFE & EXPERIENCES', description: 'A place for games, puzzles, recreation and playful discovery.', icon: Gamepad2, status: 'Planned' },
-  { name: 'Virtual Society', group: 'LIFE & EXPERIENCES', description: 'Meet fictional characters and explore thoughtfully designed social stories.', icon: BrainCircuit, status: 'Planned' },
+  { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Planned' },
+  { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Planned' },
+  { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned' },
+  { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Planned' },
 ]
 
 const quickActions = [
@@ -115,7 +118,7 @@ function App() {
           </section>
 
           <section className="stats-grid">
-            <div className="stat-card"><div className="stat-icon"><Grid2X2 size={18}/></div><div><span>DEPARTMENTS PLANNED</span><strong>17</strong><small>Across your personal universe</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
+            <div className="stat-card"><div className="stat-icon"><Grid2X2 size={18}/></div><div><span>DEPARTMENTS PLANNED</span><strong>20</strong><small>Across your personal universe</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
             <div className="stat-card"><div className="stat-icon"><Layers3 size={18}/></div><div><span>ACTIVE PROJECTS</span><strong>00</strong><small>Your next chapter starts here</small></div><ArrowDownRight className="stat-arrow" size={17}/></div>
             <div className="stat-card"><div className="stat-icon"><Zap size={18}/></div><div><span>WORLD STATUS</span><strong className="status-text">Building</strong><small>Foundation phase · 01</small></div><div className="pulse-ring"/></div>
           </section>
@@ -123,7 +126,7 @@ function App() {
           <section className="section-heading"><div><div className="eyebrow">EXPLORE YOUR WORLD</div><h2>Your departments</h2><p>Different spaces. One connected life.</p></div><button className="text-button" onClick={() => setActive('Departments')}>View all departments <ArrowRight size={15}/></button></section>
           <div className="department-tools"><div className="search-box"><Search size={17}/><input id="department-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a department or explore an interest..." /></div><button className="filter-button" onClick={() => setQuery('')}>Clear search <X size={14}/></button></div>
           <div className="department-grid">
-            {filtered.slice(0, 8).map((d, index) => { const Icon = d.icon; return <button className="department-card" key={d.name} onClick={() => openDepartment(d.name)}><div className="dept-card-top"><div className={`dept-icon dept-${index % 5}`}><Icon size={19} strokeWidth={1.7}/></div><span className={d.status === 'Foundation' ? 'tag tag-foundation' : 'tag'}>{d.status}</span></div><span className="dept-group">{d.group}</span><strong>{d.name}</strong><p>{d.description}</p><div className="dept-open">Explore space <ArrowRight size={14}/></div></button> })}
+            {filtered.slice(0, active === 'Departments' ? filtered.length : 8).map((d, index) => { const Icon = d.icon; return <button className="department-card" key={d.name} onClick={() => openDepartment(d.name)}><div className="dept-card-top"><div className={`dept-icon dept-${index % 5}`}><Icon size={19} strokeWidth={1.7}/></div><span className={d.status === 'Foundation' ? 'tag tag-foundation' : 'tag'}>{d.status}</span></div><span className="dept-group">{d.group}</span><strong>{d.name}</strong><p>{d.description}</p><div className="dept-open">Explore space <ArrowRight size={14}/></div></button> })}
           </div>
           {filtered.length === 0 && <div className="empty-state">No spaces match that search. Try another name or keyword.</div>}
           <section className="bottom-grid"><div className="quick-panel"><div className="panel-heading"><div><span className="eyebrow">MAKE A MOVE</span><h3>Quick access</h3></div><MoreHorizontal size={19}/></div><div className="quick-actions">{quickActions.map(({label,icon:Icon})=><button key={label} onClick={()=>setNotice(`${label} will be enabled as its workspace is implemented.`)}><span><Icon size={18}/></span>{label}<ArrowRight size={14}/></button>)}</div></div><div className="principle-panel"><div className="principle-icon"><Crown size={19}/></div><span className="eyebrow">THE ADEVERSE PRINCIPLE</span><h3>Build a life.<br/><em>Not just a dashboard.</em></h3><p>Every space has a purpose. Every experience moves you forward.</p></div></section>
