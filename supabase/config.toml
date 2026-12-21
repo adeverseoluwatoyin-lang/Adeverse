@@ -1,0 +1,4 @@
+project_id = "adeverse"
+
+[functions.send-guest-invitation]
+verify_jwt = true
