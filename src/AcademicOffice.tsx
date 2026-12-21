@@ -162,7 +162,8 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
  useEffect(()=>{
   let active=true
   const loadCloud=async()=>{
-   if(!supabase){if(active){setCloudStatus('offline');setCloudReady(true)}return}
+   const client=supabase
+   if(!client){if(active){setCloudStatus('offline');setCloudReady(true)}return}
    const {data:userData,error:userError}=await client.auth.getUser()
    if(userError||!userData.user){if(active){setCloudError(userError?.message||'Sign in is required to load your academic records.');setCloudStatus('error')}return}
    const {data,error}=await client.from('academic_office_records').select('record_type,record_data')
