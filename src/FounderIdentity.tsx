@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { IdCard, Printer, Upload, ShieldCheck } from 'lucide-react'
+import { Printer, Upload, ShieldCheck } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './founder-identity.css'
 
