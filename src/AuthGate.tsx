@@ -1,8 +1,9 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { ArrowRight, LockKeyhole, ShieldCheck, Stars } from 'lucide-react'
 import { hasSupabaseConfig, supabase } from './lib/supabase'
 
-type Props = { children: React.ReactNode }
+type Props = { children: ReactNode }
 
 export default function AuthGate({ children }: Props) {
   const [sessionReady, setSessionReady] = useState(false)
