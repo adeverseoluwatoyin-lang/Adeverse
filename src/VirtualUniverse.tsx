@@ -6,6 +6,7 @@ import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 import VirtualSocietyPanel from './VirtualSocietyPanel'
 import {seededPeople} from './virtual-society'
+import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
 type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number}
@@ -538,6 +539,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const host=useRef<HTMLDivElement>(null)
  const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;transportModels:{car:THREE.Group;bike:THREE.Group;plane:THREE.Group};hemi:THREE.HemisphereLight;sun:THREE.DirectionalLight;rain:THREE.Points;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
+ const [activeRegion,setActiveRegion]=useState('island')
  const [insidePlace,setInsidePlace]=useState<Place|null>(null)
  const [activeRoom,setActiveRoom]=useState('Living Room')
  const [roomDoorRequest,setRoomDoorRequest]=useState<string|null>(null)
@@ -612,14 +614,14 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   camera.position.set(17,14,19)
   const controls=new OrbitControls(camera,renderer.domElement)
   controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06
-  controls.minDistance=4.5;controls.maxDistance=54;controls.maxPolarAngle=Math.PI*.49
+  controls.minDistance=4.5;controls.maxDistance=54;controls.maxPolarAngle=Math.PI*.49;camera.far=1200;camera.updateProjectionMatrix()
   controls.enablePan=true;controls.screenSpacePanning=true;controls.panSpeed=.48;controls.rotateSpeed=.72
   const hemi=new THREE.HemisphereLight(0xbad9ff,0x243326,2.1);scene.add(hemi)
   const sun=new THREE.DirectionalLight(0xffd5a1,3.1);sun.position.set(-18,28,14);sun.castShadow=true
   sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=32;sun.shadow.camera.bottom=-32;scene.add(sun)
   const fill=new THREE.PointLight(0x3f8cff,65,70);fill.position.set(3,12,-3);scene.add(fill)
 
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x1a3c3b,roughness:1}))
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(560,180),new THREE.MeshStandardMaterial({color:0x1a3c3b,roughness:1}))
   ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground)
   const island=new THREE.Mesh(new THREE.CylinderGeometry(29,30,1.15,64),new THREE.MeshStandardMaterial({color:0x315e55,roughness:.92}))
   island.position.y=-.62;island.receiveShadow=true;island.castShadow=true;scene.add(island)
@@ -645,6 +647,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   socialDistrict(scene)
   residenceCourtyard(scene)
   const transportModels=addWorldFeatures(scene)
+  buildOpenWorldRegions(scene)
+  if(scene.fog instanceof THREE.FogExp2)scene.fog.density=.0022
   scene.traverse(o=>{const id=o.userData.placeId;if(id){const p=places.find(x=>x.id===id);if(p&&!map.has(id)){const g=new THREE.Group();g.position.set(...p.position);map.set(id,g)}}})
   for(let i=0;i<46;i++){
    const a=i/46*Math.PI*2,r=25+(i%4)*.55
@@ -870,6 +874,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   recognition.onerror=()=>setChatMessages(m=>[...m,{from:'System',text:'Microphone input was unavailable. Check browser microphone permission.'}])
   recognition.start()
  }
+ const travelToRegion=(regionId:string)=>{const e=engine.current;if(!e)return;const region=WORLD_REGIONS.find(r=>r.id===regionId);if(!region)return;if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true});setInsidePlace(null);setSelected(null);setActiveRegion(region.id);e.player.position.set(...region.spawn);e.player.userData.floorBaseY=0;e.player.rotation.y=Math.PI/2;setTransportMode('walk');setWalkMode(true);setAvatarAction('standing');actionRef.current='standing';e.controls.enabled=true;e.controls.minDistance=4.5;e.controls.maxDistance=54;e.controls.maxPolarAngle=Math.PI*.49;e.controls.target.set(region.spawn[0],1,region.spawn[2]);e.camera.position.set(region.spawn[0]+10,8,region.spawn[2]+14);e.controls.update();setWorldInteraction('Travelled to '+region.name+'. '+region.description);logWorldActivity('Open-world travel',region.name)}
  const focus=(place:Place)=>{
   setSelected(place)
   const e=engine.current;if(!e)return
@@ -954,7 +959,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const e=engine.current;if(!e)return
   if(insidePlace||transportMode==='walk'){const angle=Math.atan2(e.camera.position.x-e.player.position.x,e.camera.position.z-e.player.position.z),forward=-dz,right=dx;const worldX=Math.cos(angle)*right-Math.sin(angle)*forward,worldZ=-Math.sin(angle)*right-Math.cos(angle)*forward;move(worldX*(sprint?1.05:.55),worldZ*(sprint?1.05:.55));return}
   if(dx)e.player.rotation.y+=dx*.14
-  if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-24,24);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-24,24)}
+  if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-35,475);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-82,82)}
   const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:e.transportModels.plane
   for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
   vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y
@@ -972,8 +977,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     e.player.position.z=insidePlace.position[2]+THREE.MathUtils.clamp(localZ+dz,-3.25,3.05)
     if(e.player.position.z>=insidePlace.position[2]+2.98){exitInterior();return}
    }else{
-    e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-24,24)
-    e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-24,24)
+    e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-35,475)
+    e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-82,82)
    }
    if(dx||dz)e.player.rotation.y=Math.atan2(dx,dz)
    const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:transportMode==='airplane'?e.transportModels.plane:null
@@ -1039,7 +1044,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   <header className="vu-top"><button className="vu-back" onClick={onClose}><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="vu-brand"><span>✦</span><div><strong>ADEVERSE VIRTUAL UNIVERSE</strong><small>WORLD BUILDING · PHASE 02</small></div></div><div className="vu-top-actions"><OrientationControl/><button onClick={()=>setQuality(q=>q==='high'?'balanced':'high')}>{quality==='high'?'High detail':'Balanced'}</button><button aria-label={expanded?'Exit fullscreen':'Expand universe'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button><button aria-label="Close universe" onClick={onClose}><X size={17}/></button></div></header>
   <div className="vu-stage"><div className="vu-canvas-host" ref={host}/>
    <div className="vu-overlay-top"><span><i/> WORLD ONLINE</span><span>YOUR PRIVATE DIGITAL WORLD</span></div>
-   <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
+   <div className="vu-map-label"><Compass size={14}/> {WORLD_REGIONS.find(r=>r.id===activeRegion)?.name.toUpperCase()||'ADEVERSE ISLAND'} <small>· OPEN WORLD</small></div>
+   <div className="vu-region-travel"><div className="vu-region-title"><strong>OPEN WORLD · REGIONS</strong><small>Travel beyond the island</small></div><div className="vu-region-buttons">{WORLD_REGIONS.map(region=><button key={region.id} className={activeRegion===region.id?'active':''} onClick={()=>travelToRegion(region.id)}><b>{region.id==='island'?'🏝️':region.id==='coastal-city'?'🌆':region.id==='rural-valley'?'🌾':'🌲'}</b><span>{region.name}</span><small>{region.subtitle}</small></button>)}</div><p>{WORLD_REGIONS.find(r=>r.id===activeRegion)?.description}</p></div>
    <div className="vu-reference-hud-top">
     <div className="vu-reference-brand"><span>A</span><div><strong>ADEVERSE</strong><small><i/> {insidePlace?insidePlace.title+' · '+activeRoom:'Founder Residence · World View'}</small></div></div>
     <div className="vu-reference-tools"><div className="vu-weather-switch" aria-label="World time and weather"><button className={worldTime==='day'?'active':''} onClick={()=>{setWorldTime('day');setWorldWeather('clear')}} title="Day">☀</button><button className={worldTime==='sunset'?'active':''} onClick={()=>setWorldTime('sunset')} title="Sunset">🌅</button><button className={worldTime==='night'?'active':''} onClick={()=>setWorldTime('night')} title="Night">☾</button><button className={worldWeather==='rain'?'active':''} onClick={()=>setWorldWeather(worldWeather==='rain'?'clear':'rain')} title="Rain">🌧</button></div>
@@ -1123,7 +1129,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <div className="vu-activity-journal"><div><strong>YOUR WORLD ACTIVITY JOURNAL</strong><small>Recent activity · saved locally on this device</small></div><button onClick={()=>{setWorldActivityLog([]);try{localStorage.removeItem('adeverse-world-activity-log')}catch{};setWorldInteraction('Your activity journal has been cleared.')}}>Clear journal</button><div className="vu-activity-entries">{worldActivityLog.length?worldActivityLog.slice(0,6).map((entry,i)=><p key={i}>{entry}</p>):<p>Your ADEVERSE activity history will appear here as you explore.</p>}</div></div>
    </section>
    <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
-   <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
+   <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>OPEN WORLD · 4 REGION FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
    </div>
   </section>
  </section>
