@@ -743,7 +743,20 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   renderer.domElement.addEventListener('click',onClick)
   let frame=0
   const clock=new THREE.Clock()
-  const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
+  // Residents follow a lightweight daily routine instead of wandering randomly.
+  // One simulated hour passes every 90 real seconds.
+  const routineTargets=characters.map((c,i)=>({x:c.position[0],z:c.position[2],next:0,phase:-1,step:0,index:i}))
+  const routineDestination=(c:VirtualCharacter,i:number,hour:number,step:number)=>{
+   const role=c.role.toLowerCase()
+   const work=role.includes('microbi')||role.includes('research')||role.includes('doctor')||role.includes('engineer')?[7,0,7]
+    :role.includes('software')||role.includes('architect')||role.includes('lawyer')||role.includes('accountant')?[7,0,-5]
+    :role.includes('teacher')||role.includes('journal')||role.includes('urban')?[-7,0,7]
+    :role.includes('designer')||role.includes('photograph')||role.includes('musician')||role.includes('chef')?[0,0,13]:[0,0,0]
+   const social=i%4===0?[-14,0,4]:i%4===1?[14,0,5]:i%4===2?[-13,0,18]:[13,0,19]
+   const base=hour>=9&&hour<16?work:hour>=16&&hour<21?social:hour>=6&&hour<9?[0,0,0]:[c.position[0],0,c.position[2]]
+   const angle=(i*2.399+step*1.71)%(Math.PI*2),radius=1.2+(i%4)*.45
+   return{x:base[0]+Math.cos(angle)*radius,z:base[2]+Math.sin(angle)*radius}
+  }
   const lastPlayerPosition=player.position.clone()
   const animate=()=>{frame=requestAnimationFrame(animate);const delta=clock.getDelta(),t=clock.elapsedTime;if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
@@ -759,9 +772,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    parts.arms[0].rotation.x=action==='eating'?-1.05:action==='sleeping'?-.15:action==='swimming'?Math.sin(t*5)*.5:moving?Math.sin(t*10)*.28:0
    parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:action==='swimming'?-Math.sin(t*5)*.5:moving?-Math.sin(t*10)*.28:0
    parts.headGroup.rotation.x=action==='sleeping'?.18:0
-   npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
-   const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=1.15
-   if(walking){n.root.position.x+=vx/dist*speed*.016;n.root.position.z+=vz/dist*speed*.016;n.root.rotation.y=Math.atan2(vx,vz)}
+   const worldHour=Math.floor(((t/90)+8)%24)
+   npcMeshes.forEach((n,i)=>{const c=characters[i],target=routineTargets[i];if(t>target.next||target.phase!==worldHour){const destination=routineDestination(c,i,worldHour,target.step);target.x=destination.x;target.z=destination.z;target.next=t+9+(i%5)*1.7;target.phase=worldHour;target.step++}
+   const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.18,speed=1.05
+   if(walking){n.root.position.x+=vx/dist*speed*delta;n.root.position.z+=vz/dist*speed*delta;n.root.rotation.y=Math.atan2(vx,vz)}
    const mood=moodRef.current,ara=n.root.userData.araCharacter as any,araMixer=n.root.userData.araMixer as THREE.AnimationMixer|undefined,locomotion=n.root.userData.araLocomotion as {speed:number}|undefined
    if(ara&&araMixer&&locomotion){
     n.root.position.y=0;locomotion.speed=walking?speed:0;araMixer.update(delta);ara.update(delta)
