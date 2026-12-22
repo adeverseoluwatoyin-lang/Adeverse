@@ -22,3 +22,13 @@
 .executive-agenda-list article>button{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font-size:8px;font-weight:800}
 .executive-agenda-empty{padding:17px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:9px;text-align:center}
 @media(max-width:560px){.executive-agenda{padding:14px}.executive-agenda-list article{gap:8px}.executive-agenda-list article .record-status{display:none}.executive-agenda-list article>button{padding:7px}}
+
+.executive-project-progress{height:7px;position:relative;margin:10px 0 18px;border-radius:10px;background:var(--panel2);overflow:visible}
+.executive-project-progress>span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#168d7b,#55c7a4)}
+.executive-project-progress small{position:absolute;right:0;top:10px;font-size:8px;color:var(--muted)}
+.executive-attachment-link{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--blue);font-size:8px;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+.priority-low{color:#8a9aaa}.priority-high{color:#d39a32;font-weight:800}.priority-urgent{color:#e66c65;font-weight:900}
+.agenda-date-overdue{background:#ef78651a;color:#ef927f}
+.executive-form input[type=range]{padding:0;accent-color:#168d7b}
+.executive-form input[type=file]{font-size:9px;padding:9px}
+@media print{.executive-sidebar,.executive-header,.executive-page-heading,.executive-list-heading,.executive-record-actions,.executive-footer-note{display:none!important}.executive-overlay,.executive-shell,.executive-main{position:static;overflow:visible;background:#fff;color:#111;box-shadow:none}.executive-body{display:block}.executive-record{break-inside:avoid}}
