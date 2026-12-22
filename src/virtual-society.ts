@@ -1,5 +1,5 @@
 export type SocietyStatus = 'stranger'|'just-met'|'acquaintance'|'friend'|'family'|'rival'|'future';
-export type SocietyPerson = { id:string; name:string; gender:'Woman'|'Man'; age:number; origin:string; occupation:string; personality:string; status:SocietyStatus; married:boolean; household:string; lastEvent:string; };
+export type SocietyPerson = { id:string; name:string; gender:'Woman'|'Man'; age:number; origin:string; occupation:string; personality:string; status:SocietyStatus; married:boolean; relationshipStage?:'courting'|'engaged'|'married'|'parent'; children?:number; household:string; lastEvent:string; };
 const firstNames = {
   Woman:['Amara','Zainab','Aisha','Mariam','Nneka','Tomiwa','Imani','Adaeze','Sofia','Celine','Fatima','Grace','Laila','Chioma','Hannah','Maya','Nadia','Olivia','Damilola','Esther'],
   Man:['Tunde','Yusuf','Chinedu','Oluwaseun','Daniel','Oliver','Kwame','Ibrahim','David','Malik','Emeka','Samuel','Noah','Idris','Khalid','Ethan','Femi','Nathan','Kofi','Joseph']
