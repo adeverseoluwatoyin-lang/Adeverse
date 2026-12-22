@@ -228,9 +228,19 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  }
  const move=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
+  if(walkMode){
+   e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-24,24)
+   e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-24,24)
+   if(dx||dz)e.player.rotation.y=Math.atan2(dx,dz)
+  }
   e.camera.position.x+=dx;e.camera.position.z+=dz;e.controls.target.x+=dx;e.controls.target.z+=dz;e.controls.update()
  }
  useEffect(()=>{
+  const e=engine.current
+  if(e){
+   e.controls.enabled=!walkMode
+   if(walkMode){e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8);e.controls.target.set(e.player.position.x,1,e.player.position.z)}
+  }
   if(!walkMode)return
   const keys=new Set<string>()
   const down=(ev:KeyboardEvent)=>{if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();keys.add(ev.key.toLowerCase())}}
