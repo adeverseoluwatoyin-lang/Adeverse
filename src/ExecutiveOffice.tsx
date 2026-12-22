@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  Activity, ArrowLeft, BriefcaseBusiness, CalendarDays, CheckCircle2,
+  Activity, ArrowLeft, BriefcaseBusiness, CalendarDays, CheckCircle2, Download,
   Clock3, FileText, Landmark, Mail, Plus, Search, ShieldCheck,
   Sparkles, Target, Trash2, Wallet, X, BookOpen, IdCard, Pencil,
 } from 'lucide-react'
@@ -120,6 +120,23 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     else { setFormOpen(false); setForm(emptyForm); setEditingId(null); await loadRecords() }
     setSaving(false)
   }
+  function exportRecords() {
+    const columns = ['Type','Title','Details','Status','Due date','Amount NGN','Finance direction','Category','Payment method','Reference','Created at']
+    const rows = visible.map(r => [
+      typeLabels[r.record_type], r.title, r.details ?? '', r.status, r.due_at ?? '',
+      r.amount ?? '', r.finance_direction ?? '', r.finance_category ?? '',
+      r.payment_method ?? '', r.reference_note ?? '', r.created_at,
+    ])
+    const csv = [columns, ...rows].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(',')).join('\\r\\n')
+    const blob = new Blob(['\\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'adeverse-executive-' + tab + '-' + new Date().toISOString().slice(0,10) + '.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
   async function removeRecord(id: string) {
     if (!supabase || !window.confirm('Delete this office record permanently?')) return
     const { data: auth } = await supabase.auth.getUser()
@@ -179,7 +196,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           </div>}
           {tab === 'overview' && <div className="executive-welcome-card"><div><span className="eyebrow">A PLACE FOR CLEAR THINKING</span><h3>Plan with intention.<br/><em>Follow through with discipline.</em></h3><p>Keep your responsibilities in separate, well-labelled spaces. Add only what matters, review it regularly, and let the office stay calm rather than crowded.</p></div><div className="executive-orbit"><Sparkles size={28}/></div></div>}
           {tab !== 'studio' && <>
-          <div className="executive-list-heading"><div><h3>{tab === 'overview' ? 'Recent records' : activeSection.label}</h3><span>{visible.length} {visible.length === 1 ? 'record' : 'records'}</span></div><label className="executive-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this section"/></label></div>
+          <div className="executive-list-heading"><div><h3>{tab === 'overview' ? 'Recent records' : activeSection.label}</h3><span>{visible.length} {visible.length === 1 ? 'record' : 'records'}</span></div><label className="executive-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this section"/></label><button className="executive-export-button" type="button" onClick={exportRecords} disabled={visible.length === 0}><Download size={14}/> Export CSV</button></div>
           {message && <div className="executive-message" role="status">{message}</div>}
           {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{r.finance_direction === 'income' ? '+' : '−'}{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}{r.record_type === 'finance' && r.finance_category && <span>{r.finance_category}</span>}{r.record_type === 'finance' && r.payment_method && <span>{r.payment_method}</span>}</div></div><div className="executive-record-actions">{r.record_type === 'task' && <button title="Toggle completion" onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Edit record" onClick={() => startEdit(r)}><Pencil size={15}/></button><button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
           <div className="executive-footer-note"><ShieldCheck size={14}/> Your records are stored in your private ADEVERSE account and protected by database access policies.</div>
