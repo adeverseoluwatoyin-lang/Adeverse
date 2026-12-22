@@ -458,6 +458,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [sprint,setSprint]=useState(false)
  const mobileMoveTimer=useRef<number|null>(null)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
+ const [interactionPrompt,setInteractionPrompt]=useState<string|null>(null)
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const [avatarCategory,setAvatarCategory]=useState('casual')
  const [avatarOutfit,setAvatarOutfit]=useState('casual')
@@ -582,8 +583,11 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    const interactive=hits.find(h=>h.object.userData.interaction)
    if(interactive){
     const detail=interactive.object.userData.interaction as {label:string;action:'standing'|'sitting'|'eating'|'sleeping'|'swimming'}
-    setAvatarAction(detail.action);actionRef.current=detail.action
-    setWorldInteraction(detail.label+' — your avatar is now interacting with this object.')
+    const target=interactive.object.getWorldPosition(new THREE.Vector3());const toward=player.position.clone().sub(target).setY(0).normalize();if(toward.lengthSq()<.01)toward.set(0,0,1)
+    player.position.set(target.x+toward.x*1.25,player.position.y,target.z+toward.z*1.25);player.rotation.y=Math.atan2(target.x-player.position.x,target.z-player.position.z)
+    controls.target.set(player.position.x,player.position.y+1,player.position.z);camera.position.x+=player.position.x-controls.target.x;camera.position.z+=player.position.z-controls.target.z;controls.update()
+    setAvatarAction(detail.action);actionRef.current=detail.action;setInteractionPrompt(detail.label)
+    setWorldInteraction(detail.label+' — your avatar moved into position and began the interaction.')
     return
    }
    const person=hits.find(h=>h.object.userData.characterId)
@@ -708,7 +712,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.controls.target.set(insidePlace.position[0],levelY+1.1,insidePlace.position[2]+.2);e.controls.update();setWalkMode(true)
  }
  useEffect(()=>{if(roomDoorRequest){changeRoom(roomDoorRequest);setRoomDoorRequest(null)}},[roomDoorRequest])
- const exitInterior=()=>{
+ const stopAvatarAction=()=>{setAvatarAction('standing');actionRef.current='standing';setInteractionPrompt(null);setWorldInteraction('Your avatar is standing and ready to move.')}
+  const exitInterior=()=>{
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
@@ -816,6 +821,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={switchCameraMode}>{cameraMode==='third'?'First-person view':'Third-person view'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(17,14,19);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null);setCameraMode('third')}}><RotateCcw size={16}/> Reset view</button></div>
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
+   {interactionPrompt&&<div className="vu-interaction-prompt"><span>{interactionPrompt}</span><button onClick={stopAvatarAction}>Stand up / Finish</button></div>}
    {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()} <small>WASD / ARROWS / JOYSTICK · WALK TO THE ENTRANCE TO EXIT</small></span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
    <div className="vu-joystick" onContextMenu={e=>e.preventDefault()}><button aria-label="Move forward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,-1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}><Navigation size={17}/></button><div><button aria-label="Move left" onPointerDown={e=>{e.preventDefault();startMobileMove(-1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>‹</button><button aria-label="Move backward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>⌄</button><button aria-label="Move right" onPointerDown={e=>{e.preventDefault();startMobileMove(1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>›</button></div><button className={sprint?'active':''} onClick={()=>setSprint(v=>!v)}>{sprint?'RUNNING':'RUN'}</button>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>
