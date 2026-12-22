@@ -604,6 +604,36 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const player=makeFounderAvatar();scene.add(player)
   const npcMeshes=characters.map(c=>makeCharacter(scene,c))
   engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes,transportModels,hemi,sun,rain}
+  // Replace primitive NPC stand-ins with realistic, rigged and expressive human characters.
+  const loadRealisticResidents=async()=>{
+   try{
+    const {createCharacter}=await import('ara3d')
+    const residents=[
+     {id:'amara',preset:'The Female Executive',face:1201,params:{name:'Amara',gender:0,ageYears:27,african:1,asian:0,caucasian:0,skin:'young_african_female',hair:'box_braids',hairColor:'#171216',facialHair:'none',outfit:'set_pantsuit',outfitTint:'#c9b99f',outfitPattern:'solid',shoes:'heels',faceShapes:true,speechShapes:true}},
+     {id:'zara',preset:'The Garden Party Guest',face:1202,params:{name:'Zara',gender:0,ageYears:24,african:1,asian:0,caucasian:0,skin:'young_african_female',hair:'braid01',hairColor:'#171216',facialHair:'none',outfit:'set_ankara_gown',outfitPattern:'as-made',shoes:'heels',faceShapes:true,speechShapes:true}},
+     {id:'oliver',preset:'The Gentleman',face:2201,params:{name:'Oliver',gender:1,ageYears:29,african:0,asian:0,caucasian:1,skin:'young_caucasian_male',hair:'short02',hairColor:'#34251f',facialHair:'stubble',outfit:'male_elegantsuit01',outfitTint:'#64748b',outfitPattern:'solid',shoes:'oxfords',faceShapes:true,speechShapes:true}},
+     {id:'celine',preset:'The Female Executive',face:2202,params:{name:'Céline',gender:0,ageYears:26,african:0,asian:0,caucasian:1,skin:'young_caucasian_female',hair:'bob01',hairColor:'#4a3026',facialHair:'none',outfit:'female_elegantsuit01',outfitTint:'#d9c8b3',outfitPattern:'solid',shoes:'heels',faceShapes:true,speechShapes:true}}
+    ]
+    for(const resident of residents){
+     const n=npcMeshes.find(item=>item.root.userData.characterId===resident.id)
+     if(!n)continue
+     const built=await createCharacter({preset:resident.preset,newFace:resident.face,params:resident.params},{animations:['idle','walk','run'],detail:'low'})
+     const previous=n.root,position=previous.position.clone()
+     scene.remove(previous)
+     previous.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.geometry.dispose();const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];materials.forEach(m=>m.dispose())}})
+     n.root=built.scene
+     n.root.position.copy(position)
+     n.root.userData.characterId=resident.id
+     n.root.userData.araCharacter=built
+     n.root.userData.araMixer=new THREE.AnimationMixer(built.scene)
+     n.root.userData.araLocomotion=built.locomotion(n.root.userData.araMixer)
+     built.setExpression('neutral')
+     scene.add(n.root)
+    }
+    setWorldInteraction('Realistic, rigged residents are ready to explore the world.')
+   }catch(error){console.error('ADEVERSE realistic character loading failed:',error);setWorldInteraction('Character asset connection unavailable. The prototype residents remain as fallback.')}
+  }
+  void loadRealisticResidents()
 
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
   const onClick=(event:MouseEvent)=>{
@@ -645,7 +675,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const clock=new THREE.Clock()
   const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
   const lastPlayerPosition=player.position.clone()
-  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
+  const animate=()=>{frame=requestAnimationFrame(animate);const delta=clock.getDelta(),t=clock.elapsedTime;if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
    const action=actionRef.current
    parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:action==='swimming'?.65:0
@@ -660,8 +690,15 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
    const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=.42
    if(walking){n.root.position.x+=vx/dist*speed*.016;n.root.position.z+=vz/dist*speed*.016;n.root.rotation.y=Math.atan2(vx,vz)}
+   const mood=moodRef.current,ara=n.root.userData.araCharacter as any,araMixer=n.root.userData.araMixer as THREE.AnimationMixer|undefined,locomotion=n.root.userData.araLocomotion as {speed:number}|undefined
+   if(ara&&araMixer&&locomotion){
+    n.root.position.y=0;locomotion.speed=walking?speed:0;araMixer.update(delta);ara.update(delta)
+    if(n.root.userData.lastMood!==mood){ara.setExpression(mood==='Excited'?'happy':mood==='Empathetic'?'sad':mood==='Curious'?'surprised':'laughing');n.root.userData.lastMood=mood}
+    if(n.root.position.distanceTo(player.position)<5)ara.lookAt(player.position);else ara.lookAt(null)
+    return
+   }
    n.root.position.y=Math.sin(t*1.7+i)*.035
-   const mood=moodRef.current,gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
+   const gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
    n.armL.rotation.z=gesture-.12+(walking?Math.sin(t*8+i)*.13:0);n.armR.rotation.z=-gesture+.12-(walking?Math.sin(t*8+i)*.13:0)
    n.legs[0].rotation.x=walking?Math.sin(t*8+i)*.32:0;n.legs[1].rotation.x=walking?-Math.sin(t*8+i)*.32:0
    n.head.rotation.y=Math.sin(t*.8+i)*.09+(mood==='Curious'?.12:0);n.root.rotation.z=mood==='Excited'?Math.sin(t*3+i)*.035:0
