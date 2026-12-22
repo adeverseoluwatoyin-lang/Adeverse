@@ -761,7 +761,35 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
      built.setExpression('neutral')
      scene.add(n.root)
     }
-    setWorldInteraction('Realistic, rigged residents are ready to explore the world.')
+    // Upgrade a first cross-section of the wider society to full skinned 3D people.
+    // Keep the rest as lightweight fallbacks so mobile devices are not forced to
+    // construct fifty-plus high-detail rigs in one loading burst.
+    const diverseResidents=generatedResidents.slice(0,8)
+    for(const [index,person] of diverseResidents.entries()){
+     const n=npcMeshes.find(item=>item.root.userData.characterId===person.id)
+     if(!n)continue
+     const isWoman=person.gender==='Woman'
+     const african=index%4!==3
+     const skin=african?(isWoman?'young_african_female':'young_african_male'):(isWoman?'young_caucasian_female':'young_caucasian_male')
+     const preset=isWoman?'The Female Executive':'The Gentleman'
+     const outfit=isWoman?(index%2===0?'set_pantsuit':'set_ankara_gown'):(index%2===0?'male_elegantsuit01':'set_street_tee_jeans')
+     const hair=isWoman?(index%2===0?'box_braids':'braid01'):(index%2===0?'crop_taper':'short02')
+     const tint=['#315b75','#8b5d43','#47745c','#87617a','#b18a4d','#526b91','#6b658e','#3f817c'][index]
+     const params={name:person.name,gender:isWoman?0:1,ageYears:24+(index%13),african:african?1:0,asian:0,caucasian:african?0:1,skin,hair,hairColor:african?'#171216':'#34251f',facialHair:isWoman?'none':(index%2===0?'short_beard':'stubble'),outfit,outfitTint:tint,outfitPattern:'solid',shoes:isWoman?'heels':'oxfords',faceShapes:true,speechShapes:true}
+     const built=await createCharacter({preset,newFace:3200+index,params},{animations:['idle','walk','run'],detail:'medium'})
+     const previous=n.root,position=previous.position.clone()
+     scene.remove(previous)
+     previous.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.geometry.dispose();const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];materials.forEach(m=>m.dispose())}})
+     n.root=built.scene
+     n.root.position.copy(position)
+     n.root.userData.characterId=person.id
+     n.root.userData.araCharacter=built
+     n.root.userData.araMixer=new THREE.AnimationMixer(built.scene)
+     n.root.userData.araLocomotion=built.locomotion(n.root.userData.araMixer)
+     built.setExpression('neutral')
+     scene.add(n.root)
+    }
+    setWorldInteraction('12 rigged 3D residents are ready; the wider society remains lightweight while the world asset foundation is expanded.')
    }catch(error){console.error('ADEVERSE realistic character loading failed:',error);setWorldInteraction('Character asset connection unavailable. The prototype residents remain as fallback.')}
   }
   void loadRealisticResidents()
