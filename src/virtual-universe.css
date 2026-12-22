@@ -13,3 +13,9 @@
 .vu-enter-place{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:11px 12px;border:0;border-radius:9px;background:#d6b16b;color:#102033;font-size:10px;font-weight:800}
 .vu-enter-place svg{transform:rotate(180deg)}
 @media(max-width:600px){.vu-interior-banner{top:50px;max-width:calc(100% - 20px);font-size:8px}.vu-interior-banner button{padding:7px 8px}}
+
+.vu-room-dock{padding:16px clamp(14px,3vw,30px);background:#10263b;border-top:1px solid #ffffff12}
+.vu-room-dock>strong{display:block;margin-bottom:10px;color:#e8c98e;font-size:9px;letter-spacing:1.3px}
+.vu-room-dock>div{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin}
+.vu-room-dock button{flex:none;border:1px solid #ffffff24;border-radius:9px;background:#19344b;color:#dce8f2;padding:9px 12px;font-size:10px;white-space:nowrap}
+.vu-room-dock button.active{border-color:#e3bd79;background:#d6b16b;color:#102033;font-weight:800}
