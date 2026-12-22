@@ -137,6 +137,9 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [activeCharacter,setActiveCharacter]=useState<VirtualCharacter|null>(null)
  const [chatMessages,setChatMessages]=useState<{from:string;text:string}[]>([])
  const [chatDraft,setChatDraft]=useState('')
+ const [characterMood,setCharacterMood]=useState('Curious')
+ const moodRef=useRef('Curious')
+ const updateMood=(mood:string)=>{moodRef.current=mood;setCharacterMood(mood)}
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
 
  useEffect(()=>{
@@ -230,14 +233,18 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    raycaster.setFromCamera(pointer,camera)
    const hits=raycaster.intersectObjects(scene.children,true)
    const person=hits.find(h=>h.object.userData.characterId)
-   if(person){const c=characters.find(x=>x.id===person.object.userData.characterId);if(c){setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);setSelected(null)}return}
+   if(person){const c=characters.find(x=>x.id===person.object.userData.characterId);if(c){setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null)}return}
    const hit=hits.find(h=>h.object.userData.placeId)
    if(hit){const p=places.find(x=>x.id===hit.object.userData.placeId);if(p)setSelected(p)}
   }
   renderer.domElement.addEventListener('dblclick',onClick)
   let frame=0
   const clock=new THREE.Clock()
-  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();npcMeshes.forEach((n,i)=>{n.root.position.y=Math.sin(t*1.7+i)*.045;n.root.rotation.y=Math.sin(t*.45+i)*.12;n.armL.rotation.z=Math.sin(t*1.8+i)*.08-.12;n.armR.rotation.z=-Math.sin(t*1.8+i)*.08+.12;n.head.rotation.y=Math.sin(t*.8+i)*.09});controls.update();renderer.render(scene,camera)}
+  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();npcMeshes.forEach((n,i)=>{n.root.position.y=Math.sin(t*1.7+i)*.045;n.root.rotation.y=Math.sin(t*.45+i)*.12;const mood=moodRef.current
+   const gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
+   n.armL.rotation.z=gesture-.12;n.armR.rotation.z=-gesture+.12
+   n.head.rotation.y=Math.sin(t*.8+i)*.09+(mood==='Curious'?.12:0)
+   n.root.rotation.z=mood==='Excited'?Math.sin(t*3+i)*.035:0});controls.update();renderer.render(scene,camera)}
   animate()
   const resize=()=>{if(!host.current)return;camera.aspect=host.current.clientWidth/host.current.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.current.clientWidth,host.current.clientHeight)}
   const observer=new ResizeObserver(resize);observer.observe(el)
@@ -252,13 +259,14 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
   setChatMessages(m=>[...m,{from:'You',text:message}]);setChatDraft('')
+  updateMood(/happy|great|excited|love|wonderful|thank/i.test(message)?'Excited':/sad|bad|hurt|angry|difficult|sorry|stress/i.test(message)?'Empathetic':'Curious')
   const lower=message.toLowerCase()
   let reply='That is interesting. Tell me a little more — I would like to understand what you mean.'
-  if(lower.includes('how are you'))reply='I am doing well, thank you for asking! What has been the best part of your day?'
+  if(lower.includes('how are you')){reply='I am doing well, thank you for asking! What has been the best part of your day?';updateMood('Joyful')}
   else if(lower.includes('name'))reply='I am '+activeCharacter.name+'. '+activeCharacter.personality+'. It is nice to meet you!'
   else if(lower.includes('music'))reply='I enjoy discovering music from different places. What have you been listening to lately?'
   else if(lower.includes('where'))reply='We can explore the Social & Connection District together. Which destination interests you?'
-  else if(lower.includes('sad')||lower.includes('bad'))reply='I am sorry things feel difficult. Do you want to tell me what happened? I am here to listen.'
+  else if(lower.includes('sad')||lower.includes('bad')){reply='I am sorry things feel difficult. Do you want to tell me what happened? I am here to listen.';updateMood('Empathetic')}
   window.setTimeout(()=>setChatMessages(m=>[...m,{from:activeCharacter.name,text:reply}]),450)
  }
  const speak=(value:string)=>{if('speechSynthesis'in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(value);u.rate=.96;window.speechSynthesis.speak(u)}}
@@ -314,7 +322,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
-   {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
+   {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
@@ -331,7 +339,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
   </section>
 
-  <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
+  <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
   <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
  </section>
 }
