@@ -5,6 +5,7 @@ import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, RotateCcw, Sp
 import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 import VirtualSocietyPanel from './VirtualSocietyPanel'
+import VirtualEconomyPanel from './VirtualEconomyPanel'
 import {seededPeople} from './virtual-society'
 import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
 
@@ -1126,6 +1127,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    </section>
 
    <VirtualSocietyPanel />
+
+   <VirtualEconomyPanel />
 
    <section className="vu-life-systems">
     <div className="vu-life-heading"><div><span>FIVE NEW WORLD SYSTEMS</span><h2>Live your ADEVERSE day</h2><p>Choose an activity. Your private activity journal keeps a short local record on this device.</p></div><span className="vu-life-badge">INTERACTIVE FOUNDATION</span></div>
