@@ -155,6 +155,18 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     else setRecords(old => old.map(r => r.id === record.id ? { ...r, status: next } : r))
   }
 
+  const agenda = useMemo(() => {
+    const now = Date.now()
+    const upcoming = records
+      .filter(r => r.due_at && new Date(r.due_at).getTime() >= now && r.status !== 'completed' && r.status !== 'archived')
+      .sort((a, b) => new Date(a.due_at!).getTime() - new Date(b.due_at!).getTime())
+      .slice(0, 5)
+    const overdue = records
+      .filter(r => r.due_at && new Date(r.due_at).getTime() < now && r.status !== 'completed' && r.status !== 'archived')
+      .sort((a, b) => new Date(a.due_at!).getTime() - new Date(b.due_at!).getTime())
+    return { upcoming, overdue }
+  }, [records])
+
   const financeTotals = useMemo(() => {
     const sum = (direction: 'income' | 'expense') => records
       .filter(r => r.record_type === 'finance' && r.finance_direction === direction && r.amount !== null)
@@ -189,6 +201,16 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
             <article><span className="metric-icon gold"><BriefcaseBusiness size={18}/></span><small>ACTIVE PROJECTS</small><strong>{counts.projects}</strong><em>Projects in your workspace</em></article>
             <article><span className="metric-icon green"><Target size={18}/></span><small>OPEN RECORDS</small><strong>{counts.open}</strong><em>Across all office sections</em></article>
           </div>}
+          {tab === 'overview' && <section className="executive-agenda">
+            <div className="executive-agenda-heading"><div><span className="eyebrow">STAY AHEAD</span><h3>Your upcoming agenda</h3><p>Appointments and open items with a date attached.</p></div><span className="agenda-count">{agenda.overdue.length} overdue</span></div>
+            {agenda.overdue.length > 0 && <div className="executive-overdue-note"><Clock3 size={15}/><span><strong>{agenda.overdue.length} item{agenda.overdue.length === 1 ? '' : 's'} need attention.</strong> Review the dates and update their status when appropriate.</span></div>}
+            {agenda.upcoming.length === 0 ? <div className="executive-agenda-empty">No upcoming dated items. Your schedule is clear for now.</div> : <div className="executive-agenda-list">{agenda.upcoming.map(item => <article key={item.id}>
+              <span className="agenda-date"><strong>{new Date(item.due_at!).toLocaleDateString(undefined,{day:'2-digit'})}</strong><small>{new Date(item.due_at!).toLocaleDateString(undefined,{month:'short'})}</small></span>
+              <div><strong>{item.title}</strong><small>{typeLabels[item.record_type]} · {new Date(item.due_at!).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</small></div>
+              <span className={'record-status status-' + item.status}>{item.status.replace('_',' ')}</span>
+              <button type="button" onClick={() => startEdit(item)}>Review</button>
+            </article>)}</div>}
+          </section>}
           {tab === 'finance' && <div className="executive-finance-summary">
             <article><small>TOTAL INCOME</small><strong>{financeTotals.income.toLocaleString('en-NG',{style:'currency',currency:'NGN'})}</strong></article>
             <article><small>TOTAL EXPENSES</small><strong>{financeTotals.expenses.toLocaleString('en-NG',{style:'currency',currency:'NGN'})}</strong></article>
