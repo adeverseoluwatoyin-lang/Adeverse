@@ -72,3 +72,19 @@
 .vu-guest-invite button{border:0;border-radius:9px;background:#d9b66e;color:#152333;font-weight:700;padding:8px 13px;cursor:pointer}
 .vu-guest-invite small{font-size:10px;line-height:1.5;color:#91a9bb}
 .vu-interior-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+
+/* Water, mobility and interactive science workbench panels */
+.vu-lab-panel,.vu-transport-panel{margin:12px 16px;padding:15px;border:1px solid #5bc6c055;border-radius:14px;background:linear-gradient(145deg,#102e3b,#0d2032);color:#edf7f8;display:grid;gap:10px}
+.vu-lab-panel>div{display:grid;gap:4px}
+.vu-lab-panel>div span,.vu-transport-panel>strong{font-size:9px;letter-spacing:1.5px;color:#78d9cf}
+.vu-lab-panel>div strong{font-size:14px}
+.vu-lab-panel label{display:grid;gap:5px;color:#b7d2d6;font-size:10px}
+.vu-lab-panel select{min-height:38px;padding:7px 10px;border:1px solid #ffffff2b;border-radius:9px;background:#173649;color:#fff}
+.vu-lab-panel>button{min-height:40px;border:0;border-radius:9px;background:#55c7b2;color:#092a31;font-weight:800}
+.vu-lab-panel p{margin:0;padding:11px;border-radius:9px;background:#071d29;color:#d8e9eb;font-size:11px;line-height:1.6}
+.vu-lab-panel>small,.vu-transport-panel small{color:#8eabb5;font-size:9px;line-height:1.55}
+.vu-transport-panel>div{display:flex;flex-wrap:wrap;gap:7px}
+.vu-transport-panel button{padding:8px 12px;border:1px solid #ffffff24;border-radius:9px;background:#1b354c;color:#e4eff8;font-size:10px}
+.vu-transport-panel button.active{background:#d9b66e;border-color:#d9b66e;color:#102033;font-weight:800}
+@media(max-width:600px){.vu-lab-panel,.vu-transport-panel{margin:10px;padding:12px}}
