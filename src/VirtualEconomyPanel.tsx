@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
-import {BriefcaseBusiness,Car,Coins,Package,ShoppingBag,Wallet,FlaskConical,ArrowDownLeft,ArrowUpRight} from 'lucide-react'
+import {BriefcaseBusiness,Car,Coins,Package,ShoppingBag,Wallet,ArrowDownLeft,ArrowUpRight} from 'lucide-react'
 import './virtual-economy.css'
 
 type Transaction={id:string;date:string;kind:'income'|'expense';category:string;description:string;amount:number;balance:number}
