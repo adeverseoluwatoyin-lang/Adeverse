@@ -999,7 +999,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const night=worldTime==='night',sunset=worldTime==='sunset'
   const sky=night?0x071225:sunset?0x563d4a:0x8fc7e8
   e.scene.background=new THREE.Color(sky)
-  if(e.scene.fog instanceof THREE.FogExp2){e.scene.fog.color.set(worldWeather==='mist'?0xaab9c5:sky);e.scene.fog.density=worldWeather==='mist'?.032:.012}
+  if(e.scene.fog instanceof THREE.FogExp2){e.scene.fog.color.set(worldWeather==='mist'?0xaab9c5:sky);e.scene.fog.density=worldWeather==='mist'?.006:.0022}
   e.hemi.intensity=night?.42:sunset?1.15:2.1;e.hemi.color.set(night?0x526b9a:sunset?0xffb18a:0xbad9ff)
   e.sun.intensity=night?.12:sunset?1.7:3.1;e.sun.color.set(night?0x7897d4:sunset?0xff9a62:0xffd5a1)
   e.sun.position.set(sunset?18:-18,night?10:28,14)
@@ -1010,12 +1010,12 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  useEffect(()=>{
   const e=engine.current;if(!e)return
   if(worldMode==='imperfect'){
-   e.scene.fog=new THREE.FogExp2(worldTime==='night'?0x111827:0x66534b,.019)
+   e.scene.fog=new THREE.FogExp2(worldTime==='night'?0x111827:0x66534b,.0028)
    e.hemi.intensity=worldTime==='night'?.3:.92
    e.sun.intensity=worldTime==='night'?.08:1.45
   }else{
    const sky=worldTime==='night'?0x071225:worldTime==='sunset'?0x563d4a:0x8fc7e8
-   e.scene.fog=new THREE.FogExp2(worldWeather==='mist'?0xaab9c5:sky,worldWeather==='mist'?.032:.012)
+   e.scene.fog=new THREE.FogExp2(worldWeather==='mist'?0xaab9c5:sky,worldWeather==='mist'?.006:.0022)
    e.hemi.intensity=worldTime==='night'?.42:worldTime==='sunset'?1.15:2.1
    e.sun.intensity=worldTime==='night'?.12:worldTime==='sunset'?1.7:3.1
   }
