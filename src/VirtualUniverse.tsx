@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X, ChevronUp, ChevronDown } from 'lucide-react'
 import './virtual-universe.css'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
@@ -182,6 +182,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [expanded,setExpanded]=useState(false)
+ const [menuOpen,setMenuOpen]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
  const [activeCharacter,setActiveCharacter]=useState<VirtualCharacter|null>(null)
  const [chatMessages,setChatMessages]=useState<{from:string;text:string}[]>([])
@@ -406,21 +407,30 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p>{!['nigeria','uk','france','uae'].includes(selected.id)&&<button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter building <ArrowLeft size={14}/></button>}{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
-  {insidePlace&&<div className="vu-room-dock"><strong>{insidePlace.id==='residence'?'YOUR HOUSE · EXPLORE ROOMS':insidePlace.title.toUpperCase()+' · EXPLORE SPACES'}</strong><div>{roomsFor(insidePlace).map(room=><button key={room} className={activeRoom===room?'active':''} onClick={()=>changeRoom(room)}>{room}</button>)}</div></div>}
-  <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
+  <section className={menuOpen?'vu-menu-drawer open':'vu-menu-drawer'}>
+   <button className="vu-menu-handle" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>
+    <span className="vu-menu-grip"/>
+    <span className="vu-menu-handle-copy"><strong>{menuOpen?'WORLD MENU · CLOSE WHEN YOU ARE DONE':'WORLD MENU'}</strong><small>{menuOpen?'Your places, rooms, people and destinations':'Tap or swipe up to access all controls'}</small></span>
+    <span className="vu-menu-toggle">{menuOpen?<ChevronDown size={19}/>:<ChevronUp size={19}/>}</span>
+   </button>
+   <div className="vu-menu-content">
+   {insidePlace&&<div className="vu-room-dock"><strong>{insidePlace.id==='residence'?'YOUR HOUSE · EXPLORE ROOMS':insidePlace.title.toUpperCase()+' · EXPLORE SPACES'}</strong><div>{roomsFor(insidePlace).map(room=><button key={room} className={activeRoom===room?'active':''} onClick={()=>changeRoom(room)}>{room}</button>)}</div></div>}
+   <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
 
-  <section className="vu-social-district">
-   <div className="vu-social-heading"><div><span>MEET · CONNECT · EXPLORE</span><h2>Social & Connection District</h2><p>Four country-inspired meeting destinations. Choose one to make it your preferred virtual meetup place.</p></div><div className="vu-social-badge">4 COUNTRIES · ONE WORLD</div></div>
-   <div className="vu-country-grid">
-    <button className={meetingPlace==='nigeria'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[6])}><span className="vu-country-flag">🇳🇬</span><div><small>Nigeria</small><strong>Lagos Social Garden</strong><p>Courtyard café · garden seating · music corner</p></div><ArrowLeft size={15}/></button>
-    <button className={meetingPlace==='uk'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[7])}><span className="vu-country-flag">🇬🇧</span><div><small>United Kingdom</small><strong>London Riverside Café</strong><p>Riverside promenade · café tables · bridge</p></div><ArrowLeft size={15}/></button>
-    <button className={meetingPlace==='france'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[8])}><span className="vu-country-flag">🇫🇷</span><div><small>France</small><strong>Paris Arts Square</strong><p>Art sculpture · gallery square · flower planters</p></div><ArrowLeft size={15}/></button>
-    <button className={meetingPlace==='uae'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[9])}><span className="vu-country-flag">🇦🇪</span><div><small>United Arab Emirates</small><strong>Dubai Marina Lounge</strong><p>Marina boardwalk · skyline · waterfront terrace</p></div><ArrowLeft size={15}/></button>
+   <section className="vu-social-district">
+    <div className="vu-social-heading"><div><span>MEET · CONNECT · EXPLORE</span><h2>Social & Connection District</h2><p>Four country-inspired meeting destinations. Choose one to make it your preferred virtual meetup place.</p></div><div className="vu-social-badge">4 COUNTRIES · ONE WORLD</div></div>
+    <div className="vu-country-grid">
+     <button className={meetingPlace==='nigeria'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[6])}><span className="vu-country-flag">🇳🇬</span><div><small>Nigeria</small><strong>Lagos Social Garden</strong><p>Courtyard café · garden seating · music corner</p></div><ArrowLeft size={15}/></button>
+     <button className={meetingPlace==='uk'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[7])}><span className="vu-country-flag">🇬🇧</span><div><small>United Kingdom</small><strong>London Riverside Café</strong><p>Riverside promenade · café tables · bridge</p></div><ArrowLeft size={15}/></button>
+     <button className={meetingPlace==='france'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[8])}><span className="vu-country-flag">🇫🇷</span><div><small>France</small><strong>Paris Arts Square</strong><p>Art sculpture · gallery square · flower planters</p></div><ArrowLeft size={15}/></button>
+     <button className={meetingPlace==='uae'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[9])}><span className="vu-country-flag">🇦🇪</span><div><small>United Arab Emirates</small><strong>Dubai Marina Lounge</strong><p>Marina boardwalk · skyline · waterfront terrace</p></div><ArrowLeft size={15}/></button>
+    </div>
+    <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
+   </section>
+
+   <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
+   <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
    </div>
-   <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
   </section>
-
-  <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
-  <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
  </section>
 }
