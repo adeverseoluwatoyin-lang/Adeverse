@@ -646,7 +646,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
      <button className={avatarAction==='standing'?'active':''} onClick={()=>{setAvatarAction('standing');setWalkMode(false)}}>Stand</button>
      <button className={avatarAction==='sitting'?'active':''} onClick={()=>{setAvatarAction('sitting');setWalkMode(false)}}>Sit</button>
      <button className={avatarAction==='eating'?'active':''} onClick={()=>{setAvatarAction('eating');setWalkMode(false)}}>Eat</button>
-     <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep
+     <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
      <button className={avatarAction==='swimming'?'active':''} onClick={()=>{setAvatarAction('swimming');setWorldInteraction('Swimming animation activated. Move your avatar into the pool area first.')}}>Swim</button>
     </div>
     <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="original">Signature white shirt</option><option value="midnight">Midnight blue</option><option value="royal">Royal blue</option><option value="black">Classic black</option></select></label>
