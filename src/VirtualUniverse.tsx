@@ -259,11 +259,16 @@ function makeFounderAvatar(){
   legs.push(leg)
  }
  const watch=add(new THREE.BoxGeometry(.12,.09,.13),new THREE.MeshStandardMaterial({color:0x222a34,metalness:.5}),-.39,.08,.04,torso);watch.userData.accessory='watch'
+ const accessories:Record<string,THREE.Group>={}
+ const makeAccessory=(id:string,build:(g:THREE.Group)=>void)=>{const g=new THREE.Group();g.name='accessory-'+id;build(g);headGroup.add(g);accessories[id]=g;g.visible=false}
+ makeAccessory('cap',g=>{const mat=new THREE.MeshStandardMaterial({color:0x183b65});const crown=new THREE.Mesh(new THREE.SphereGeometry(.27,18,12,0,Math.PI*2,0,Math.PI*.5),mat);crown.position.y=.17;g.add(crown);const brim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.035,24),mat);brim.position.set(0,.11,.08);g.add(brim)})
+ makeAccessory('necklace',g=>{const chain=new THREE.Mesh(new THREE.TorusGeometry(.22,.018,6,24,Math.PI),new THREE.MeshStandardMaterial({color:0xc49a45,metalness:.75,roughness:.25}));chain.rotation.set(Math.PI/2,0,Math.PI);chain.position.set(0,-.48,.03);g.add(chain)})
+ makeAccessory('earrings',g=>{for(const x of [-.27,.27]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.045,.012,6,14),new THREE.MeshStandardMaterial({color:0xd4b36d,metalness:.8}));ring.position.set(x,-.08,.02);g.add(ring)}})
  const glasses=new THREE.Group();glasses.userData.accessory='glasses'
  const frame=new THREE.MeshStandardMaterial({color:0x20252c,metalness:.4,roughness:.4})
  for(const x of [-.09,.09]){const lens=new THREE.Mesh(new THREE.TorusGeometry(.065,.009,5,18),frame);lens.position.set(x,.02,.238);glasses.add(lens)}
  const bridge=new THREE.Mesh(new THREE.BoxGeometry(.055,.012,.012),frame);bridge.position.set(0,.02,.238);glasses.add(bridge);headGroup.add(glasses);glasses.visible=false
- root.userData.parts={torso,headGroup,arms,legs,glasses,watch,wardrobe,shirt,trousers,shoe,green,red}
+ root.userData.parts={torso,headGroup,arms,legs,glasses,watch,wardrobe,accessories,shirt,trousers,shoe,green,red}
  root.position.set(0,0,3.5)
  return root
 }
@@ -397,6 +402,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [avatarCategory,setAvatarCategory]=useState('casual')
  const [avatarOutfit,setAvatarOutfit]=useState('casual')
  const [showGlasses,setShowGlasses]=useState(false)
+ const [avatarAccessory,setAvatarAccessory]=useState('none')
+ const [outfitPresets,setOutfitPresets]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-outfit-presets')||'[]')}catch{return []}})
  const [expanded,setExpanded]=useState(false)
  const [menuOpen,setMenuOpen]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
@@ -553,12 +560,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const e=engine.current;if(!e)return
   const parts=e.player.userData.parts as {glasses:THREE.Group;wardrobe:Record<string,THREE.Group>;shirt:THREE.Material;trousers:THREE.Material;shoe:THREE.Material;green:THREE.Material;red:THREE.Material}
   parts.glasses.visible=showGlasses
+  Object.entries(parts.accessories||{}).forEach(([name,group])=>group.visible=name===avatarAccessory)
   Object.entries(parts.wardrobe).forEach(([name,group])=>group.visible=name===avatarOutfit)
   const shirt=parts.shirt as THREE.MeshStandardMaterial,trousers=parts.trousers as THREE.MeshStandardMaterial,shoe=parts.shoe as THREE.MeshStandardMaterial
   shirt.color.set(avatarOutfit==='casual'?0x2f6f83:avatarOutfit==='office'?0x202a39:avatarOutfit==='lab'?0xf4f5f1:avatarOutfit==='occasion'?0x17191f:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x1e5b9a:avatarOutfit==='sleepwear'?0x778ca8:avatarOutfit==='scrubs'?0x2b9b91:avatarOutfit==='chef'?0xf4f0e5:avatarOutfit==='winter'?0x394e68:avatarOutfit==='beach'?0xe4c58e:avatarOutfit==='uniform'?0x263f68:avatarOutfit==='business-casual'?0x637a8c:0xf1eee4)
   trousers.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x202d42:avatarOutfit==='sleepwear'?0x778ca8:avatarOutfit==='scrubs'?0x2b9b91:avatarOutfit==='winter'?0x394e68:avatarOutfit==='beach'?0xe4c58e:avatarOutfit==='uniform'?0x263f68:0x17243a)
   shoe.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='sports'?0xe8f0ff:0x17191d)
- },[avatarOutfit,showGlasses])
+ },[avatarOutfit,showGlasses,avatarAccessory])
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
   setChatMessages(m=>[...m,{from:'You',text:message}]);setChatDraft('')
@@ -701,6 +709,9 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <option value="academic-gown">Academic gown</option><option value="traditional">Traditional attire</option><option value="agbada">Agbada-inspired attire</option><option value="kaftan">Kaftan</option>
     <option value="sports">Sports kit</option><option value="occasion">Evening occasion wear</option><option value="sleepwear">Sleepwear</option><option value="swimwear">Swimwear</option><option value="winter">Cold-weather outfit</option><option value="beach">Beach outfit</option><option value="uniform">Formal uniform</option></select></label>
     <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
+    <label className="vu-avatar-select">Accessory <select value={avatarAccessory} onChange={e=>setAvatarAccessory(e.target.value)}><option value="none">None</option><option value="cap">Baseball cap</option><option value="necklace">Gold necklace</option><option value="earrings">Earrings</option></select></label>
+    <button onClick={()=>{const name=window.prompt('Name this outfit');if(name){const next=[...outfitPresets,name+'|'+avatarOutfit+'|'+avatarAccessory];setOutfitPresets(next);localStorage.setItem('adeverse-outfit-presets',JSON.stringify(next))}}>Save current outfit</button>
+    {outfitPresets.map((p,i)=><button key={i} onClick={()=>{const [,outfit,accessory]=p.split('|');setAvatarOutfit(outfit);setAvatarAccessory(accessory)}}>{p.split('|')[0]}</button>)}
     <small>Wardrobe prototype: clothing categories switch distinct 3D outfit layers. More cuts, textures, shoes, accessories and user-designed outfits will follow.</small>
     </div>
    {insidePlace?.id==='research'&&/(Laboratory|Microscopy|Experiment)/.test(activeRoom)&&<div className="vu-lab-panel"><div><span>VIRTUAL SCIENCE LAB</span><strong>Specimen & Experiment Bench</strong></div><label>Specimen<select value={labSample} onChange={e=>setLabSample(e.target.value)}><option value="pond-water">Pond water</option><option value="soil">Soil suspension</option><option value="yeast">Yeast culture (teaching sample)</option><option value="onion">Onion epidermis</option><option value="milk">Milk sample</option></select></label><label>Procedure<select value={labAction} onChange={e=>setLabAction(e.target.value)}><option value="microscopy">Microscopy observation</option><option value="staining">Simple staining simulation</option><option value="mixture">Prepare a mixture</option><option value="culture">Culture interpretation</option><option value="identification">Sample identification</option></select></label><label>Virtual reagent<select value={labReagent} onChange={e=>setLabReagent(e.target.value)}><option value="distilled-water">Distilled water</option><option value="saline">Saline solution</option><option value="iodine">Iodine stain (virtual)</option><option value="methylene-blue">Methylene blue stain (virtual)</option></select></label><button onClick={()=>{const samples:Record<string,string>={'pond-water':'Pond water','soil':'Soil suspension','yeast':'Yeast teaching culture','onion':'Onion epidermis','milk':'Milk sample'};const results:Record<string,string>={microscopy:'Microscopy simulation: review the virtual field for cells, debris and movement. This is a teaching illustration, not a real diagnostic result.',staining:'Staining simulation: the virtual slide shows differential contrast. Compare cell shape and arrangement; stain response alone is not a clinical identification.',mixture:'Mixture simulation: combine the selected teaching specimen with a virtual diluent and observe dispersion, turbidity and settling. No real chemical recipe is provided.',culture:'Culture interpretation: inspect the simulated growth pattern and record colony morphology. This is not a pathogen identification or clinical result.',identification:'Identification exercise: compare visible features with the learning reference and record a provisional educational classification.'};const reagentNames:Record<string,string>={'distilled-water':'Distilled water','saline':'Saline solution','iodine':'Iodine stain','methylene-blue':'Methylene blue'};const output=samples[labSample]+' · '+reagentNames[labReagent]+' · '+results[labAction];setLabResult(output);setLabHistory(h=>[output,...h].slice(0,6))}}>Run virtual experiment</button><p>{labResult}</p>{labHistory.length>0&&<div className="vu-lab-history"><strong>RECENT EXPERIMENTS</strong>{labHistory.map((item,i)=><span key={i}>{i+1}. {item}</span>)}</div>}<small>Educational simulation only. Results are illustrative, not real laboratory measurements, medical diagnoses or validated protocols.</small></div>}
