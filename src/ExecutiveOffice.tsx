@@ -23,6 +23,12 @@ type OfficeRecord = {
   finance_category: string | null
   payment_method: string | null
   reference_note: string | null
+  priority: 'low' | 'normal' | 'high' | 'urgent'
+  progress: number
+  file_path: string | null
+  file_name: string | null
+  file_mime_type: string | null
+  file_size: number | null
   created_at: string
 }
 type Tab = 'overview' | 'identity' | 'studio' | RecordType
@@ -44,7 +50,7 @@ const typeLabels: Record<RecordType, string> = {
   correspondence: 'Correspondence', finance: 'Finance entry',
   decision: 'Decision note', document: 'Document record',
 }
-const emptyForm = { title: '', details: '', status: 'planned', due_at: '', amount: '', finance_direction: 'expense' as 'income' | 'expense', finance_category: '', payment_method: '', reference_note: '' }
+const emptyForm = { title: '', details: '', status: 'planned', due_at: '', amount: '', finance_direction: 'expense' as 'income' | 'expense', finance_category: '', payment_method: '', reference_note: '', priority: 'normal' as 'low' | 'normal' | 'high' | 'urgent', progress: 0 }
 
 export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('overview')
@@ -57,6 +63,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [recordType, setRecordType] = useState<RecordType>('task')
+  const [attachment, setAttachment] = useState<File | null>(null)
 
   const loadRecords = useCallback(async () => {
     if (!supabase) { setMessage('Supabase is not configured. Add the project URL and publishable key before saving office records.'); setLoading(false); return }
@@ -64,7 +71,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     const { data: auth, error: authError } = await supabase.auth.getUser()
     if (authError || !auth.user) { setRecords([]); setMessage('Your session is unavailable. Sign in again to access your private office records.'); setLoading(false); return }
     const { data, error } = await supabase.from('executive_office_records')
-      .select('id,record_type,title,details,status,due_at,amount,finance_direction,finance_category,payment_method,reference_note,created_at')
+      .select('id,record_type,title,details,status,due_at,amount,finance_direction,finance_category,payment_method,reference_note,priority,progress,file_path,file_name,file_mime_type,file_size,created_at')
       .order('created_at', { ascending: false }).limit(250)
     if (error) setMessage('Could not load your office records: ' + error.message)
     else { setRecords((data ?? []) as OfficeRecord[]); setMessage('') }
@@ -85,12 +92,12 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   }), [records])
 
   function startCreate(type: RecordType = tab === 'overview' ? 'task' : tab as RecordType) {
-    setRecordType(type); setForm(emptyForm); setEditingId(null); setFormOpen(true); setMessage('')
+    setRecordType(type); setForm(emptyForm); setEditingId(null); setAttachment(null); setFormOpen(true); setMessage('')
   }
   function startEdit(record: OfficeRecord) {
     setRecordType(record.record_type)
-    setForm({ title: record.title, details: record.details ?? '', status: record.status, due_at: record.due_at ? new Date(record.due_at).toISOString().slice(0,16) : '', amount: record.amount === null ? '' : String(record.amount), finance_direction: record.finance_direction ?? 'expense', finance_category: record.finance_category ?? '', payment_method: record.payment_method ?? '', reference_note: record.reference_note ?? '' })
-    setEditingId(record.id); setFormOpen(true); setMessage('')
+    setForm({ title: record.title, details: record.details ?? '', status: record.status, due_at: record.due_at ? new Date(record.due_at).toISOString().slice(0,16) : '', amount: record.amount === null ? '' : String(record.amount), finance_direction: record.finance_direction ?? 'expense', finance_category: record.finance_category ?? '', payment_method: record.payment_method ?? '', reference_note: record.reference_note ?? '', priority: record.priority ?? 'normal', progress: record.progress ?? 0 })
+    setAttachment(null); setEditingId(record.id); setFormOpen(true); setMessage('')
   }
   async function saveRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -100,6 +107,16 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     if (!userData.user) { setMessage('Your session has expired. Sign in again before saving.'); setSaving(false); return }
     if (form.due_at && Number.isNaN(new Date(form.due_at).getTime())) { setMessage('Please enter a valid date and time.'); setSaving(false); return }
     if (recordType === 'finance' && form.amount !== '' && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) { setMessage('Enter a valid non-negative amount.'); setSaving(false); return }
+    let uploadedFile: { path: string; name: string; type: string; size: number } | null = null
+    if (attachment) {
+      if (attachment.size > 20 * 1024 * 1024) { setMessage('Attachments must be 20 MB or smaller.'); setSaving(false); return }
+      const allowed = ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/plain','text/csv','image/jpeg','image/png','image/webp']
+      if (!allowed.includes(attachment.type)) { setMessage('This file type is not supported. Use PDF, Office documents, TXT, CSV or images.'); setSaving(false); return }
+      const path = userData.user.id + '/' + crypto.randomUUID() + '-' + attachment.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const { error: uploadError } = await supabase.storage.from('executive-office-files').upload(path, attachment, { upsert: false, contentType: attachment.type })
+      if (uploadError) { setMessage('Could not upload attachment: ' + uploadError.message + '. Confirm migration 015 has been run.'); setSaving(false); return }
+      uploadedFile = { path, name: attachment.name, type: attachment.type, size: attachment.size }
+    }
     const payload = {
       record_type: recordType,
       title: form.title.trim(),
@@ -111,13 +128,18 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
       finance_category: recordType === 'finance' ? form.finance_category.trim() || null : null,
       payment_method: recordType === 'finance' ? form.payment_method.trim() || null : null,
       reference_note: recordType === 'finance' ? form.reference_note.trim() || null : null,
+      priority: form.priority,
+      progress: recordType === 'project' ? Math.max(0, Math.min(100, Number(form.progress) || 0)) : 0,
+      ...(uploadedFile ? { file_path: uploadedFile.path, file_name: uploadedFile.name, file_mime_type: uploadedFile.type, file_size: uploadedFile.size } : {}),
     }
     const query = editingId
       ? supabase.from('executive_office_records').update(payload).eq('id', editingId).eq('owner_id', userData.user.id)
       : supabase.from('executive_office_records').insert({ ...payload, owner_id: userData.user.id })
     const { error } = await query
-    if (error) setMessage('Could not save this record: ' + error.message)
-    else { setFormOpen(false); setForm(emptyForm); setEditingId(null); await loadRecords() }
+    if (error) {
+      if (uploadedFile) await supabase.storage.from('executive-office-files').remove([uploadedFile.path])
+      setMessage('Could not save this record: ' + error.message)
+    } else { setFormOpen(false); setForm(emptyForm); setEditingId(null); setAttachment(null); await loadRecords() }
     setSaving(false)
   }
   function exportRecords() {
@@ -136,6 +158,23 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     anchor.click()
     URL.revokeObjectURL(url)
   }
+
+  async function downloadAttachment(record: OfficeRecord) {
+    if (!supabase || !record.file_path) return
+    const { data, error } = await supabase.storage.from('executive-office-files').createSignedUrl(record.file_path, 60)
+    if (error) setMessage('Could not open attachment: ' + error.message)
+    else if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  function printOfficeReport() {
+    const rows = records.map(r => '<tr><td>' + typeLabels[r.record_type] + '</td><td>' + escapeHtml(r.title) + '</td><td>' + escapeHtml(r.status) + '</td><td>' + (r.due_at ? new Date(r.due_at).toLocaleDateString() : '—') + '</td><td>' + (r.record_type === 'project' ? (r.progress ?? 0) + '%' : '—') + '</td></tr>').join('')
+    const html = '<!doctype html><html><head><title>ADEVERSE Executive Office Report</title><style>body{font:14px Arial;padding:32px;color:#172033}h1{color:#075b50}p{color:#53616d}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:10px;border-bottom:1px solid #dce4e8}th{background:#edf4f2}@media print{button{display:none}}</style></head><body><h1>ADEVERSE · Personal Executive Office</h1><p>Private owner report · Generated ' + new Date().toLocaleString() + '</p><p>Total records: ' + records.length + ' · Open: ' + counts.open + ' · Overdue: ' + agenda.overdue.length + '</p><table><thead><tr><th>Type</th><th>Title</th><th>Status</th><th>Date</th><th>Progress</th></tr></thead><tbody>' + rows + '</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>'
+    const win = window.open('', '_blank')
+    if (!win) { setMessage('Allow pop-ups to print your report.'); return }
+    win.document.write(html); win.document.close()
+  }
+
+  function escapeHtml(value: string) { return value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] ?? char)) }
 
   async function removeRecord(id: string) {
     if (!supabase || !window.confirm('Delete this office record permanently?')) return
@@ -224,9 +263,9 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           </div>}
           {tab === 'overview' && <div className="executive-welcome-card"><div><span className="eyebrow">A PLACE FOR CLEAR THINKING</span><h3>Plan with intention.<br/><em>Follow through with discipline.</em></h3><p>Keep your responsibilities in separate, well-labelled spaces. Add only what matters, review it regularly, and let the office stay calm rather than crowded.</p></div><div className="executive-orbit"><Sparkles size={28}/></div></div>}
           {tab !== 'studio' && <>
-          <div className="executive-list-heading"><div><h3>{tab === 'overview' ? 'Recent records' : activeSection.label}</h3><span>{visible.length} {visible.length === 1 ? 'record' : 'records'}</span></div><label className="executive-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this section"/></label><button className="executive-export-button" type="button" onClick={exportRecords} disabled={visible.length === 0}><Download size={14}/> Export CSV</button></div>
+          <div className="executive-list-heading"><div><h3>{tab === 'overview' ? 'Recent records' : activeSection.label}</h3><span>{visible.length} {visible.length === 1 ? 'record' : 'records'}</span></div><label className="executive-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this section"/></label><button className="executive-export-button" type="button" onClick={exportRecords} disabled={visible.length === 0}><Download size={14}/> Export CSV</button><button className="executive-export-button" type="button" onClick={printOfficeReport}><FileText size={14}/> Full report</button></div>
           {message && <div className="executive-message" role="status">{message}</div>}
-          {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{r.finance_direction === 'income' ? '+' : '−'}{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}{r.record_type === 'finance' && r.finance_category && <span>{r.finance_category}</span>}{r.record_type === 'finance' && r.payment_method && <span>{r.payment_method}</span>}</div></div><div className="executive-record-actions">{r.status !== 'archived' && <button title={r.status === 'completed' ? 'Reopen record' : 'Mark complete'} onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Edit record" onClick={() => startEdit(r)}><Pencil size={15}/></button><button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
+          {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}{r.record_type === 'project' && <div className="executive-project-progress"><span style={{width: (r.progress ?? 0) + '%'}}/><small>{r.progress ?? 0}% complete</small></div>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{r.finance_direction === 'income' ? '+' : '−'}{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}{r.record_type === 'finance' && r.finance_category && <span>{r.finance_category}</span>}{r.record_type === 'finance' && r.payment_method && <span>{r.payment_method}</span>}{r.priority && r.priority !== 'normal' && <span className={'priority-' + r.priority}>{r.priority.toUpperCase()} PRIORITY</span>}{r.file_name && <button type="button" className="executive-attachment-link" onClick={() => void downloadAttachment(r)}><Download size={12}/>{r.file_name}</button>}</div></div><div className="executive-record-actions">{r.status !== 'archived' && <button title={r.status === 'completed' ? 'Reopen record' : 'Mark complete'} onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Edit record" onClick={() => startEdit(r)}><Pencil size={15}/></button><button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
           <div className="executive-footer-note"><ShieldCheck size={14}/> Your records are stored in your private ADEVERSE account and protected by database access policies.</div>
           </>}
         </main>
@@ -234,6 +273,9 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
       {formOpen && <div className="executive-form-backdrop"><form className="executive-form" onSubmit={saveRecord}><div className="executive-form-head"><div><span className="eyebrow">{editingId ? "EDIT OFFICE RECORD" : "NEW OFFICE RECORD"}</span><h3>{editingId ? "Update" : "Create"} {typeLabels[recordType].toLowerCase()}</h3></div><button type="button" className="backend-close" onClick={() => setFormOpen(false)}><X size={17}/></button></div>
         <label>Record type<select value={recordType} onChange={e => setRecordType(e.target.value as RecordType)}>{recordTypes.map(type => <option key={type} value={type}>{typeLabels[type]}</option>)}</select></label>
         <label>Title<input required maxLength={140} value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give this record a clear title"/></label>
+        <label>Priority<select value={form.priority} onChange={e => setForm({...form,priority:e.target.value as typeof form.priority})}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
+        {recordType === 'project' && <label>Project progress · {form.progress}%<input type="range" min="0" max="100" step="5" value={form.progress} onChange={e => setForm({...form,progress:Number(e.target.value)})}/></label>}
+        {recordType === 'document' && <label>Attach file (PDF, Word, Excel, TXT, CSV or image · max 20 MB)<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp" onChange={e => setAttachment(e.target.files?.[0] ?? null)}/>{attachment && <small>{attachment.name} · {(attachment.size/1024/1024).toFixed(2)} MB</small>}</label>}
         <label>Notes / details<textarea rows={4} value={form.details} onChange={e => setForm({...form,details:e.target.value})} placeholder="Add context, next steps or useful details…"/></label>
         <div className="executive-form-row"><label>Status<select value={form.status} onChange={e => setForm({...form,status:e.target.value})}><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="archived">Archived</option></select></label><label>{recordType === 'appointment' ? 'Date & time' : 'Due date'}<input type="datetime-local" value={form.due_at} onChange={e => setForm({...form,due_at:e.target.value})}/></label></div>
         {recordType === 'finance' && <>
