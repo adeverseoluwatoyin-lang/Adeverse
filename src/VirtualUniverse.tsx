@@ -351,8 +351,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [activeRoom,setActiveRoom]=useState('Living Room')
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
- const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'>('standing')
- const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'>('standing')
+ const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
+ const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const [avatarOutfit,setAvatarOutfit]=useState('original')
  const [showGlasses,setShowGlasses]=useState(false)
  const [expanded,setExpanded]=useState(false)
@@ -369,6 +369,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [labAction,setLabAction]=useState('microscopy')
  const [labResult,setLabResult]=useState('Select a specimen and run a virtual test to see an educational result.')
  const [transportMode,setTransportMode]=useState<'walk'|'car'|'motorcycle'|'airplane'>('walk')
+ const [worldInteraction,setWorldInteraction]=useState('Double-tap a vehicle, river or pool in the world to interact with it.')
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
 
  useEffect(()=>{
@@ -454,7 +455,19 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    const hits=raycaster.intersectObjects(scene.children,true)
    const person=hits.find(h=>h.object.userData.characterId)
    if(person){const c=characters.find(x=>x.id===person.object.userData.characterId);if(c){setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null)}return}
-   const hit=hits.find(h=>h.object.userData.placeId)
+   const feature=hits.find(h=>h.object.userData.worldFeature||h.object.userData.transport)
+  if(feature){
+   const kind=feature.object.userData.worldFeature||feature.object.userData.transport
+   if(kind==='swimming-pool'||kind==='river'){
+    setWorldInteraction(kind==='swimming-pool'?'Swimming pool selected. Move your avatar to the pool and choose Swim.':'River selected. Explore the riverbank; swimming interaction is available at the pool for now.')
+    if(kind==='swimming-pool'){player.position.set(-19,0,-13);setAvatarAction('swimming');actionRef.current='swimming';controls.target.set(-19,1,-13);camera.position.set(-12,6,-5);controls.update()}
+   }else{
+    const mode=kind==='motorcycle'?'motorcycle':kind==='airplane'?'airplane':'car'
+    setTransportMode(mode);setWalkMode(true);setWorldInteraction('Vehicle selected: '+mode+'. Use W/A/S/D or the directional controls to travel. Vehicle-follow movement is a prototype.')
+   }
+   return
+  }
+  const hit=hits.find(h=>h.object.userData.placeId)
    if(hit){const p=places.find(x=>x.id===hit.object.userData.placeId);if(p)setSelected(p)}
   }
   renderer.domElement.addEventListener('dblclick',onClick)
@@ -464,12 +477,12 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime()
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
    const action=actionRef.current
-   parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:0
-   player.position.y=action==='sitting'?-.12:action==='sleeping'?-.72:0
+   parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:action==='swimming'?.65:0
+   player.position.y=action==='sitting'?-.12:action==='sleeping'?-.72:action==='swimming'?-.28:0
    parts.legs[0].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:0
    parts.legs[1].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:0
-   parts.arms[0].rotation.x=action==='eating'?-1.05:action==='sleeping'?-.15:0
-   parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:0
+   parts.arms[0].rotation.x=action==='eating'?-1.05:action==='sleeping'?-.15:action==='swimming'?Math.sin(t*5)*.5:0
+   parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:action==='swimming'?-Math.sin(t*5)*.5:0
    parts.headGroup.rotation.x=action==='sleeping'?.18:0
    npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
    const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=.42
@@ -580,6 +593,11 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-24,24)
    e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-24,24)
    if(dx||dz)e.player.rotation.y=Math.atan2(dx,dz)
+   const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:transportMode==='airplane'?e.transportModels.plane:null
+   for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
+   if(vehicle){vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y}
+   e.controls.target.set(e.player.position.x,1,e.player.position.z)
+   e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8)
   }
   e.camera.position.x+=dx;e.camera.position.z+=dz;e.controls.target.x+=dx;e.controls.target.z+=dz;e.controls.update()
  }
@@ -618,14 +636,16 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <span className="vu-menu-toggle">{menuOpen?<ChevronDown size={19}/>:<ChevronUp size={19}/>}</span>
    </button>
    <div className="vu-menu-content">
-    <div className="vu-transport-panel"><strong>TRANSPORT & TRAVEL</strong><div>{(['walk','car','motorcycle','airplane'] as const).map(mode=><button key={mode} className={transportMode===mode?'active':''} onClick={()=>{setTransportMode(mode);setWalkMode(true);if(mode==='airplane'){const e=engine.current;if(e){e.player.position.set(-18,0,20);e.camera.position.set(-11,6,28);e.controls.target.copy(e.player.position);e.controls.update()}}}}>{mode==='walk'?'Walk':mode==='car'?'Car':mode==='motorcycle'?'Motorcycle':'Airplane'}</button>)}</div><small>Choose a travel mode, then use WASD or arrow keys. Vehicle speed and movement are early prototypes; full driving, steering, flight and boarding animations are planned.</small></div>
+    <div className="vu-transport-panel"><strong>TRANSPORT & TRAVEL</strong><div>{(['walk','car','motorcycle','airplane'] as const).map(mode=><button key={mode} className={transportMode===mode?'active':''} onClick={()=>{setTransportMode(mode);setWalkMode(true);if(mode==='airplane'){const e=engine.current;if(e){e.player.position.set(-18,0,20);e.camera.position.set(-11,6,28);e.controls.target.copy(e.player.position);e.controls.update()}}}}>{mode==='walk'?'Walk':mode==='car'?'Car':mode==='motorcycle'?'Motorcycle':'Airplane'}</button>)}</div><small>Choose a travel mode, then use WASD or arrow keys. Vehicle-follow movement is an early prototype; full boarding, steering, flight physics and animations remain planned.</small></div>
+   <div className="vu-world-interaction">{worldInteraction}</div>
    <div className="vu-avatar-panel">
     <div className="vu-avatar-title"><span>YOUR AVATAR</span><strong>Founder avatar</strong></div>
     <div className="vu-avatar-actions"><button type="button" onClick={()=>{const e=engine.current;if(e){e.controls.target.copy(e.player.position).y+=1.1;e.camera.position.set(e.player.position.x+3,e.player.position.y+2.3,e.player.position.z+4);e.controls.update()}}}>Focus me</button>
      <button className={avatarAction==='standing'?'active':''} onClick={()=>{setAvatarAction('standing');setWalkMode(false)}}>Stand</button>
      <button className={avatarAction==='sitting'?'active':''} onClick={()=>{setAvatarAction('sitting');setWalkMode(false)}}>Sit</button>
      <button className={avatarAction==='eating'?'active':''} onClick={()=>{setAvatarAction('eating');setWalkMode(false)}}>Eat</button>
-     <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
+     <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep
+     <button className={avatarAction==='swimming'?'active':''} onClick={()=>{setAvatarAction('swimming');setWorldInteraction('Swimming animation activated. Move your avatar into the pool area first.')}}>Swim</button>
     </div>
     <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="original">Signature white shirt</option><option value="midnight">Midnight blue</option><option value="royal">Royal blue</option><option value="black">Classic black</option></select></label>
     <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
