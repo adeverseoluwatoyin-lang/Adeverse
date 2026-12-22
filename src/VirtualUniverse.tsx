@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X, ChevronUp, ChevronDown } from 'lucide-react'
@@ -776,7 +776,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  }
  const stopMobileMove=()=>{if(mobileMoveTimer.current!==null){window.clearInterval(mobileMoveTimer.current);mobileMoveTimer.current=null}}
  const startMobileMove=(dx:number,dz:number)=>{stopMobileMove();mobileMove(dx,dz);mobileMoveTimer.current=window.setInterval(()=>mobileMove(dx,dz),55)}
- const updateJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{
+ const updateJoystick=(event:PointerEvent<HTMLDivElement>)=>{
   const pad=joystickPad.current;if(!pad)return
   const rect=pad.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34
   const rawX=event.clientX-(rect.left+rect.width/2),rawY=event.clientY-(rect.top+rect.height/2)
@@ -785,13 +785,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   joystickVector.current={x,y}
   if(joystickKnob.current)joystickKnob.current.style.transform='translate('+x*radius+'px,'+y*radius+'px)'
  }
- const beginJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{
+ const beginJoystick=(event:PointerEvent<HTMLDivElement>)=>{
   event.preventDefault();joystickPointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);updateJoystick(event)
   if(joystickTick.current!==null)window.clearInterval(joystickTick.current)
   joystickTick.current=window.setInterval(()=>{const v=joystickVector.current;if(Math.abs(v.x)+Math.abs(v.y)>.08)mobileMove(v.x,v.y)},45)
  }
- const dragJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{if(joystickPointer.current===event.pointerId)updateJoystick(event)}
- const endJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{
+ const dragJoystick=(event:PointerEvent<HTMLDivElement>)=>{if(joystickPointer.current===event.pointerId)updateJoystick(event)}
+ const endJoystick=(event:PointerEvent<HTMLDivElement>)=>{
   if(joystickPointer.current!==event.pointerId)return;joystickPointer.current=null;joystickVector.current={x:0,y:0}
   if(joystickKnob.current)joystickKnob.current.style.transform='translate(0px,0px)'
   if(joystickTick.current!==null){window.clearInterval(joystickTick.current);joystickTick.current=null}
