@@ -271,3 +271,88 @@
 .academic-paper:has(.u25-letterhead) .u25-letterhead-title{min-width:0;text-align:center}
 @media(max-width:560px){.academic-paper:has(.u25-letterhead) .u25-letterhead-top{grid-template-columns:1fr;justify-items:center}.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair{width:auto;justify-content:center}.academic-paper:has(.u25-letterhead) .u25-letterhead-title{width:100%}}
 @media print{.academic-paper:has(.u25-letterhead) .u25-letterhead-top{grid-template-columns:38mm minmax(0,1fr) 25mm}.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair{width:38mm}}
+
+
+/* Final compact, balanced A4 letterhead: prevent title, logos and footer from colliding */
+.academic-paper:has(.u25-letterhead) .u25-letterhead{
+  box-sizing:border-box;height:47mm;min-height:47mm;padding:4mm 7mm 0;overflow:hidden;
+  background:linear-gradient(115deg,#fff 0 78%,#f7faf8 78% 100%);
+}
+.academic-paper:has(.u25-letterhead) .u25-letterhead:after{width:48mm;height:27mm;right:-10mm;top:-13mm;border-width:3mm}
+.academic-paper:has(.u25-letterhead) .u25-letterhead-top{
+  box-sizing:border-box;height:25mm;min-height:25mm;display:grid;
+  grid-template-columns:37mm minmax(0,1fr) 21mm;gap:2mm;align-items:center;
+}
+.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair{
+  width:37mm;height:23mm;display:flex;align-items:center;justify-content:center;
+  gap:1.5mm;padding:0;border:0;border-right:1px solid #9bb9aa;box-sizing:border-box;
+}
+.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair img{
+  display:block;width:16mm;max-width:16mm;height:21mm;max-height:21mm;
+  flex:0 0 16mm;object-fit:contain;min-width:0;
+}
+.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair .letter-logo-empty{
+  display:flex;width:16mm;height:20mm;flex:0 0 16mm;align-items:center;justify-content:center;
+  box-sizing:border-box;border:1px dashed #9ab9a8;border-radius:2px;font-size:6.5pt;
+}
+.academic-paper:has(.u25-letterhead) .u25-letterhead-title{
+  min-width:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.7mm;text-align:center;overflow:hidden;
+}
+.academic-paper:has(.u25-letterhead) .u25-letterhead-title>strong{
+  max-width:100%;font:700 10pt Georgia,serif;letter-spacing:0;white-space:normal;line-height:1.15;
+}
+.academic-paper:has(.u25-letterhead) .u25-letterhead-title>span{
+  max-width:100%;font:600 6pt Arial,sans-serif;letter-spacing:.5px;white-space:normal;line-height:1.1;margin:0;
+}
+.academic-paper:has(.u25-letterhead) .u25-letterhead-title>i{width:82%;height:.5mm;margin:.6mm 0}
+.academic-paper:has(.u25-letterhead) .u25-letterhead-title>b{
+  max-width:100%;font:800 17pt Arial,sans-serif;letter-spacing:-.3px;white-space:normal;line-height:1.05;
+}
+.academic-paper:has(.u25-letterhead) .u25-microscope{height:23mm;min-width:0;background:none}
+.academic-paper:has(.u25-letterhead) .u25-microscope svg{width:17mm;height:19mm;max-width:100%}
+.academic-paper:has(.u25-letterhead) .u25-microscope small{font-size:4.5pt;letter-spacing:.4px}
+.academic-paper:has(.u25-letterhead) .u25-office-banner{
+  box-sizing:border-box;width:76%;min-height:6mm;margin:1.2mm auto 0;padding:1.2mm 3mm;
+  font:700 8pt Arial,sans-serif;line-height:1.15;letter-spacing:.2px;white-space:normal;
+}
+.academic-paper:has(.u25-letterhead) .u25-motto{
+  min-height:4mm;margin:1.2mm 0 0;gap:3mm;line-height:1.1;
+}
+.academic-paper:has(.u25-letterhead) .u25-motto>i{height:.45mm}
+.academic-paper:has(.u25-letterhead) .u25-motto>strong{
+  font:700 italic 7.5pt Arial,sans-serif;letter-spacing:.35px;white-space:normal;text-align:center;
+}
+.academic-paper:has(.u25-letterhead) .u25-letter-footer{
+  box-sizing:border-box;flex:0 0 27mm;height:27mm;min-height:27mm;
+  grid-template-columns:22% minmax(0,1fr) 23%;gap:2mm;padding:2mm 6mm;
+}
+.academic-paper:has(.u25-letterhead) .u25-footer-art{min-width:0;display:grid;place-items:center}
+.academic-paper:has(.u25-letterhead) .u25-footer-art:before{display:none}
+.academic-paper:has(.u25-letterhead) .u25-footer-art img{
+  display:block;width:18mm;max-width:18mm;height:21mm;max-height:21mm;object-fit:contain;
+}
+.academic-paper:has(.u25-letterhead) .u25-footer-copy{min-width:0;gap:1mm;padding:0 2mm}
+.academic-paper:has(.u25-letterhead) .u25-footer-copy>strong{font-size:9pt;white-space:normal;line-height:1.15}
+.academic-paper:has(.u25-letterhead) .u25-footer-copy>b{font-size:10pt;line-height:1.1}
+.academic-paper:has(.u25-letterhead) .u25-footer-copy>em{font-size:8pt;line-height:1.1}
+.academic-paper:has(.u25-letterhead) .u25-footer-science{min-width:0;gap:1mm;flex-direction:column}
+.academic-paper:has(.u25-letterhead) .u25-footer-science img{display:block;width:15mm;max-width:15mm;height:17mm;max-height:17mm;object-fit:contain}
+.academic-paper:has(.u25-letterhead) .u25-footer-science small{font-size:6pt;line-height:1.1}
+@media(max-width:560px){
+ .academic-paper:has(.u25-letterhead) .u25-letterhead{height:47mm;min-height:47mm;padding:4mm 5mm 0}
+ .academic-paper:has(.u25-letterhead) .u25-letterhead-top{height:25mm;min-height:25mm;grid-template-columns:32mm minmax(0,1fr) 17mm;gap:1mm}
+ .academic-paper:has(.u25-letterhead) .u25-crest.logo-pair{width:32mm;gap:1mm}
+ .academic-paper:has(.u25-letterhead) .u25-crest.logo-pair img,.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair .letter-logo-empty{width:14mm;flex-basis:14mm}
+ .academic-paper:has(.u25-letterhead) .u25-letterhead-title>strong{font-size:8pt}
+ .academic-paper:has(.u25-letterhead) .u25-letterhead-title>span{font-size:5pt}
+ .academic-paper:has(.u25-letterhead) .u25-letterhead-title>b{font-size:13pt}
+ .academic-paper:has(.u25-letterhead) .u25-microscope svg{width:14mm;height:17mm}
+ .academic-paper:has(.u25-letterhead) .u25-office-banner{width:88%;font-size:7pt}
+ .academic-paper:has(.u25-letterhead) .u25-motto>strong{font-size:6.5pt}
+}
+@media print{
+ .academic-paper:has(.u25-letterhead) .u25-letterhead{height:47mm;min-height:47mm}
+ .academic-paper:has(.u25-letterhead) .u25-letterhead-top{grid-template-columns:37mm minmax(0,1fr) 21mm}
+ .academic-paper:has(.u25-letterhead) .u25-letter-footer{flex-basis:27mm;height:27mm;min-height:27mm}
+}
