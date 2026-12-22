@@ -33,7 +33,21 @@ create policy "Owner manages own AI conversations" on public.adeverse_ai_convers
 for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 drop policy if exists "Owner manages own AI messages" on public.adeverse_ai_messages;
 create policy "Owner manages own AI messages" on public.adeverse_ai_messages
-for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+for all to authenticated
+using (
+  owner_id = auth.uid()
+  and exists (
+    select 1 from public.adeverse_ai_conversations c
+    where c.id = conversation_id and c.owner_id = auth.uid()
+  )
+)
+with check (
+  owner_id = auth.uid()
+  and exists (
+    select 1 from public.adeverse_ai_conversations c
+    where c.id = conversation_id and c.owner_id = auth.uid()
+  )
+);
 drop policy if exists "Owner manages own AI memories" on public.adeverse_ai_memories;
 create policy "Owner manages own AI memories" on public.adeverse_ai_memories
 for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
