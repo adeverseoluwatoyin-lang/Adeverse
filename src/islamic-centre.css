@@ -17,3 +17,22 @@
 .ic-prophet-grid,.ic-fiqh-grid,.ic-visionary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:15px 0}.ic-prophet-grid article,.ic-fiqh-grid article,.ic-visionary-grid article{padding:15px;border:1px solid var(--line);border-radius:11px;background:var(--panel);min-width:0}.ic-prophet-grid article>span,.ic-fiqh-grid article>span,.ic-visionary-grid article>span{font-size:8px;letter-spacing:1px;color:var(--gold);font-weight:800}.ic-prophet-grid h3,.ic-fiqh-grid h3,.ic-visionary-grid h3{font:700 15px Georgia;margin:8px 0}.ic-prophet-grid p,.ic-fiqh-grid p,.ic-visionary-grid p{font-size:10px;line-height:1.7;color:var(--muted)}.ic-prophet-grid small,.ic-visionary-grid small{font-size:9px;color:var(--gold)}.ic-timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ic-timeline article{padding:12px;border-left:2px solid var(--gold);background:var(--surface);border-radius:0 8px 8px 0}.ic-timeline b,.ic-timeline small{display:block}.ic-timeline b{font-size:11px}.ic-timeline small{font-size:8px;color:var(--gold);margin-top:4px}.ic-timeline p{font-size:9px;line-height:1.6;color:var(--muted)}.ic-adab-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ic-adab-list p{display:flex;gap:8px;align-items:center;margin:0;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:10px}.ic-adab-list svg{color:var(--gold);flex:none}@media(max-width:760px){.ic-prophet-grid,.ic-fiqh-grid,.ic-visionary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ic-timeline{grid-template-columns:1fr 1fr}.ic-adab-list{grid-template-columns:1fr}}@media(max-width:460px){.ic-prophet-grid,.ic-fiqh-grid,.ic-visionary-grid,.ic-timeline{grid-template-columns:1fr}}
 
 .ic-ramadan-note input{width:100%;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+
+/* Dedicated Imam an-Nawawi Forty Hadith reader */
+.ic-nawawi-reader{display:grid;grid-template-columns:minmax(220px,.72fr) minmax(0,1.5fr);gap:12px;align-items:start}
+.ic-nawawi-index,.ic-nawawi-text{background:#fffef9;border:1px solid var(--ic-line);border-radius:11px;min-width:0}
+.ic-nawawi-index{max-height:690px;overflow:auto;padding:9px}
+.ic-nawawi-index>button{width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:9px 7px;border:0;border-radius:7px;background:transparent;color:var(--ic-ink)}
+.ic-nawawi-index>button.selected{background:#e8eee5;color:var(--ic-green)}
+.ic-nawawi-index>button>span{width:25px;height:25px;display:grid;place-items:center;border:1px solid var(--ic-line);border-radius:7px;font-size:8px;flex:none}
+.ic-nawawi-index>button>b{font-size:8px;line-height:1.5;font-weight:700}
+.ic-nawawi-text{padding:clamp(14px,2vw,24px)}
+.ic-nawawi-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ic-nawawi-text h3{font:800 17px Manrope;color:var(--ic-ink);margin:18px 0 12px}
+.ic-nawawi-arabic{font:27px/2.15 'Amiri',serif;text-align:right;direction:rtl;color:#244a37;white-space:pre-wrap}
+.ic-nawawi-translation{font-size:12px;line-height:2;color:#45574c;white-space:pre-wrap}
+.ic-nawawi-reference{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--ic-line);font-size:8px;color:var(--ic-muted)}
+.ic-nawawi-reference b{color:var(--ic-ink)}
+.ic-nawawi-actions{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.ic-nawawi-actions button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:760px){.ic-nawawi-reader{grid-template-columns:1fr}.ic-nawawi-index{max-height:235px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.ic-nawawi-index .ic-list-head{grid-column:1/-1}.ic-nawawi-index>button{padding:7px 4px}.ic-nawawi-toolbar{align-items:flex-start}.ic-nawawi-arabic{font-size:24px}}
