@@ -6,21 +6,21 @@ import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 import VirtualSocietyPanel from './VirtualSocietyPanel'
 import VirtualEconomyPanel from './VirtualEconomyPanel'
-import {seededPeople} from './virtual-society'
+import {loadSociety,seededPeople} from './virtual-society'
 import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
-type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number}
+type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string}
 const coreCharacters:VirtualCharacter[]=[
 {gender:'Woman',skin:0x8a533d,hair:0x171216,id:'amara',name:'Amara',role:'Nigerian virtual friend',personality:'Warm, witty, curious and welcoming',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
 {gender:'Woman',skin:0x9a6048,hair:0x21151a,id:'zara',name:'Zara',role:'Nigerian virtual companion',personality:'Creative, thoughtful and playful',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
 {gender:'Man',skin:0xe0b28f,hair:0x34251f,id:'oliver',name:'Oliver',role:'British virtual friend',personality:'Calm, humorous and interested in music',greeting:'Hi there! Fancy exploring somewhere or having a chat?',position:[-3,0,-5],outfit:0x547fb0},
 {gender:'Woman',skin:0xe4b99b,hair:0x4a3026,id:'celine',name:'Céline',role:'French virtual friend',personality:'Artistic, expressive and curious about culture',greeting:'Bonjour! It is lovely to see you. What is on your mind?',position:[4,0,-5],outfit:0x9b78bd}
 ]
-const generatedResidents:VirtualCharacter[]=seededPeople().map((person,index)=>{
+const generatedResidents:VirtualCharacter[]=loadSociety().map((person,index)=>{
  const angle=(index/48)*Math.PI*2,ring=index%3===0?13:index%3===1?16:9
  const palette=[0x386b83,0x9a6b4e,0x547b61,0x9b6681,0x8b7952,0x526e9d,0x6b658e,0x3f817c]
- return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length],gender:person.gender,skin:[0x8a533d,0x9a6048,0xb97858,0xe0b28f,0x75432f,0xe4b99b][index%6],hair:[0x171216,0x21151a,0x34251f,0x4a3026][index%4]}
+ return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',status:person.status,position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length],gender:person.gender,skin:[0x8a533d,0x9a6048,0xb97858,0xe0b28f,0x75432f,0xe4b99b][index%6],hair:[0x171216,0x21151a,0x34251f,0x4a3026][index%4]}
 })
 const characters:VirtualCharacter[]=[...coreCharacters,...generatedResidents]
 
@@ -615,7 +615,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   camera.position.set(17,14,19)
   const controls=new OrbitControls(camera,renderer.domElement)
   controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06
-  controls.minDistance=4.5;controls.maxDistance=54;controls.maxPolarAngle=Math.PI*.49;camera.far=1200;camera.updateProjectionMatrix()
+  controls.minDistance=4.5;controls.maxDistance=36;controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI*.43;camera.far=1200;camera.updateProjectionMatrix()
   controls.enablePan=true;controls.screenSpacePanning=true;controls.panSpeed=.48;controls.rotateSpeed=.72
   const hemi=new THREE.HemisphereLight(0xbad9ff,0x243326,2.1);scene.add(hemi)
   const sun=new THREE.DirectionalLight(0xffd5a1,3.1);sun.position.set(-18,28,14);sun.castShadow=true
@@ -923,7 +923,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const doorwayZ=insidePlace?insidePlace.position[2]+5.2:3.5
   e.player.position.set(insidePlace?.position[0]||0,insidePlace?.position[1]||0,doorwayZ)
   e.player.userData.floorBaseY=insidePlace?.position[1]||0
-  e.controls.minDistance=2.1;e.controls.maxDistance=90;e.controls.maxPolarAngle=Math.PI*.48
+  e.controls.minDistance=2.1;e.controls.maxDistance=36;e.controls.minPolarAngle=.12;e.controls.maxPolarAngle=Math.PI*.43
   e.controls.enabled=false;e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8);e.controls.target.set(e.player.position.x,1,e.player.position.z);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room');setWalkMode(true)
  }
  const inviteGuestInside=()=>{
@@ -976,7 +976,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.controls.target.set(e.player.position.x,e.player.position.y+(cameraMode==='first'?1.58:1),e.player.position.z);if(cameraMode==='first')e.camera.position.set(e.player.position.x,e.player.position.y+1.58,e.player.position.z+.12);else e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.update()
  }
  const jumpAvatar=()=>{const e=engine.current;if(!e||avatarAction!=='standing')return;e.player.userData.jumpStarted=performance.now();setWorldInteraction('Jump!')}
- const switchCameraMode=()=>{const e=engine.current;if(!e)return;const next=cameraMode==='third'?'first':'third';setCameraMode(next);e.controls.target.set(e.player.position.x,e.player.position.y+(next==='first'?1.58:1.05),e.player.position.z);if(next==='first'){e.camera.position.set(e.player.position.x,e.player.position.y+1.58,e.player.position.z+.12);e.controls.minDistance=.05;e.controls.maxDistance=.05;e.controls.enablePan=false}else{e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.minDistance=2.1;e.controls.maxDistance=54;e.controls.enablePan=true}e.controls.update()}
+ const switchCameraMode=()=>{const e=engine.current;if(!e)return;const next=cameraMode==='third'?'first':'third';setCameraMode(next);e.controls.target.set(e.player.position.x,e.player.position.y+(next==='first'?1.58:1.05),e.player.position.z);if(next==='first'){e.camera.position.set(e.player.position.x,e.player.position.y+1.58,e.player.position.z+.12);e.controls.minDistance=.05;e.controls.maxDistance=.05;e.controls.enablePan=false}else{e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.minDistance=2.1;e.controls.maxDistance=36;e.controls.minPolarAngle=.12;e.controls.maxPolarAngle=Math.PI*.43;e.controls.enablePan=true}e.controls.update()}
  const mobileAltitude=(direction:number)=>{const e=engine.current;if(!e||transportMode!=='airplane')return;e.player.position.y=THREE.MathUtils.clamp(e.player.position.y+direction*.65,0,18);e.player.userData.floorBaseY=e.player.position.y;e.transportModels.plane.position.y=e.player.position.y;e.controls.target.set(e.player.position.x,e.player.position.y+1,e.player.position.z);e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.update()}
  const move=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
