@@ -26,7 +26,7 @@ jobs:
           version: latest
 
       - name: Deploy Edge Function
-        run: supabase functions deploy adeverse-ai --remote "$SUPABASE_PROJECT_REF" --yes
+        run: supabase functions deploy adeverse-ai --remote="$SUPABASE_PROJECT_REF" --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
