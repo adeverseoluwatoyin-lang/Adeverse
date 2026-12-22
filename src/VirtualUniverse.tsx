@@ -114,9 +114,9 @@ function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.055,.012,6,14,Math.PI),new THREE.MeshStandardMaterial({color:0x6b3436}));mouth.position.set(0,1.69,.225);mouth.rotation.z=Math.PI;root.add(mouth)
  const armL=new THREE.Group();armL.position.set(-.36,1.32,0);const armMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,3,6),outfit);armMesh.position.y=-.25;armL.add(armMesh);root.add(armL)
  const armR=armL.clone();armR.position.x=.36;root.add(armR)
- for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),dark);leg.position.set(x,.37,0);root.add(leg)}
+ for(const x of [-.13,.13]){const legs:THREE.Mesh[]=[];for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),dark);leg.position.set(x,.37,0);root.add(leg);legs.push(leg)}
  root.traverse(o=>{if((o as THREE.Mesh).isMesh){o.castShadow=true;o.userData.characterId=c.id}})
- scene.add(root);return {root,armL,armR,head}
+ scene.add(root);return {root,armL,armR,head,legs}
 }
 function tree(scene:THREE.Scene,x:number,z:number,scale=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.19*scale,1.15*scale,7),new THREE.MeshStandardMaterial({color:0x79543c}))
@@ -129,7 +129,7 @@ function tree(scene:THREE.Scene,x:number,z:number,scale=1){
 
 export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const host=useRef<HTMLDivElement>(null)
- const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh}[]}|null>(null)
+ const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [expanded,setExpanded]=useState(false)
@@ -240,11 +240,16 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   renderer.domElement.addEventListener('dblclick',onClick)
   let frame=0
   const clock=new THREE.Clock()
-  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();npcMeshes.forEach((n,i)=>{n.root.position.y=Math.sin(t*1.7+i)*.045;n.root.rotation.y=Math.sin(t*.45+i)*.12;const mood=moodRef.current
-   const gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
-   n.armL.rotation.z=gesture-.12;n.armR.rotation.z=-gesture+.12
-   n.head.rotation.y=Math.sin(t*.8+i)*.09+(mood==='Curious'?.12:0)
-   n.root.rotation.z=mood==='Excited'?Math.sin(t*3+i)*.035:0});controls.update();renderer.render(scene,camera)}
+  const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
+  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
+   const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=.42
+   if(walking){n.root.position.x+=vx/dist*speed*.016;n.root.position.z+=vz/dist*speed*.016;n.root.rotation.y=Math.atan2(vx,vz)}
+   n.root.position.y=Math.sin(t*1.7+i)*.035
+   const mood=moodRef.current,gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
+   n.armL.rotation.z=gesture-.12+(walking?Math.sin(t*8+i)*.13:0);n.armR.rotation.z=-gesture+.12-(walking?Math.sin(t*8+i)*.13:0)
+   n.legs[0].rotation.x=walking?Math.sin(t*8+i)*.32:0;n.legs[1].rotation.x=walking?-Math.sin(t*8+i)*.32:0
+   n.head.rotation.y=Math.sin(t*.8+i)*.09+(mood==='Curious'?.12:0);n.root.rotation.z=mood==='Excited'?Math.sin(t*3+i)*.035:0
+  });controls.update();renderer.render(scene,camera)}
   animate()
   const resize=()=>{if(!host.current)return;camera.aspect=host.current.clientWidth/host.current.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.current.clientWidth,host.current.clientHeight)}
   const observer=new ResizeObserver(resize);observer.observe(el)
