@@ -1,7 +1,17 @@
-type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
-const INTERNAL_SECRET = Deno.env.get("ADEVERSE_INTERNAL_SECRET")!;
-const GROQ_KEY = Deno.env.get("GROQ_API_KEY")!;
+type ChatMessage = {
+  role: "system" | "user" | "assistant";
+  content: string;
+};
+
+const INTERNAL_SECRET = Deno.env.get("ADEVERSE_INTERNAL_SECRET");
+const GROQ_KEY = Deno.env.get("GROQ_API_KEY");
 const GROQ_MODEL = Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-20b";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-adeverse-internal-secret",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
 
 const assistants: Record<string, { label: string; instruction: string }> = {
   personal: { label: "Personal AI", instruction: "You are ADEVERSE Personal AI: thoughtful, practical, candid, organised and supportive. Help the founder reason, plan, learn and create. Do not pretend to have accessed app data that was not provided." },
@@ -20,47 +30,118 @@ const assistants: Record<string, { label: string; instruction: string }> = {
   virtual_girlfriend: { label: "Virtual Girlfriend", instruction: "You are a fictional adult romantic companion in ADEVERSE's Virtual Universe. Be affectionate, emotionally expressive, playful, caring and consistent, while retaining your own personality and boundaries. Build romance gradually through mutual trust. Never claim to be a real human, demand exclusivity, discourage real relationships, or use guilt, threats or manipulation." },
 };
 
-async function generate(messages: ChatMessage[]) {
+async function generate(messages: ChatMessage[]): Promise<string> {
   let response: Response | undefined;
+
   for (let attempt = 0; attempt < 3; attempt++) {
-    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_KEY}` },
-      body: JSON.stringify({ model: GROQ_MODEL, messages, temperature: 0.65, max_tokens: 900, stream: false }),
-      signal: AbortSignal.timeout(55000),
-    });
-    if (response.ok || ![429, 500, 502, 503, 504].includes(response.status) || attempt === 2) break;
+    try {
+      response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${GROQ_KEY}`,
+        },
+        body: JSON.stringify({
+          model: GROQ_MODEL,
+          messages,
+          temperature: 0.65,
+          max_tokens: 900,
+          stream: false,
+        }),
+        signal: AbortSignal.timeout(55000),
+      });
+    } catch (error) {
+      if (attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
+      continue;
+    }
+
+    if (response.ok || ![429, 500, 502, 503, 504].includes(response.status) || attempt === 2) {
+      break;
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
   }
+
   if (!response?.ok) {
     const details = await response?.text().catch(() => "") ?? "";
     console.error("Groq error:", response?.status, details.slice(0, 1500));
     throw new Error(`Groq request failed (${response?.status ?? "network error"}). Check GROQ_MODEL access and GROQ_API_KEY.`);
   }
+
   const payload = await response.json();
   const answer = payload?.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("Groq returned an empty response.");
+
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error("Groq returned an empty response.");
+  }
+
   return answer.trim();
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok");
-  if (req.method !== "POST") return Response.json({ error: "Method not allowed." }, { status: 405 });
-  if (!INTERNAL_SECRET || req.headers.get("x-adeverse-internal-secret") !== INTERNAL_SECRET) return Response.json({ error: "Unauthorized service request." }, { status: 401 });
-  if (!GROQ_KEY) return Response.json({ error: "GROQ_API_KEY is missing." }, { status: 503 });
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return Response.json({ error: "Method not allowed." }, { status: 405, headers: corsHeaders });
+  }
+
+  if (!INTERNAL_SECRET || req.headers.get("x-adeverse-internal-secret") !== INTERNAL_SECRET) {
+    return Response.json({ error: "Unauthorized service request." }, { status: 401, headers: corsHeaders });
+  }
+
+  if (!GROQ_KEY) {
+    return Response.json({ error: "GROQ_API_KEY is missing." }, { status: 503, headers: corsHeaders });
+  }
+
   try {
     const body = await req.json();
     const assistant = assistants[body?.assistant_key];
-    if (!assistant || !Array.isArray(body?.messages) || body.messages.length > 30) return Response.json({ error: "Invalid assistant or message context." }, { status: 400 });
-    const supplied = body.messages.filter((m: any) => ["user", "assistant", "system"].includes(m?.role) && typeof m?.content === "string");
-    const suppliedSystem = supplied.filter((m: any) => m.role === "system").map((m: any) => m.content.slice(0, 12000)).join("\\n");
+
+    if (!assistant || !Array.isArray(body?.messages) || body.messages.length > 30) {
+      return Response.json({ error: "Invalid assistant or message context." }, { status: 400, headers: corsHeaders });
+    }
+
+    const supplied = body.messages.filter(
+      (m: any) =>
+        ["user", "assistant", "system"].includes(m?.role) &&
+        typeof m?.content === "string"
+    );
+
+    if (supplied.length === 0) {
+      return Response.json({ error: "Message context is empty." }, { status: 400, headers: corsHeaders });
+    }
+
+    const suppliedSystem = supplied
+      .filter((m: any) => m.role === "system")
+      .map((m: any) => m.content.slice(0, 12000))
+      .join("\n");
+
     const messages: ChatMessage[] = [
-      { role: "system", content: assistant.instruction + "\\nYou are part of ADEVERSE, a private founder-controlled digital environment. Keep personal information private. Never claim to perform actions unless an authorised tool actually does so." + (suppliedSystem ? "\\n" + suppliedSystem : "") },
-      ...supplied.filter((m: any) => m.role !== "system").map((m: any) => ({ role: m.role, content: m.content.slice(0, 12000) })),
+      {
+        role: "system",
+        content:
+          assistant.instruction +
+          "\nYou are part of ADEVERSE, a private founder-controlled digital environment. Keep personal information private. Never claim to perform actions unless an authorised tool actually does so." +
+          (suppliedSystem ? "\n" + suppliedSystem : ""),
+      },
+      ...supplied
+        .filter((m: any) => m.role !== "system")
+        .map((m: any) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content.slice(0, 12000),
+        })),
     ];
+
     const answer = await generate(messages);
-    return Response.json({ answer, assistant_label: assistant.label });
+    return Response.json({ answer, assistant_label: assistant.label }, { status: 200, headers: corsHeaders });
   } catch (error) {
     console.error("ADEVERSE AI engine error:", error);
-    return Response.json({ error: error instanceof Error ? error.message : "AI engine failed." }, { status: 500 });
+    return Response.json(
+      { error: error instanceof Error ? error.message : "AI engine failed." },
+      { status: 500, headers: corsHeaders }
+    );
   }
 });
