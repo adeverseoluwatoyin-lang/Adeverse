@@ -1,0 +1,106 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { ArrowUp, Bot, BrainCircuit, Check, Clock3, LoaderCircle, MessageSquarePlus, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
+import { supabase } from './lib/supabase'
+import './adeverse-ai.css'
+
+type Assistant = { key: string; label: string; description: string }
+type Conversation = { id: string; title: string; assistant_key: string; updated_at: string }
+type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
+const assistants: Assistant[] = [
+  { key: 'personal', label: 'Personal AI', description: 'Your central thinking and creation partner.' },
+  { key: 'secretary', label: 'AI Personal Secretary', description: 'Tasks, schedules, correspondence and decisions.' },
+  { key: 'academic', label: 'Academic', description: 'Study, calculations, revision and academic writing.' },
+  { key: 'islamic', label: 'Islamic Learning', description: 'Careful, sourced Islamic learning and reflection.' },
+  { key: 'science', label: 'Science & Research', description: 'Scientific explanations, research and lab learning.' },
+  { key: 'software', label: 'Software Development', description: 'Architecture, coding, debugging and security.' },
+  { key: 'tiling', label: 'Tiling & Business', description: 'Practical tiling skills, estimates and business.' },
+  { key: 'creative', label: 'Creative', description: 'Design, branding, writing and ideas.' },
+  { key: 'video', label: 'Video Production', description: 'Storyboards, editing and production workflows.' },
+  { key: 'photo', label: 'Photo Editing', description: 'Retouching, composition and visual design.' },
+  { key: 'learning', label: 'Learning Coach', description: 'Structured lessons, practice and feedback.' },
+  { key: 'development', label: 'Personal Development', description: 'Goals, habits, progress and honest reviews.' },
+]
+export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
+  const [assistantKey, setAssistantKey] = useState('personal')
+  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [conversationId, setConversationId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [search, setSearch] = useState('')
+  const activeAssistant = assistants.find(item => item.key === assistantKey) ?? assistants[0]
+  const filtered = useMemo(() => conversations.filter(item => item.title.toLowerCase().includes(search.toLowerCase())), [conversations, search])
+
+  async function loadConversations() {
+    if (!supabase) { setNotice('Connect Supabase before using ADEVERSE AI.'); return }
+    setLoading(true)
+    const { data, error } = await supabase.from('adeverse_ai_conversations').select('id,title,assistant_key,updated_at').order('updated_at', { ascending: false }).limit(60)
+    if (error) setNotice('AI database is not ready. Apply migration 017_adeverse_ai_foundation.sql in Supabase.')
+    else setConversations((data ?? []) as Conversation[])
+    setLoading(false)
+  }
+  async function openConversation(item: Conversation) {
+    if (!supabase) return
+    setAssistantKey(item.assistant_key); setConversationId(item.id); setNotice(''); setLoading(true)
+    const { data, error } = await supabase.from('adeverse_ai_messages').select('id,role,content,created_at').eq('conversation_id', item.id).order('created_at', { ascending: true }).limit(100)
+    if (error) setNotice(error.message)
+    else setMessages((data ?? []) as Message[])
+    setLoading(false)
+  }
+  function newConversation(key = assistantKey) { setAssistantKey(key); setConversationId(null); setMessages([]); setDraft(''); setNotice('') }
+  async function sendMessage(event?: FormEvent) {
+    event?.preventDefault()
+    const prompt = draft.trim()
+    if (!prompt || busy) return
+    if (!supabase) { setNotice('Supabase is not configured.'); return }
+    setBusy(true); setNotice(''); setDraft('')
+    const optimistic: Message = { id: crypto.randomUUID(), role: 'user', content: prompt, created_at: new Date().toISOString() }
+    setMessages(old => [...old, optimistic])
+    const { data, error } = await supabase.functions.invoke('adeverse-ai', { body: { assistant_key: assistantKey, conversation_id: conversationId, message: prompt } })
+    if (error || data?.error) {
+      setNotice(data?.error ?? error?.message ?? 'AI request failed.')
+      setBusy(false)
+      return
+    }
+    setConversationId(data.conversation_id)
+    setMessages(old => [...old, { id: crypto.randomUUID(), role: 'assistant', content: data.answer, created_at: new Date().toISOString() }])
+    await loadConversations()
+    setBusy(false)
+  }
+  async function deleteConversation(id: string) {
+    if (!supabase || !window.confirm('Delete this conversation and all its messages?')) return
+    const { error } = await supabase.from('adeverse_ai_conversations').delete().eq('id', id)
+    if (error) setNotice(error.message)
+    else { if (conversationId === id) newConversation(); await loadConversations() }
+  }
+  useEffect(() => { void loadConversations() }, [])
+  return <div className="ai-overlay" role="dialog" aria-modal="true" aria-labelledby="adeverse-ai-title">
+    <section className="ai-shell">
+      <aside className="ai-sidebar">
+        <div className="ai-brand"><div><BrainCircuit size={21}/></div><span><strong>ADEVERSE AI</strong><small>PRIVATE INTELLIGENCE</small></span><button onClick={onClose} aria-label="Close AI"><X size={18}/></button></div>
+        <button className="ai-new-chat" onClick={() => newConversation()}><MessageSquarePlus size={16}/> New conversation</button>
+        <div className="ai-assistant-label">YOUR ASSISTANTS</div>
+        <div className="ai-assistant-list">{assistants.map(item => <button key={item.key} className={assistantKey===item.key?'selected':''} onClick={() => newConversation(item.key)}><span className="ai-assistant-icon"><Bot size={15}/></span><span><strong>{item.label}</strong><small>{item.description}</small></span></button>)}</div>
+        <div className="ai-history-head"><span>RECENT CONVERSATIONS</span><button onClick={() => void loadConversations()} aria-label="Refresh history"><Clock3 size={14}/></button></div>
+        <label className="ai-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search chats"/></label>
+        <div className="ai-history">{filtered.map(item=><div className={conversationId===item.id?'ai-history-item active':'ai-history-item'} key={item.id}><button onClick={()=>void openConversation(item)}><strong>{item.title}</strong><small>{assistants.find(a=>a.key===item.assistant_key)?.label ?? item.assistant_key}</small></button><button onClick={()=>void deleteConversation(item.id)} aria-label="Delete conversation"><Trash2 size={13}/></button></div>)}</div>
+        <div className="ai-private"><ShieldCheck size={14}/> Founder-only · private history</div>
+      </aside>
+      <main className="ai-main">
+        <header className="ai-top"><div><span className="ai-kicker"><Sparkles size={13}/> YOUR PERSONAL AI ECOSYSTEM</span><h2 id="adeverse-ai-title">{activeAssistant.label}</h2><p>{activeAssistant.description}</p></div><button onClick={onClose} aria-label="Close"><X size={18}/></button></header>
+        <div className="ai-messages">
+          {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations stay private to your founder account.</p><div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
+          {messages.map(item=><article key={item.id} className={item.role==='user'?'ai-message user':'ai-message assistant'}><div className="ai-message-avatar">{item.role==='user'?'AS':<BrainCircuit size={16}/>}</div><div className="ai-message-body"><span>{item.role==='user'?'YOU':'ADEVERSE AI'}</span><p>{item.content}</p></div></article>)}
+          {busy && <div className="ai-thinking"><LoaderCircle size={16}/> ADEVERSE AI is thinking…</div>}
+          <div id="ai-bottom"/>
+        </div>
+        {notice && <div className="ai-notice" role="status">{notice}</div>}
+        <form className="ai-composer" onSubmit={sendMessage}><textarea value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage()}}} placeholder={`Message ${activeAssistant.label}…`} rows={2} maxLength={12000}/><div><span>Enter to send · Shift + Enter for a new line</span><button disabled={busy||!draft.trim()} aria-label="Send message">{busy?<LoaderCircle size={17}/>:<ArrowUp size={18}/>}</button></div></form>
+        <div className="ai-disclaimer"><ShieldCheck size={12}/> Private founder workspace. AI can make mistakes; verify important academic, scientific and religious information.</div>
+      </main>
+    </section>
+  </div>
+}
