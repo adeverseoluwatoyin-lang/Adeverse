@@ -38,40 +38,59 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
     let alive = true
     async function load() {
       setLoading(true)
+      let cached: Semester[] = []
+      let cachedSettings: any = {}
+      try {
+        cached = JSON.parse(localStorage.getItem('adeverse-gpa-semesters') || '[]') as Semester[]
+        cachedSettings = JSON.parse(localStorage.getItem('adeverse-gpa-settings') || '{}')
+      } catch { /* ignore a damaged local cache and allow a clean workspace */ }
+      if (alive) {
+        setSemesters(cached)
+        setScale(Array.isArray(cachedSettings.scale) && cachedSettings.scale.length ? cachedSettings.scale : DEFAULT_SCALE)
+        setTarget(Number(cachedSettings.target ?? 4.5))
+        setSelected(cached[0]?.id || '')
+      }
       if (!supabase) {
-        try {
-          const local = JSON.parse(localStorage.getItem('adeverse-gpa-semesters') || '[]') as Semester[]
-          const config = JSON.parse(localStorage.getItem('adeverse-gpa-settings') || '{}')
-          if (alive) { setSemesters(local); setScale(config.scale || DEFAULT_SCALE); setTarget(config.target ?? 4.5); setSelected(local[0]?.id || '') }
-        } catch { if (alive) setMessage('Could not read the local academic records on this device.') }
-        if (alive) setMessage('Cloud sync is not configured. Records are being kept on this device only.')
-        if (alive) setLoading(false)
+        if (alive) { setMessage('Offline mode: your academic records are saved on this device.'); setLoading(false) }
         return
       }
-      const [{ data, error }, { data: settings, error: settingsError }] = await Promise.all([
-        supabase.from('gpa_semesters').select('id,title,academic_year,term,courses,created_at').order('created_at', { ascending: true }),
-        supabase.from('gpa_settings').select('grading_scale,target_cgpa').maybeSingle(),
-      ])
-      if (!alive) return
-      if (error) setMessage('Could not load your academic records: ' + error.message)
-      else {
-        const rows = (data ?? []).map((row: any) => ({ ...row, courses: Array.isArray(row.courses) ? row.courses : [] })) as Semester[]
-        setSemesters(rows); setSelected(rows[0]?.id || '')
+      try {
+        const { data: auth, error: authError } = await supabase.auth.getUser()
+        if (authError || !auth.user) {
+          if (alive) { setMessage('Sign in to sync your academic records. Your local backup remains available on this device.'); setLoading(false) }
+          return
+        }
+        const [{ data, error }, { data: settings, error: settingsError }] = await Promise.all([
+          supabase.from('gpa_semesters').select('id,title,academic_year,term,courses,created_at').order('created_at', { ascending: true }),
+          supabase.from('gpa_settings').select('grading_scale,target_cgpa').maybeSingle(),
+        ])
+        if (!alive) return
+        if (error) {
+          setMessage('Cloud records could not be loaded; your device backup is shown. Details: ' + error.message)
+        } else if ((data ?? []).length) {
+          const rows = (data ?? []).map((row: any) => ({ ...row, courses: Array.isArray(row.courses) ? row.courses : [] })) as Semester[]
+          setSemesters(rows); setSelected(rows[0]?.id || '')
+        } else if (cached.length) {
+          setMessage('No cloud semesters were found, so your local backup is shown. Add or edit a record to sync it.')
+        }
+        if (settingsError) setMessage(old => old || 'Grading preferences could not be loaded: ' + settingsError.message)
+        else if (settings) { setScale(settings.grading_scale || DEFAULT_SCALE); setTarget(Number(settings.target_cgpa ?? 4.5)) }
+        setLoading(false)
+      } catch (error) {
+        if (alive) { setMessage('Cloud sync is temporarily unavailable. Your device backup remains available.'); setLoading(false) }
       }
-      if (settingsError) setMessage('Your semesters loaded, but grading preferences could not be read: ' + settingsError.message)
-      else if (settings) { setScale(settings.grading_scale || DEFAULT_SCALE); setTarget(Number(settings.target_cgpa ?? 4.5)) }
-      setLoading(false)
     }
     void load()
     return () => { alive = false }
   }, [])
 
   useEffect(() => {
-    if (!supabase) {
+    if (loading) return
+    try {
       localStorage.setItem('adeverse-gpa-semesters', JSON.stringify(semesters))
       localStorage.setItem('adeverse-gpa-settings', JSON.stringify({ scale, target }))
-    }
-  }, [semesters, scale, target])
+    } catch { setMessage('Device storage is full or unavailable. Export a CSV backup of your academic records.') }
+  }, [semesters, scale, target, loading])
 
   const metrics = useMemo(() => {
     let quality = 0, units = 0
@@ -110,13 +129,18 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
     const updated = all.map(s => s.id === next.id ? next : s)
     setSemesters(updated)
     if (supabase) {
-      const { data: user } = await supabase.auth.getUser()
-      const { error } = await supabase.from('gpa_semesters').upsert({
-        id: next.id, owner_id: user.user?.id, title: next.title,
-        academic_year: next.academic_year, term: next.term, courses: next.courses,
-      }, { onConflict: 'id' })
-      if (error) setMessage('Your changes are visible here but could not sync to the cloud: ' + error.message)
-    }
+      const { data: auth } = await supabase.auth.getUser()
+      if (!auth.user) setMessage('Saved to this device. Sign in to sync this record to your private cloud account.')
+      else {
+        const { error } = await supabase.from('gpa_semesters').upsert({
+          id: next.id, owner_id: auth.user.id, title: next.title,
+          academic_year: next.academic_year, term: next.term, courses: next.courses,
+        }, { onConflict: 'id' })
+        if (error) setMessage('Saved locally, but cloud sync needs attention: ' + error.message)
+        else setMessage('Academic record saved and synced.')
+      }
+    } else setMessage('Academic record saved on this device.');
+
     setSaving(false)
   }
   async function createSemester(event: FormEvent<HTMLFormElement>) {
@@ -126,11 +150,16 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
     setSemesters(next); setSelected(row.id); setShowSemesterForm(false)
     if (supabase) {
       setSaving(true)
-      const { data: user } = await supabase.auth.getUser()
-      const { error } = await supabase.from('gpa_semesters').insert({ ...row, owner_id: user.user?.id })
-      if (error) setMessage('Semester was added on screen but could not sync: ' + error.message)
+      const { data: auth } = await supabase.auth.getUser()
+      if (!auth.user) setMessage('Semester saved on this device. Sign in to sync it to your private cloud account.')
+      else {
+        const { error } = await supabase.from('gpa_semesters').insert({ ...row, owner_id: auth.user.id })
+        if (error) setMessage('Semester saved locally, but cloud sync needs attention: ' + error.message)
+        else setMessage('Semester created and synced.')
+      }
       setSaving(false)
-    }
+    } else setMessage('Semester created and saved on this device.');
+
   }
   async function deleteSemester(id: string) {
     if (!window.confirm('Delete this semester and its course records? This cannot be undone.')) return
@@ -144,7 +173,9 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
   async function addCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!activeSemester) return
-    const course: Course = { id: uid(), code: courseForm.code.trim().toUpperCase(), title: courseForm.title.trim(), units: safeNumber(Number(courseForm.units),1,30), score: safeNumber(Number(courseForm.score),0,100) }
+    const code = courseForm.code.trim().toUpperCase()
+    if (activeSemester.courses.some(c => c.code.toUpperCase() === code)) { setMessage('That course code already exists in this semester. Edit the existing course instead.'); return }
+    const course: Course = { id: uid(), code, title: courseForm.title.trim(), units: safeNumber(Number(courseForm.units),1,30), score: safeNumber(Number(courseForm.score),0,100) }
     await persistSemester({ ...activeSemester, courses: [...activeSemester.courses,course] })
     setCourseForm({ code:'',title:'',units:3,score:0 })
   }
@@ -160,13 +191,17 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
   async function saveSettings() {
     setSaving(true); setMessage('')
     if (supabase) {
-      const { data: user } = await supabase.auth.getUser()
-      const { error } = await supabase.from('gpa_settings').upsert({ owner_id:user.user?.id, grading_scale:scale, target_cgpa:target },{onConflict:'owner_id'})
-      if (error) setMessage('Could not save grading preferences: '+error.message)
-      else setMessage('Your grading scale and CGPA target have been saved.')
-    } else setMessage('Saved on this device. Configure cloud sync to access records across devices.')
+      const { data: auth } = await supabase.auth.getUser()
+      if (!auth.user) setMessage('Settings saved on this device. Sign in to sync your preferences.')
+      else {
+        const { error } = await supabase.from('gpa_settings').upsert({ owner_id:auth.user.id, grading_scale:scale, target_cgpa:target },{onConflict:'owner_id'})
+        if (error) setMessage('Settings saved locally, but cloud sync needs attention: '+error.message)
+        else setMessage('Your grading scale and CGPA target have been saved and synced.')
+      }
+    } else setMessage('Settings saved on this device.')
     setSaving(false); setShowScale(false)
   }
+  function printReport() { window.print() }
   function exportReport() {
     const rows = [['Academic year','Semester','Course code','Course title','Credit units','Score','Grade','Grade point']]
     semesters.forEach(s => s.courses.forEach(c => rows.push([s.academic_year,s.title,c.code,c.title,String(c.units),String(c.score),gradeFor(c.score,scale).grade,String(gradeFor(c.score,scale).points)])))
@@ -178,7 +213,7 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
   return <div className="gpa-overlay" role="dialog" aria-modal="true" aria-labelledby="gpa-title">
     <header className="gpa-header"><button className="gpa-back" onClick={onClose}><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="gpa-brand"><span><GraduationCap size={21}/></span><div><small>PERSONAL ACADEMIC RECORDS</small><h1 id="gpa-title">GPA &amp; CGPA Centre</h1></div></div><button className="gpa-close" onClick={onClose} aria-label="Close"><X size={18}/></button></header>
     <main className="gpa-main">
-      <section className="gpa-intro"><div><span className="gpa-eyebrow">YOUR ACADEMIC PERFORMANCE · PRIVATE WORKSPACE</span><h2>Measure progress.<br/><em>Plan the next result.</em></h2><p>Record your own courses and results, understand your GPA and CGPA, and model the grades needed to reach your target.</p></div><div className="gpa-intro-actions"><button onClick={()=>setShowScale(v=>!v)}><Settings2 size={16}/> Grading &amp; targets</button><button className="gpa-export" onClick={exportReport}><Download size={16}/> Export report</button></div></section>
+      <section className="gpa-intro"><div><span className="gpa-eyebrow">YOUR ACADEMIC PERFORMANCE · PRIVATE WORKSPACE</span><h2>Measure progress.<br/><em>Plan the next result.</em></h2><p>Record your own courses and results, understand your GPA and CGPA, and model the grades needed to reach your target.</p></div><div className="gpa-intro-actions"><button onClick={()=>setShowScale(v=>!v)}><Settings2 size={16}/> Grading &amp; targets</button><button className="gpa-export" onClick={exportReport}><Download size={16}/> Export report</button><button onClick={printReport}>Print transcript</button></div></section>
       {message && <div className="gpa-message">{message}</div>}
       <section className="gpa-metrics">
         <article><span><Calculator size={17}/> CUMULATIVE GPA</span><strong>{format(metrics.cgpa)}<small> / 5.00</small></strong><p>Weighted across all recorded semesters</p></article>
@@ -186,6 +221,7 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
         <article><span><Activity size={17}/> SEMESTER GPA</span><strong>{format(activeStats.gpa)}</strong><p>{activeSemester?.title || 'Select a semester'}</p></article>
         <article><span><Target size={17}/> CGPA TARGET</span><strong>{format(target)}</strong><p>{metrics.cgpa>=target && metrics.units>0 ? 'Target reached' : 'Your personal goal'}</p></article>
       </section>
+      <section className="gpa-trend"><div className="gpa-section-title"><div><span className="gpa-eyebrow">ACADEMIC PROGRESS</span><h3>Semester GPA trend</h3><p>Each bar shows the GPA calculated from the courses recorded in that semester.</p></div></div>{semesters.length ? <div className="gpa-trend-list">{semesters.map(semester=>{const units=semester.courses.reduce((n,c)=>n+Number(c.units),0);const quality=semester.courses.reduce((n,c)=>n+gradeFor(Number(c.score),scale).points*Number(c.units),0);const gpa=units?quality/units:0;return <div className="gpa-trend-row" key={semester.id}><span>{semester.title}<small>{semester.academic_year}</small></span><div><i style={{width:(gpa/5*100)+'%'}}/></div><b>{format(gpa)}</b></div>})}</div> : <div className="gpa-empty compact">Your semester trend will appear here after you record results.</div>}</section>
       {showScale && <section className="gpa-settings"><div className="gpa-section-title"><div><span className="gpa-eyebrow">CALCULATION RULES</span><h3>Grading scale &amp; CGPA target</h3><p>ABU-style 5-point defaults are provided. Confirm your faculty/session rules and adjust them if necessary.</p></div><button onClick={()=>setScale(DEFAULT_SCALE)}>Restore ABU defaults</button></div><div className="gpa-scale-grid">{scale.map((band,index)=><label key={band.grade}>Grade {band.grade}<div><input type="number" min="0" max="100" value={band.min} onChange={e=>setScale(old=>old.map((b,i)=>i===index?{...b,min:safeNumber(Number(e.target.value),0,100)}:b))}/><span>Minimum score</span><input type="number" min="0" max="5" step=".5" value={band.points} onChange={e=>setScale(old=>old.map((b,i)=>i===index?{...b,points:safeNumber(Number(e.target.value),0,5)}:b))}/><span>Grade point</span></div></label>)}</div><div className="gpa-target-row"><label>Desired CGPA<input type="number" min="0" max="5" step=".01" value={target} onChange={e=>setTarget(safeNumber(Number(e.target.value),0,5))}/></label><button className="gpa-save" onClick={()=>void saveSettings()} disabled={saving}><Save size={15}/>{saving?'Saving…':'Save settings'}</button></div></section>}
       <section className="gpa-quick-calculator"><div className="gpa-section-title"><div><span className="gpa-eyebrow"><Calculator size={13}/> INSTANT CALCULATOR</span><h3>Calculate GPA without saving a semester</h3><p>Enter course units and scores to calculate a semester GPA immediately. This quick calculator does not alter your academic archive.</p></div></div><form className="gpa-quick-form" onSubmit={e=>{e.preventDefault();setQuickCourses(old=>[...old,{id:uid(),code:quickForm.code.trim().toUpperCase()||'COURSE',units:safeNumber(Number(quickForm.units),1,30),score:safeNumber(Number(quickForm.score),0,100)}]);setQuickForm({code:'',units:3,score:0})}}><label>Course code<input value={quickForm.code} onChange={e=>setQuickForm(v=>({...v,code:e.target.value}))} placeholder="MIC 101"/></label><label>Credit units<input type="number" min="1" max="30" value={quickForm.units} onChange={e=>setQuickForm(v=>({...v,units:Number(e.target.value)}))}/></label><label>Score (%)<input type="number" min="0" max="100" value={quickForm.score} onChange={e=>setQuickForm(v=>({...v,score:Number(e.target.value)}))}/></label><button className="gpa-save"><Plus size={14}/> Add to calculation</button></form><div className="gpa-quick-result"><div><small>INSTANT GPA</small><strong>{format(quickGpa)} <em>/ 5.00</em></strong><span>{quickTotals.units} total credit units · {quickCourses.length} courses</span></div><button onClick={()=>setQuickCourses([])} disabled={!quickCourses.length}>Clear calculator</button></div>{quickCourses.length>0&&<div className="gpa-quick-list">{quickCourses.map(c=><article><b>{c.code}</b><span>{c.units} units</span><span>{c.score}%</span><strong>{gradeFor(c.score,scale).grade} · {gradeFor(c.score,scale).points.toFixed(1)} points</strong><button onClick={()=>setQuickCourses(old=>old.filter(x=>x.id!==c.id))}><Trash2 size={13}/></button></article>)}</div>}<p className="gpa-message">Calculation formula: GPA = Σ (grade point × credit units) ÷ Σ credit units. Current grading scale: {scale.map(b=>b.grade+': '+b.min+'+').join(' · ')}. Confirm your institution’s official grading rules.</p></section>
       <section className="gpa-workspace"><aside className="gpa-semesters"><div className="gpa-section-title"><div><span className="gpa-eyebrow">YOUR RESULT ARCHIVE</span><h3>Semesters</h3></div><button className="gpa-add" onClick={()=>setShowSemesterForm(v=>!v)}><Plus size={15}/></button></div>
