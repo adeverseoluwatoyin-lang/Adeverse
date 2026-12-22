@@ -8,7 +8,7 @@ const aiUrl = Deno.env.get("AI_API_URL") ?? "https://openrouter.ai/api/v1/chat/c
 const aiModel = Deno.env.get("AI_MODEL");
 const appUrl = Deno.env.get("APP_BASE_URL")?.replace(/\/+$/, "");
 const corsHeaders = {
-  "Access-Control-Allow-Origin": appUrl ?? "null",
+  "Access-Control-Allow-Origin": appUrl ?? "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -36,11 +36,11 @@ const assistants: Record<string, { label: string; instruction: string }> = {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!supabaseUrl || !anonKey || !serviceKey || !appUrl || !aiKey || !aiModel) {
-    return json({ error: "ADEVERSE AI is not configured yet. The founder must configure AI_API_KEY, AI_MODEL and APP_BASE_URL in Supabase Edge Function secrets." }, 503);
+  if (!supabaseUrl || !anonKey || !serviceKey || !aiKey || !aiModel) {
+    return json({ error: "ADEVERSE AI is not configured yet. Configure AI_API_KEY and AI_MODEL in Supabase Edge Function secrets." }, 503);
   }
   const origin = req.headers.get("Origin");
-  if (origin && origin !== appUrl) return json({ error: "Origin not allowed." }, 403);
+  if (appUrl && origin && origin !== appUrl) return json({ error: "Origin not allowed." }, 403);
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
@@ -54,6 +54,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => null);
     const assistantKey = typeof body?.assistant_key === "string" ? body.assistant_key : "personal";
     const assistant = assistants[assistantKey];
+    const companionId = typeof body?.companion_id === "string" ? body.companion_id : null;
     const prompt = typeof body?.message === "string" ? body.message.trim() : "";
     if (!assistant || !prompt || prompt.length > 12000) return json({ error: "Choose a valid assistant and enter a message under 12,000 characters." }, 400);
     let companionContext = "";
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
     try {
       providerResponse = await fetch(aiUrl, {
         method: "POST",
-        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl, "X-Title": "ADEVERSE" },
+        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl ?? origin ?? "https://adeverse.app", "X-Title": "ADEVERSE" },
         body: JSON.stringify({ model: aiModel, messages, temperature: 0.65, max_tokens: 1800 }),
         signal: controller.signal,
       });
