@@ -19,3 +19,30 @@
 .vu-room-dock>div{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin}
 .vu-room-dock button{flex:none;border:1px solid #ffffff24;border-radius:9px;background:#19344b;color:#dce8f2;padding:9px 12px;font-size:10px;white-space:nowrap}
 .vu-room-dock button.active{border-color:#e3bd79;background:#d6b16b;color:#102033;font-weight:800}
+
+
+/* Collapsible world navigation drawer */
+.virtual-universe{overflow:hidden}
+.vu-stage{flex:1 1 auto;min-height:0;height:auto}
+.virtual-universe.expanded .vu-stage{height:auto;min-height:0;flex:1 1 auto}
+.virtual-universe.expanded .vu-landmarks,.virtual-universe.expanded .vu-footer{display:block}
+.vu-menu-drawer{flex:none;position:relative;z-index:8;background:linear-gradient(180deg,#10263b,#091827);border-top:1px solid #d7b16b55;box-shadow:0 -12px 35px #0005}
+.vu-menu-handle{width:100%;min-height:58px;padding:8px 18px;border:0;background:transparent;color:#f0f5fa;display:flex;align-items:center;gap:13px;text-align:left;cursor:pointer}
+.vu-menu-grip{width:34px;height:4px;border-radius:10px;background:#d6b16b;flex:none;box-shadow:0 0 12px #d6b16b55}
+.vu-menu-handle-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.vu-menu-handle-copy strong{font-size:10px;letter-spacing:1.5px;color:#f0d39b}
+.vu-menu-handle-copy small{font-size:9px;color:#8fa9c0}
+.vu-menu-toggle{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff24;border-radius:10px;background:#1a354c;color:#f2d59c;flex:none}
+.vu-menu-content{max-height:0;overflow-y:auto;overscroll-behavior:contain;opacity:0;transition:max-height .38s ease,opacity .25s ease;scrollbar-width:thin;scrollbar-color:#54728b #0b1b2b}
+.vu-menu-drawer.open .vu-menu-content{max-height:min(58vh,560px);opacity:1;border-top:1px solid #ffffff12}
+.vu-menu-content .vu-room-dock{padding-top:15px;padding-bottom:15px}
+.vu-menu-content .vu-landmarks{padding-top:20px}
+.vu-menu-content .vu-footer{display:flex}
+@media(max-width:760px){
+ .vu-menu-handle{min-height:54px;padding:7px 12px}
+ .vu-menu-handle-copy strong{font-size:9px}
+ .vu-menu-handle-copy small{font-size:8px}
+ .vu-menu-drawer.open .vu-menu-content{max-height:56vh}
+ .vu-menu-content .vu-landmark-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.vu-menu-content{transition:none}}
