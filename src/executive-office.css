@@ -2,3 +2,23 @@
 .executive-finance-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px}.executive-finance-summary article{padding:15px;border:1px solid var(--line);border-radius:11px;background:var(--panel);display:grid;gap:8px;min-width:0}.executive-finance-summary small{font-size:8px;letter-spacing:1px;color:var(--muted);font-weight:800}.executive-finance-summary strong{font:800 clamp(13px,1.6vw,19px) Manrope;overflow-wrap:anywhere}@media(max-width:520px){.executive-finance-summary{grid-template-columns:1fr}}
 
 .executive-export-button{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted);font-size:9px;font-weight:800;white-space:nowrap}.executive-export-button:disabled{opacity:.4;cursor:not-allowed}.executive-list-heading{flex-wrap:wrap}
+
+.executive-agenda{margin:0 0 24px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.executive-agenda-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.executive-agenda-heading h3{font:800 16px Manrope;margin:6px 0}
+.executive-agenda-heading p{margin:0;color:var(--muted);font-size:9px;line-height:1.6}
+.agenda-count{padding:7px 10px;border-radius:20px;background:#ef78651a;color:#ef927f;font-size:9px;font-weight:800;white-space:nowrap}
+.executive-overdue-note{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:10px 12px;border:1px solid #ef786544;border-radius:9px;background:#ef786510;color:#e99585;font-size:9px;line-height:1.6}
+.executive-overdue-note svg{flex:none}
+.executive-overdue-note strong{color:inherit}
+.executive-agenda-list{display:grid;gap:7px}
+.executive-agenda-list article{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.agenda-date{width:38px;height:42px;flex:none;border-radius:9px;background:#e5ad4518;color:var(--gold);display:grid;place-content:center;text-align:center}
+.agenda-date strong{font:800 16px Manrope;line-height:1}
+.agenda-date small{font-size:8px;text-transform:uppercase}
+.executive-agenda-list article>div{flex:1;min-width:0;display:grid;gap:4px}
+.executive-agenda-list article>div strong{font-size:9px;overflow-wrap:anywhere}
+.executive-agenda-list article>div small{font-size:8px;color:var(--muted)}
+.executive-agenda-list article>button{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font-size:8px;font-weight:800}
+.executive-agenda-empty{padding:17px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:9px;text-align:center}
+@media(max-width:560px){.executive-agenda{padding:14px}.executive-agenda-list article{gap:8px}.executive-agenda-list article .record-status{display:none}.executive-agenda-list article>button{padding:7px}}
