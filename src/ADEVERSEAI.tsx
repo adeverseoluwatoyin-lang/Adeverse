@@ -78,7 +78,12 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     setMessages(old => [...old, optimistic])
     const { data, error } = await supabase.functions.invoke('adeverse-ai', { body: { assistant_key: assistantKey, conversation_id: conversationId, companion_id: companionId || null, message: prompt } })
     if (error || data?.error) {
-      setNotice(data?.error ?? error?.message ?? 'AI request failed.')
+      let detail = data?.error ?? error?.message ?? 'AI request failed.'
+      const response = (error as any)?.context
+      if (!data?.error && response && typeof response.json === 'function') {
+        try { const payload = await response.json(); if (payload?.error) detail = payload.error } catch { /* keep the original invocation error */ }
+      }
+      setNotice(detail)
       setBusy(false)
       return
     }
@@ -104,19 +109,19 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
         <div className="ai-companion-picker">{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <><div className="ai-assistant-label">YOUR VIRTUAL COMPANIONS</div><select value={companionId} onChange={e=>{setCompanionId(e.target.value);setConversationId(null);setMessages([])}}><option value="">Choose companion</option>{companions.filter(c=>c.companion_type===(assistantKey==='virtual_friend'?'friend':'girlfriend')).map(c=><option key={c.id} value={c.id}>{c.display_name} · {c.relationship_stage.replaceAll('_',' ')}</option>)}</select><button onClick={()=>void createCompanion(assistantKey==='virtual_friend'?'friend':'girlfriend')}>+ Create {assistantKey==='virtual_friend'?'friend':'girlfriend'}</button></>}</div><div className="ai-history-head"><span>RECENT CONVERSATIONS</span><button onClick={() => void loadConversations()} aria-label="Refresh history"><Clock3 size={14}/></button></div>
         <label className="ai-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search chats"/></label>
         <div className="ai-history">{loading && <div className="ai-loading-history">Loading…</div>}{filtered.map(item=><div className={conversationId===item.id?'ai-history-item active':'ai-history-item'} key={item.id}><button onClick={()=>void openConversation(item)}><strong>{item.title}</strong><small>{assistants.find(a=>a.key===item.assistant_key)?.label ?? item.assistant_key}</small></button><button onClick={()=>void deleteConversation(item.id)} aria-label="Delete conversation"><Trash2 size={13}/></button></div>)}</div>
-        <div className="ai-private"><ShieldCheck size={14}/> Founder-only · private history</div>
+        <div className="ai-private"><ShieldCheck size={14}/> Private to your account</div>
       </aside>
       <main className="ai-main">
         <header className="ai-top"><div><span className="ai-kicker"><Sparkles size={13}/> YOUR PERSONAL AI ECOSYSTEM</span><h2 id="adeverse-ai-title">{activeAssistant.label}</h2><p>{activeAssistant.description}</p></div><button onClick={onClose} aria-label="Close"><X size={18}/></button></header>
         <div className="ai-messages">
-          {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations stay private to your founder account.</p>{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <p className="ai-companion-note">Choose a character on the left, or create one. Their personality, feelings and shared memories will shape conversations.</p>}<div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
+          {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations are private to your signed-in account.</p>{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <p className="ai-companion-note">Choose a character on the left, or create one. Their personality, feelings and shared memories will shape conversations.</p>}<div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
           {messages.map(item=><article key={item.id} className={item.role==='user'?'ai-message user':'ai-message assistant'}><div className="ai-message-avatar">{item.role==='user'?'AS':<BrainCircuit size={16}/>}</div><div className="ai-message-body"><span>{item.role==='user'?'YOU':'ADEVERSE AI'}</span><p>{item.content}</p></div></article>)}
           {busy && <div className="ai-thinking"><LoaderCircle size={16}/> ADEVERSE AI is thinking…</div>}
           <div id="ai-bottom"/>
         </div>
         {notice && <div className="ai-notice" role="status">{notice}</div>}
         <form className="ai-composer" onSubmit={sendMessage}><textarea value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage()}}} placeholder={`Message ${activeAssistant.label}…`} rows={2} maxLength={12000}/><div><span>Enter to send · Shift + Enter for a new line</span><button disabled={busy||!draft.trim()} aria-label="Send message">{busy?<LoaderCircle size={17}/>:<ArrowUp size={18}/>}</button></div></form>
-        <div className="ai-disclaimer"><ShieldCheck size={12}/> Private founder workspace. AI can make mistakes; verify important academic, scientific and religious information.</div>
+        <div className="ai-disclaimer"><ShieldCheck size={12}/> Private account workspace. AI can make mistakes; verify important academic, scientific and religious information.</div>
       </main>
     </section>
   </div>
