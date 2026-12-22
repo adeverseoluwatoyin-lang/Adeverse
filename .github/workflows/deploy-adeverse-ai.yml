@@ -2,6 +2,12 @@ name: Deploy ADEVERSE AI Edge Function
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - codex/adeverse-ai-foundation
+    paths:
+      - 'supabase/functions/adeverse-ai/**'
+      - '.github/workflows/deploy-adeverse-ai.yml'
 
 permissions:
   contents: read
