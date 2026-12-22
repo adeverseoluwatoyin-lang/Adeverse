@@ -596,15 +596,17 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   let frame=0
   const clock=new THREE.Clock()
   const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
-  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime()
+  const lastPlayerPosition=player.position.clone()
+  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
    const action=actionRef.current
    parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:action==='swimming'?.65:0
-   player.position.y=action==='sitting'?-.12:action==='sleeping'?-.72:action==='swimming'?-.28:0
-   parts.legs[0].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:0
-   parts.legs[1].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:0
-   parts.arms[0].rotation.x=action==='eating'?-1.05:action==='sleeping'?-.15:action==='swimming'?Math.sin(t*5)*.5:0
-   parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:action==='swimming'?-Math.sin(t*5)*.5:0
+   const floorBaseY=Number(player.userData.floorBaseY??player.position.y)
+   player.position.y=floorBaseY+(action==='sitting'?-.12:action==='sleeping'?-.72:action==='swimming'?-.28:0)+(moving&&action==='standing'?Math.abs(Math.sin(t*10))*.045:0)
+   parts.legs[0].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:moving?Math.sin(t*10)*.42:0
+   parts.legs[1].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:moving?-Math.sin(t*10)*.42:0
+   parts.arms[0].rotation.x=action==='eating'?-1.05:action==='sleeping'?-.15:action==='swimming'?Math.sin(t*5)*.5:moving?Math.sin(t*10)*.28:0
+   parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:action==='swimming'?-Math.sin(t*5)*.5:moving?-Math.sin(t*10)*.28:0
    parts.headGroup.rotation.x=action==='sleeping'?.18:0
    npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
    const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=.42
@@ -676,6 +678,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.scene.traverse(o=>{if(o.userData.placeId===place.id)o.visible=false})
   const roomName=roomsFor(place)[0]
   e.player.position.set(place.position[0],place.position[1],place.position[2]+1.55)
+  e.player.userData.floorBaseY=place.position[1]
   e.player.rotation.y=Math.PI
   interiorRef.current=createInterior(e.scene,place,roomName)
   setActiveRoom(roomName)
@@ -689,6 +692,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   interiorRef.current=createInterior(e.scene,insidePlace,roomName);setActiveRoom(roomName)
   const upperFloor=/Upper Floor|Second Floor/.test(roomName);const levelY=insidePlace.position[1]+(upperFloor?4.4:0)
   e.player.position.set(insidePlace.position[0],levelY,insidePlace.position[2]+1.55)
+  e.player.userData.floorBaseY=levelY
   e.camera.position.set(insidePlace.position[0]+5,levelY+3.5,insidePlace.position[2]+6)
   e.controls.target.set(insidePlace.position[0],levelY+1.1,insidePlace.position[2]+.2);e.controls.update();setWalkMode(true)
  }
@@ -699,6 +703,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
   const doorwayZ=insidePlace?insidePlace.position[2]+5.2:3.5
   e.player.position.set(insidePlace?.position[0]||0,insidePlace?.position[1]||0,doorwayZ)
+  e.player.userData.floorBaseY=insidePlace?.position[1]||0
   e.controls.minDistance=2.1;e.controls.maxDistance=90;e.controls.maxPolarAngle=Math.PI*.48
   e.controls.enabled=false;e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8);e.controls.target.set(e.player.position.x,1,e.player.position.z);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room');setWalkMode(true)
  }
