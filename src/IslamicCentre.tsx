@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, CalendarDays, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, FileText, Heart, History, Library, MoonStar, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, FileText, Heart, History, Library, MoonStar, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import './islamic-centre.css'
 
 type Chapter={id:number;name_simple:string;name_arabic:string;verses_count:number;revelation_place:string}
