@@ -469,18 +469,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   <div className="vu-stage"><div className="vu-canvas-host" ref={host}/>
    <div className="vu-overlay-top"><span><i/> WORLD ONLINE</span><span>YOUR PRIVATE DIGITAL WORLD</span></div>
    <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
-   <div className="vu-avatar-panel">
-    <div className="vu-avatar-title"><span>YOUR AVATAR</span><strong>Adeshina · Founder</strong></div>
-    <div className="vu-avatar-actions">
-     <button className={avatarAction==='standing'?'active':''} onClick={()=>{setAvatarAction('standing');setWalkMode(false)}}>Stand</button>
-     <button className={avatarAction==='sitting'?'active':''} onClick={()=>{setAvatarAction('sitting');setWalkMode(false)}}>Sit</button>
-     <button className={avatarAction==='eating'?'active':''} onClick={()=>{setAvatarAction('eating');setWalkMode(false)}}>Eat</button>
-     <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
-    </div>
-    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="original">Signature white shirt</option><option value="midnight">Midnight blue</option><option value="royal">Royal blue</option><option value="black">Classic black</option></select></label>
-    <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
-    <small>Avatar appearance and actions are an early 3D prototype. More clothing, accessories, furniture interactions and daily-life systems are planned.</small>
-   </div>
+v>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
@@ -495,6 +484,18 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <span className="vu-menu-toggle">{menuOpen?<ChevronDown size={19}/>:<ChevronUp size={19}/>}</span>
    </button>
    <div className="vu-menu-content">
+    <div className="vu-avatar-panel">
+    <div className="vu-avatar-title"><span>YOUR AVATAR</span><strong>Founder avatar</strong></div>
+    <div className="vu-avatar-actions"><button type="button" onClick={()=>{const e=engine.current;if(e){e.controls.target.copy(e.player.position).y+=1.1;e.camera.position.set(e.player.position.x+3,e.player.position.y+2.3,e.player.position.z+4);e.controls.update()}}}>Focus me</button>
+     <button className={avatarAction==='standing'?'active':''} onClick={()=>{setAvatarAction('standing');setWalkMode(false)}}>Stand</button>
+     <button className={avatarAction==='sitting'?'active':''} onClick={()=>{setAvatarAction('sitting');setWalkMode(false)}}>Sit</button>
+     <button className={avatarAction==='eating'?'active':''} onClick={()=>{setAvatarAction('eating');setWalkMode(false)}}>Eat</button>
+     <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
+    </div>
+    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="original">Signature white shirt</option><option value="midnight">Midnight blue</option><option value="royal">Royal blue</option><option value="black">Classic black</option></select></label>
+    <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
+    <small>Avatar appearance and actions are an early 3D prototype. More clothing, accessories, furniture interactions and daily-life systems are planned.</small>
+   </di
    {insidePlace&&<div className="vu-room-dock"><strong>{insidePlace.id==='residence'?'YOUR HOUSE · EXPLORE ROOMS':insidePlace.title.toUpperCase()+' · EXPLORE SPACES'}</strong><div>{roomsFor(insidePlace).map(room=><button key={room} className={activeRoom===room?'active':''} onClick={()=>changeRoom(room)}>{room}</button>)}</div></div>}
    <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
 
