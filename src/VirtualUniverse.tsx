@@ -120,6 +120,33 @@ function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  scene.add(root)
  return {root,armL,armR,head,legs}
 }
+
+function createInterior(scene:THREE.Scene,place:Place){
+ const room=new THREE.Group();room.userData.interior=true;room.position.set(...place.position);
+ const wall=new THREE.MeshStandardMaterial({color:0xd9d6cd,roughness:.9});
+ const floor=new THREE.MeshStandardMaterial({color:0x765c49,roughness:.85});
+ const accent=new THREE.MeshStandardMaterial({color:place.colour,roughness:.55});
+ const dark=new THREE.MeshStandardMaterial({color:0x35475a,roughness:.65});
+ const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;room.add(o);return o};
+ add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);
+ add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);
+ add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);
+ add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);
+ add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
+ add(new THREE.BoxGeometry(3,.035,2),accent,0,.17,.2);
+ add(new THREE.BoxGeometry(2.6,.12,1.25),dark,0,.55,-1.35);
+ add(new THREE.BoxGeometry(2.8,.65,.16),dark,0,.92,-1.9);
+ for(const x of [-1.1,1.1])add(new THREE.BoxGeometry(.14,.48,.14),accent,x,.28,-1.35);
+ add(new THREE.BoxGeometry(2.1,.14,.85),accent,-2.45,1.15,-2.65);
+ add(new THREE.BoxGeometry(.12,1.1,.12),dark,-3.25,.58,-2.65);
+ add(new THREE.BoxGeometry(.12,1.1,.12),dark,-1.65,.58,-2.65);
+ add(new THREE.BoxGeometry(.75,.75,.08),dark,-2.45,1.65,-3.28);
+ add(new THREE.BoxGeometry(1.5,1.8,.3),dark,3.45,1,-2.9);
+ for(let i=0;i<3;i++)add(new THREE.BoxGeometry(1.35,.07,.34),accent,3.45,.45+i*.58,-2.68);
+ const lamp=new THREE.PointLight(0xffd59a,18,12);lamp.position.set(0,3.45,0);room.add(lamp);
+ scene.add(room);return room
+}
+
 function tree(scene:THREE.Scene,x:number,z:number,scale=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.19*scale,1.15*scale,7),new THREE.MeshStandardMaterial({color:0x79543c}))
  trunk.position.set(x,.58*scale,z);trunk.castShadow=true;scene.add(trunk)
@@ -133,6 +160,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const host=useRef<HTMLDivElement>(null)
  const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
+ const [insidePlace,setInsidePlace]=useState<Place|null>(null)
+ const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [expanded,setExpanded]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
@@ -292,6 +321,22 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const [x,,z]=place.position
   e.controls.target.set(x,2,z);e.camera.position.set(x+12,10,z+14);e.controls.update()
  }
+ const enterPlace=(place:Place)=>{
+  const e=engine.current;if(!e)return
+  if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
+  e.scene.traverse(o=>{if(o.userData.placeId===place.id)o.visible=false})
+  interiorRef.current=createInterior(e.scene,place)
+  e.controls.enabled=true;e.controls.target.set(place.position[0],1.8,place.position[2])
+  e.camera.position.set(place.position[0]+.3,2.1,place.position[2]+2.65);e.controls.minDistance=1;e.controls.maxDistance=7;e.controls.maxPolarAngle=Math.PI*.82;e.controls.update()
+  setInsidePlace(place);setSelected(null);setWalkMode(false)
+ }
+ const exitInterior=()=>{
+  const e=engine.current;if(!e)return
+  if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
+  e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
+  e.controls.minDistance=9;e.controls.maxDistance=58;e.controls.maxPolarAngle=Math.PI*.48
+  e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update();setInsidePlace(null)
+ }
  const visitSocial=(place:Place)=>{
   focus(place)
   setMeetingPlace(place.id)
@@ -330,7 +375,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
-   {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
+   {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()}</span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
+   {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p>{!['nigeria','uk','france','uae'].includes(selected.id)&&<button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter building <ArrowLeft size={14}/></button>}{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
   <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
