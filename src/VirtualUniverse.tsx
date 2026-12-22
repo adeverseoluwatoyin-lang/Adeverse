@@ -161,6 +161,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
  const [insidePlace,setInsidePlace]=useState<Place|null>(null)
+ const [activeRoom,setActiveRoom]=useState('Living Room')
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [expanded,setExpanded]=useState(false)
@@ -325,17 +326,26 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId===place.id)o.visible=false})
-  interiorRef.current=createInterior(e.scene,place)
+  const roomName=place.id==='residence'?'Living Room':'Main Room'
+  interiorRef.current=createInterior(e.scene,place,roomName)
+  setActiveRoom(roomName)
   e.controls.enabled=true;e.controls.target.set(place.position[0],1.8,place.position[2])
   e.camera.position.set(place.position[0]+.3,2.1,place.position[2]+2.65);e.controls.minDistance=1;e.controls.maxDistance=7;e.controls.maxPolarAngle=Math.PI*.82;e.controls.update()
   setInsidePlace(place);setSelected(null);setWalkMode(false)
+ }
+ const changeRoom=(roomName:string)=>{
+  const e=engine.current;if(!e||!insidePlace||insidePlace.id!=='residence')return
+  if(interiorRef.current)e.scene.remove(interiorRef.current)
+  interiorRef.current=createInterior(e.scene,insidePlace,roomName);setActiveRoom(roomName)
+  e.camera.position.set(insidePlace.position[0]+.25,2.15,insidePlace.position[2]+2.7)
+  e.controls.target.set(insidePlace.position[0],1.7,insidePlace.position[2]-.2);e.controls.update()
  }
  const exitInterior=()=>{
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
   e.controls.minDistance=9;e.controls.maxDistance=58;e.controls.maxPolarAngle=Math.PI*.48
-  e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update();setInsidePlace(null)
+  e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room')
  }
  const visitSocial=(place:Place)=>{
   focus(place)
@@ -375,10 +385,11 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
-   {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()}</span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
+   {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} {insidePlace.id==='residence' ? ' · ' + activeRoom.toUpperCase() : ''}</span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p>{!['nigeria','uk','france','uae'].includes(selected.id)&&<button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter building <ArrowLeft size={14}/></button>}{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
+  {insidePlace?.id==='residence'&&<div className="vu-room-dock"><strong>YOUR HOUSE · EXPLORE ROOMS</strong><div>{residenceRooms.map(room=><button key={room} className={activeRoom===room?'active':''} onClick={()=>changeRoom(room)}>{room}</button>)}</div></div>}
   <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
 
   <section className="vu-social-district">
