@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, RotateCcw, Sparkles, X, ChevronUp, ChevronDown } from 'lucide-react'
 import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
+import VirtualSocietyPanel from './VirtualSocietyPanel'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
 type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number}
@@ -1080,6 +1081,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     </div>
     <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
    </section>
+
+   <VirtualSocietyPanel />
 
    <section className="vu-life-systems">
     <div className="vu-life-heading"><div><span>FIVE NEW WORLD SYSTEMS</span><h2>Live your ADEVERSE day</h2><p>Choose an activity. Your private activity journal keeps a short local record on this device.</p></div><span className="vu-life-badge">INTERACTIVE FOUNDATION</span></div>
