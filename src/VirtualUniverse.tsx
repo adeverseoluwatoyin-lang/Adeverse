@@ -45,6 +45,58 @@ function building(scene:THREE.Scene, place:Place, width:number, depth:number, he
  return group
 }
 
+
+function socialDistrict(scene:THREE.Scene){
+ const mat=(colour:number,roughness=.75,metalness=0)=>new THREE.MeshStandardMaterial({color:colour,roughness,metalness})
+ const add=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number,rotationY=0)=>{
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.y=rotationY;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh
+ }
+ const table=(x:number,z:number,accent:number)=>{
+  add(new THREE.CylinderGeometry(.58,.58,.12,18),mat(0x9a7652),x,.82,z)
+  add(new THREE.CylinderGeometry(.07,.09,.78,10),mat(0x4d5c68),x,.42,z)
+  add(new THREE.BoxGeometry(.12,.12,.12),mat(accent),x,.96,z)
+ }
+ const bench=(x:number,z:number)=>{
+  add(new THREE.BoxGeometry(1.8,.14,.52),mat(0x9a704d),x,.58,z)
+  add(new THREE.BoxGeometry(1.8,.13,.12),mat(0x9a704d),x,.98,z-.2)
+  for(const dx of [-.68,.68])add(new THREE.BoxGeometry(.12,.55,.12),mat(0x45576a),x+dx,.3,z)
+ }
+ const lamp=(x:number,z:number)=>{
+  add(new THREE.CylinderGeometry(.045,.075,2.5,8),mat(0x526171,.4,.65),x,1.25,z)
+  add(new THREE.SphereGeometry(.17,12,10),new THREE.MeshStandardMaterial({color:0xffd38a,emissive:0xffb94d,emissiveIntensity:1.5}),x,2.55,z)
+ }
+ // Nigeria: shaded courtyard cafe and communal seating.
+ add(new THREE.CylinderGeometry(2.9,2.9,.18,8),mat(0xc68d45),-14,3.45,-1,Math.PI/8)
+ for(let i=0;i<4;i++)add(new THREE.CylinderGeometry(.09,.12,3.2,8),mat(0x79583b),-16.2+(i%2)*4.4,1.65,-3.1+Math.floor(i/2)*4.2)
+ for(const [x,z] of [[-15.3,-1.5],[-12.7,-1.5],[-15.3,1.1],[-12.7,1.1]])table(x,z,0x2b9c70)
+ bench(-17.2,2.1);bench(-11.1,-4.2)
+ // United Kingdom: riverside promenade, water and bridge.
+ add(new THREE.BoxGeometry(8,.08,5.5),mat(0x328ba2,.22,.35),14,.02,-1)
+ add(new THREE.BoxGeometry(8.5,.18,.32),mat(0xc5b99f),14,.35,-4.05)
+ add(new THREE.BoxGeometry(8.5,.18,.32),mat(0xc5b99f),14,.35,2.05)
+ add(new THREE.TorusGeometry(2.1,.12,8,28,Math.PI),mat(0xb8c6d2,.4,.65),14,.75,-1,Math.PI)
+ table(11.2,.5,0x6d91c9);table(16.7,.5,0x6d91c9);lamp(10.5,-3.5);lamp(17.4,-3.5)
+ // France: art square, sculpture, flower planters and cafe tables.
+ add(new THREE.CylinderGeometry(1.05,1.2,.3,24),mat(0xb9a58e),-13,.22,13)
+ add(new THREE.CylinderGeometry(.17,.24,2.2,12),mat(0xc5a4a9,.35,.5),-13,1.4,13)
+ add(new THREE.TorusGeometry(.72,.12,10,28),mat(0xe2b7c3,.3,.55),-13,2.35,13,.45)
+ for(const [x,z] of [[-16,10],[-10,10],[-16,16],[-10,16]]){
+  add(new THREE.CylinderGeometry(.52,.58,.55,12),mat(0xb77b67),x,.28,z)
+  add(new THREE.IcosahedronGeometry(.42,1),mat(0xd77d9e),x,.85,z)
+ }
+ table(-15.8,13.2,0xd48ba8);table(-10.4,13.2,0xd48ba8);bench(-13,17)
+ // UAE: marina boardwalk, water and skyline-inspired towers.
+ add(new THREE.BoxGeometry(9,.08,5.8),mat(0x247f9c,.2,.4),13,.03,13)
+ add(new THREE.BoxGeometry(9.2,.22,.3),mat(0xd7c7a8),13,.3,9.95)
+ add(new THREE.BoxGeometry(9.2,.22,.3),mat(0xd7c7a8),13,.3,16.05)
+ for(const [x,h,w] of [[9,5.5,1.25],[11,8,1.45],[15,6.5,1.35],[17,4.7,1.2]]){
+  add(new THREE.BoxGeometry(w,h,w),mat(0x405d78,.35,.4),x,h/2,18)
+  add(new THREE.BoxGeometry(w+.12,.12,w+.12),mat(0xd7b46e,.3,.55),x,h+.08,18)
+ }
+ table(10.5,12,0xe2b76d);table(15.5,12,0xe2b76d);bench(13,16.7)
+ for(const [x,z] of [[-18,-5],[-10,-5],[10,-5],[18,-5],[-18,8],[-8,19],[8,19],[18,8]])lamp(x,z)
+}
+
 function tree(scene:THREE.Scene,x:number,z:number,scale=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.19*scale,1.15*scale,7),new THREE.MeshStandardMaterial({color:0x79543c}))
  trunk.position.set(x,.58*scale,z);trunk.castShadow=true;scene.add(trunk)
@@ -61,6 +113,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [walkMode,setWalkMode]=useState(false)
  const [expanded,setExpanded]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
+ const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
 
  useEffect(()=>{
   const el=host.current
@@ -116,6 +169,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   building(scene,places[7],5.2,4.2,3.4,0)
   building(scene,places[8],4.8,4.1,3.1,1)
   building(scene,places[9],5.2,4.3,3.7,0)
+  socialDistrict(scene)
   scene.traverse(o=>{const id=o.userData.placeId;if(id){const p=places.find(x=>x.id===id);if(p&&!map.has(id)){const g=new THREE.Group();g.position.set(...p.position);map.set(id,g)}}})
   for(let i=0;i<46;i++){
    const a=i/46*Math.PI*2,r=25+(i%4)*.55
@@ -183,10 +237,22 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP A BUILDING TO EXPLORE'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
-   {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>setSelected({...selected,description:selected.description+' Interior construction is scheduled for a later world-building phase.'})}>Explore this landmark <ArrowLeft size={14}/></button></aside>}
+   {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
   <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
+
+  <section className="vu-social-district">
+   <div className="vu-social-heading"><div><span>MEET · CONNECT · EXPLORE</span><h2>Social & Connection District</h2><p>Four country-inspired meeting destinations. Choose one to make it your preferred virtual meetup place.</p></div><div className="vu-social-badge">4 COUNTRIES · ONE WORLD</div></div>
+   <div className="vu-country-grid">
+    <button className={meetingPlace==='nigeria'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[6])}><span className="vu-country-flag">🇳🇬</span><div><small>Nigeria</small><strong>Lagos Social Garden</strong><p>Courtyard café · garden seating · music corner</p></div><ArrowLeft size={15}/></button>
+    <button className={meetingPlace==='uk'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[7])}><span className="vu-country-flag">🇬🇧</span><div><small>United Kingdom</small><strong>London Riverside Café</strong><p>Riverside promenade · café tables · bridge</p></div><ArrowLeft size={15}/></button>
+    <button className={meetingPlace==='france'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[8])}><span className="vu-country-flag">🇫🇷</span><div><small>France</small><strong>Paris Arts Square</strong><p>Art sculpture · gallery square · flower planters</p></div><ArrowLeft size={15}/><</button>
+    <button className={meetingPlace==='uae'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[9])}><span className="vu-country-flag">🇦🇪</span><div><small>United Arab Emirates</small><strong>Dubai Marina Lounge</strong><p>Marina boardwalk · skyline · waterfront terrace</p></div><ArrowLeft size={15}/></button>
+   </div>
+   <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
+  </section>
+
   <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
  </section>
 }
