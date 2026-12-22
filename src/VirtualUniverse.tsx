@@ -5,6 +5,13 @@ import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, Navigation, R
 import './virtual-universe.css'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
+type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number}
+const characters:VirtualCharacter[]=[
+{id:'amara',name:'Amara',role:'Nigerian virtual friend',personality:'Warm, witty, curious and welcoming',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
+{id:'zara',name:'Zara',role:'Nigerian virtual companion',personality:'Creative, thoughtful and playful',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
+{id:'oliver',name:'Oliver',role:'British virtual friend',personality:'Calm, humorous and interested in music',greeting:'Hi there! Fancy exploring somewhere or having a chat?',position:[-3,0,-5],outfit:0x547fb0},
+{id:'celine',name:'Céline',role:'French virtual friend',personality:'Artistic, expressive and curious about culture',greeting:'Bonjour! It is lovely to see you. What is on your mind?',position:[4,0,-5],outfit:0x9b78bd}
+]
 
 const places:Place[] = [
  {id:'residence',title:'Founder Residence',subtitle:'Your private home',description:'The first personal landmark: a welcoming residence with a front terrace, garden, warm windows and a future interior you will be able to enter room by room.',position:[-8,0,-5],colour:0xe6b86b},
@@ -97,6 +104,20 @@ function socialDistrict(scene:THREE.Scene){
  for(const [x,z] of [[-18,-5],[-10,-5],[10,-5],[18,-5],[-18,8],[-8,19],[8,19],[18,8]])lamp(x,z)
 }
 
+function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
+ const root=new THREE.Group();root.position.set(...c.position);root.userData.characterId=c.id
+ const skin=new THREE.MeshStandardMaterial({color:0xb97858,roughness:.8}),outfit=new THREE.MeshStandardMaterial({color:c.outfit,roughness:.72}),dark=new THREE.MeshStandardMaterial({color:0x273449}),hair=new THREE.MeshStandardMaterial({color:0x211c22})
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.72,4,8),outfit);torso.position.y=1.05;root.add(torso)
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),skin);head.position.y=1.78;root.add(head)
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.255,16,10,0,Math.PI*2,0,Math.PI*.55),hair);cap.position.set(0,1.84,-.025);root.add(cap)
+ for(const x of [-.085,.085]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),dark);eye.position.set(x,1.8,.22);root.add(eye)}
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.055,.012,6,14,Math.PI),new THREE.MeshStandardMaterial({color:0x6b3436}));mouth.position.set(0,1.69,.225);mouth.rotation.z=Math.PI;root.add(mouth)
+ const armL=new THREE.Group();armL.position.set(-.36,1.32,0);const armMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,3,6),outfit);armMesh.position.y=-.25;armL.add(armMesh);root.add(armL)
+ const armR=armL.clone();armR.position.x=.36;root.add(armR)
+ for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),dark);leg.position.set(x,.37,0);root.add(leg)}
+ root.traverse(o=>{if((o as THREE.Mesh).isMesh){o.castShadow=true;o.userData.characterId=c.id}})
+ scene.add(root);return {root,armL,armR,head}
+}
 function tree(scene:THREE.Scene,x:number,z:number,scale=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.19*scale,1.15*scale,7),new THREE.MeshStandardMaterial({color:0x79543c}))
  trunk.position.set(x,.58*scale,z);trunk.castShadow=true;scene.add(trunk)
@@ -108,11 +129,14 @@ function tree(scene:THREE.Scene,x:number,z:number,scale=1){
 
 export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const host=useRef<HTMLDivElement>(null)
- const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group}|null>(null)
+ const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh}[]}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [expanded,setExpanded]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
+ const [activeCharacter,setActiveCharacter]=useState<VirtualCharacter|null>(null)
+ const [chatMessages,setChatMessages]=useState<{from:string;text:string}[]>([])
+ const [chatDraft,setChatDraft]=useState('')
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
 
  useEffect(()=>{
@@ -196,19 +220,24 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.62,3,6),trousers);legL.position.set(-.19,.48,0);player.add(legL)
   const legR=legL.clone();legR.position.x=.19;player.add(legR)
   player.position.set(0,0,3.5);player.traverse(o=>{if((o as THREE.Mesh).isMesh)(o as THREE.Mesh).castShadow=true});scene.add(player)
-  engine.current={camera,controls,renderer,scene,places:map,player}
+  const npcMeshes=characters.map(c=>makeCharacter(scene,c))
+  engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes}
 
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
   const onClick=(event:MouseEvent)=>{
    const rect=renderer.domElement.getBoundingClientRect()
    pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1)
    raycaster.setFromCamera(pointer,camera)
-   const hit=raycaster.intersectObjects(scene.children,true).find(h=>h.object.userData.placeId)
+   const hits=raycaster.intersectObjects(scene.children,true)
+   const person=hits.find(h=>h.object.userData.characterId)
+   if(person){const c=characters.find(x=>x.id===person.object.userData.characterId);if(c){setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);setSelected(null)}return}
+   const hit=hits.find(h=>h.object.userData.placeId)
    if(hit){const p=places.find(x=>x.id===hit.object.userData.placeId);if(p)setSelected(p)}
   }
   renderer.domElement.addEventListener('dblclick',onClick)
   let frame=0
-  const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+  const clock=new THREE.Clock()
+  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();npcMeshes.forEach((n,i)=>{n.root.position.y=Math.sin(t*1.7+i)*.045;n.root.rotation.y=Math.sin(t*.45+i)*.12;n.armL.rotation.z=Math.sin(t*1.8+i)*.08-.12;n.armR.rotation.z=-Math.sin(t*1.8+i)*.08+.12;n.head.rotation.y=Math.sin(t*.8+i)*.09});controls.update();renderer.render(scene,camera)}
   animate()
   const resize=()=>{if(!host.current)return;camera.aspect=host.current.clientWidth/host.current.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.current.clientWidth,host.current.clientHeight)}
   const observer=new ResizeObserver(resize);observer.observe(el)
@@ -220,6 +249,28 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality==='high'?2:1.25))
  },[quality])
 
+ const sendMessage=(value:string)=>{
+  const message=value.trim();if(!message||!activeCharacter)return
+  setChatMessages(m=>[...m,{from:'You',text:message}]);setChatDraft('')
+  const lower=message.toLowerCase()
+  let reply='That is interesting. Tell me a little more — I would like to understand what you mean.'
+  if(lower.includes('how are you'))reply='I am doing well, thank you for asking! What has been the best part of your day?'
+  else if(lower.includes('name'))reply='I am '+activeCharacter.name+'. '+activeCharacter.personality+'. It is nice to meet you!'
+  else if(lower.includes('music'))reply='I enjoy discovering music from different places. What have you been listening to lately?'
+  else if(lower.includes('where'))reply='We can explore the Social & Connection District together. Which destination interests you?'
+  else if(lower.includes('sad')||lower.includes('bad'))reply='I am sorry things feel difficult. Do you want to tell me what happened? I am here to listen.'
+  window.setTimeout(()=>setChatMessages(m=>[...m,{from:activeCharacter.name,text:reply}]),450)
+ }
+ const speak=(value:string)=>{if('speechSynthesis'in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(value);u.rate=.96;window.speechSynthesis.speak(u)}}
+ const startVoiceInput=()=>{
+  const w=window as Window&{webkitSpeechRecognition?:new()=>any;SpeechRecognition?:new()=>any}
+  const Recognition=w.SpeechRecognition||w.webkitSpeechRecognition
+  if(!Recognition){setChatMessages(m=>[...m,{from:'System',text:'Voice input is not supported in this browser. You can still type a message.'}]);return}
+  const recognition=new Recognition();recognition.lang='en-US';recognition.interimResults=false
+  recognition.onresult=(event:any)=>setChatDraft(event.results?.[0]?.[0]?.transcript||'')
+  recognition.onerror=()=>setChatMessages(m=>[...m,{from:'System',text:'Microphone input was unavailable. Check browser microphone permission.'}])
+  recognition.start()
+ }
  const focus=(place:Place)=>{
   setSelected(place)
   const e=engine.current;if(!e)return
@@ -257,12 +308,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  },[walkMode])
 
  return <section className={expanded?'virtual-universe expanded':'virtual-universe'}>
-  <header className="vu-top"><button className="vu-back" onClick={onClose}><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="vu-brand"><span>✦</span><div><strong>ADEVERSE VIRTUAL UNIVERSE</strong><small>WORLD BUILDING · PHASE 01</small></div></div><div className="vu-top-actions"><button onClick={()=>setQuality(q=>q==='high'?'balanced':'high')}>{quality==='high'?'High detail':'Balanced'}</button><button aria-label={expanded?'Exit fullscreen':'Expand universe'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button><button aria-label="Close universe" onClick={onClose}><X size={17}/></button></div></header>
+  <header className="vu-top"><button className="vu-back" onClick={onClose}><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="vu-brand"><span>✦</span><div><strong>ADEVERSE VIRTUAL UNIVERSE</strong><small>WORLD BUILDING · PHASE 02</small></div></div><div className="vu-top-actions"><button onClick={()=>setQuality(q=>q==='high'?'balanced':'high')}>{quality==='high'?'High detail':'Balanced'}</button><button aria-label={expanded?'Exit fullscreen':'Expand universe'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button><button aria-label="Close universe" onClick={onClose}><X size={17}/></button></div></header>
   <div className="vu-stage"><div className="vu-canvas-host" ref={host}/>
    <div className="vu-overlay-top"><span><i/> WORLD ONLINE</span><span>YOUR PRIVATE DIGITAL WORLD</span></div>
    <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
-   <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP A BUILDING TO EXPLORE'}</div>
+   <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
+   {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
@@ -279,6 +331,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
   </section>
 
+  <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
   <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
  </section>
 }
