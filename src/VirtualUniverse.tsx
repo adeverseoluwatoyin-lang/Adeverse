@@ -226,6 +226,11 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const [x,,z]=place.position
   e.controls.target.set(x,2,z);e.camera.position.set(x+12,10,z+14);e.controls.update()
  }
+ const visitSocial=(place:Place)=>{
+  focus(place)
+  setMeetingPlace(place.id)
+  try{localStorage.setItem('adeverse-social-meeting-place',place.id)}catch{}
+ }
  const move=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
   if(walkMode){
@@ -266,10 +271,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   <section className="vu-social-district">
    <div className="vu-social-heading"><div><span>MEET · CONNECT · EXPLORE</span><h2>Social & Connection District</h2><p>Four country-inspired meeting destinations. Choose one to make it your preferred virtual meetup place.</p></div><div className="vu-social-badge">4 COUNTRIES · ONE WORLD</div></div>
    <div className="vu-country-grid">
-    <button className={meetingPlace==='nigeria'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[6])}><span className="vu-country-flag">🇳🇬</span><div><small>Nigeria</small><strong>Lagos Social Garden</strong><p>Courtyard café · garden seating · music corner</p></div><ArrowLeft size={15}/></button>
-    <button className={meetingPlace==='uk'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[7])}><span className="vu-country-flag">🇬🇧</span><div><small>United Kingdom</small><strong>London Riverside Café</strong><p>Riverside promenade · café tables · bridge</p></div><ArrowLeft size={15}/></button>
-    <button className={meetingPlace==='france'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[8])}><span className="vu-country-flag">🇫🇷</span><div><small>France</small><strong>Paris Arts Square</strong><p>Art sculpture · gallery square · flower planters</p></div><ArrowLeft size={15}/></button>
-    <button className={meetingPlace==='uae'?'vu-country-card active':'vu-country-card'} onClick={()=>focus(places[9])}><span className="vu-country-flag">🇦🇪</span><div><small>United Arab Emirates</small><strong>Dubai Marina Lounge</strong><p>Marina boardwalk · skyline · waterfront terrace</p></div><ArrowLeft size={15}/></button>
+    <button className={meetingPlace==='nigeria'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[6])}><span className="vu-country-flag">🇳🇬</span><div><small>Nigeria</small><strong>Lagos Social Garden</strong><p>Courtyard café · garden seating · music corner</p></div><ArrowLeft size={15}/></button>
+    <button className={meetingPlace==='uk'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[7])}><span className="vu-country-flag">🇬🇧</span><div><small>United Kingdom</small><strong>London Riverside Café</strong><p>Riverside promenade · café tables · bridge</p></div><ArrowLeft size={15}/></button>
+    <button className={meetingPlace==='france'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[8])}><span className="vu-country-flag">🇫🇷</span><div><small>France</small><strong>Paris Arts Square</strong><p>Art sculpture · gallery square · flower planters</p></div><ArrowLeft size={15}/></button>
+    <button className={meetingPlace==='uae'?'vu-country-card active':'vu-country-card'} onClick={()=>visitSocial(places[9])}><span className="vu-country-flag">🇦🇪</span><div><small>United Arab Emirates</small><strong>Dubai Marina Lounge</strong><p>Marina boardwalk · skyline · waterfront terrace</p></div><ArrowLeft size={15}/></button>
    </div>
    <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
   </section>
