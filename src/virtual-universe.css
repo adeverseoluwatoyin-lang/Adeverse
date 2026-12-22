@@ -256,3 +256,18 @@
 .vu-joystick .vu-aircraft-touch button{padding:6px 8px;border:1px solid #38bdf866;border-radius:8px;background:rgba(8,15,29,.86);color:#bae6fd;font-size:9px}
 @media(max-width:680px){.vu-joystick{left:7px;bottom:8px;width:112px;height:116px}.vu-joystick>.vu-joystick-ring{width:100px;height:100px;flex-basis:100px}.vu-joystick-knob{width:39px;height:39px;margin:-19.5px 0 0 -19.5px}}
 @media(orientation:landscape) and (max-height:520px){.vu-joystick{left:8px;bottom:5px;width:94px;height:98px}.vu-joystick>.vu-joystick-ring{width:84px;height:84px;flex-basis:84px}.vu-joystick-knob{width:33px;height:33px;margin:-16.5px 0 0 -16.5px}.vu-joystick-caption{font-size:6px}}
+
+
+/* Open-world region navigator */
+.vu-region-travel{position:absolute;z-index:8;left:14px;top:82px;width:min(330px,calc(100vw - 28px));padding:12px;border:1px solid rgba(148,190,226,.25);border-radius:16px;background:rgba(5,15,31,.84);backdrop-filter:blur(16px);box-shadow:0 14px 40px rgba(0,0,0,.28);color:#eaf4ff}
+.vu-region-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.vu-region-title strong{font-size:10px;letter-spacing:1.5px;color:#9ed8ff}
+.vu-region-title small{font-size:9px;color:#9aadc4}
+.vu-region-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.vu-region-buttons button{min-width:0;display:grid;grid-template-columns:25px 1fr;grid-template-rows:auto auto;align-items:center;text-align:left;gap:2px 6px;padding:8px;border:1px solid rgba(148,190,226,.18);border-radius:10px;background:rgba(255,255,255,.055);color:#eaf4ff}
+.vu-region-buttons button.active{border-color:#60c8ff;background:rgba(35,132,190,.24);box-shadow:inset 0 0 0 1px rgba(96,200,255,.14)}
+.vu-region-buttons button>b{grid-row:1/3;font-size:18px}
+.vu-region-buttons button span{font-size:10px;font-weight:800;line-height:1.2}
+.vu-region-buttons button small{font-size:8px;color:#a8bfd4;line-height:1.2}
+.vu-region-travel>p{font-size:9px;line-height:1.4;color:#bfd0e1;margin:8px 1px 0}
+@media(max-width:680px){.vu-region-travel{left:8px;top:72px;width:min(280px,calc(100vw - 16px));padding:9px}.vu-region-buttons button{padding:6px}.vu-region-buttons button span{font-size:9px}.vu-region-buttons button small{font-size:7px}}
