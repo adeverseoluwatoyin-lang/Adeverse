@@ -958,8 +958,6 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   }
   e.controls.update()
  }
- useEffect(()=>()=>stopMobileMove(),[])
-
  useEffect(()=>{
   const e=engine.current;if(!e)return
   const night=worldTime==='night',sunset=worldTime==='sunset'
