@@ -336,7 +336,7 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);
  // Open-front entrance arch and visible threshold for physical avatar navigation.
  add(new THREE.BoxGeometry(.2,2.8,.22),accent,-1.45,1.4,3.42);add(new THREE.BoxGeometry(.2,2.8,.22),accent,1.45,1.4,3.42);add(new THREE.BoxGeometry(3.1,.2,.22),accent,0,2.85,3.42);
- const threshold=mark(add(new THREE.BoxGeometry(2.65,.08,.42),glass,0,.13,3.22),'Walk through the entrance to leave this room');threshold.material=(threshold.material as THREE.MeshStandardMaterial).clone();(threshold.material as THREE.MeshStandardMaterial).transparent=true;(threshold.material as THREE.MeshStandardMaterial).opacity=.28;
+ mark(add(new THREE.BoxGeometry(2.65,.08,.42),accent,0,.13,3.22),'Walk through the entrance to leave this room');
  add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
  const glass=new THREE.MeshStandardMaterial({color:place.id==='creative'?0x8c67b8:place.id==='research'?0x79cbd0:0x8dc5db,emissive:place.id==='creative'?0x24143b:0x153b4b,roughness:.2});
  if(place.id==='research'||place.id==='creative'||place.id==='recreation'){
