@@ -179,3 +179,9 @@
 @media(max-width:480px) and (orientation:portrait){
  .vu-stage{height:72dvh;min-height:500px}
 }
+
+/* Held mobile movement controls: prevent browser gestures from interrupting input. */
+.vu-joystick button{touch-action:none;user-select:none;-webkit-user-select:none}
+.vu-joystick button.active{background:#176b57!important;border-color:#72e0bd!important;color:#fff}
+.vu-joystick>button:last-of-type{min-width:56px;min-height:32px;padding:6px 10px;border-radius:9px;font-size:10px;letter-spacing:1px}
+.vu-canvas-host canvas{touch-action:none}
