@@ -510,11 +510,11 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   scene.background=new THREE.Color(0x0b1830)
   scene.fog=new THREE.FogExp2(0x0b1830,.012)
   const camera=new THREE.PerspectiveCamera(52,el.clientWidth/el.clientHeight,.1,220)
-  camera.position.set(23,21,27)
+  camera.position.set(17,14,19)
   const controls=new OrbitControls(camera,renderer.domElement)
   controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06
-  controls.minDistance=2.1;controls.maxDistance=90;controls.maxPolarAngle=Math.PI*.48
-  controls.enablePan=true;controls.panSpeed=.7;controls.rotateSpeed=.55
+  controls.minDistance=4.5;controls.maxDistance=54;controls.maxPolarAngle=Math.PI*.49
+  controls.enablePan=true;controls.screenSpacePanning=true;controls.panSpeed=.48;controls.rotateSpeed=.72
   const hemi=new THREE.HemisphereLight(0xbad9ff,0x243326,2.1);scene.add(hemi)
   const sun=new THREE.DirectionalLight(0xffd5a1,3.1);sun.position.set(-18,28,14);sun.castShadow=true
   sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=32;sun.shadow.camera.bottom=-32;scene.add(sun)
