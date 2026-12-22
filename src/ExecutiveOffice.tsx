@@ -21,6 +21,7 @@ type OfficeRecord = {
   created_at: string
 }
 type Tab = 'overview' | 'identity' | RecordType
+const recordTypes: RecordType[] = ['task','appointment','project','correspondence','finance','decision','document']
 const sections: { id: Tab; label: string; icon: typeof Target; description: string }[] = [
   { id: 'overview', label: 'Overview', icon: Activity, description: 'A calm view of what needs your attention.' },
   { id: 'identity', label: 'Profile & ID Card', icon: IdCard, description: 'Manage your founder profile and printable ADEVERSE identity card.' },
@@ -54,6 +55,8 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   const loadRecords = useCallback(async () => {
     if (!supabase) { setMessage('Supabase is not configured. Add the project URL and publishable key before saving office records.'); setLoading(false); return }
     setLoading(true)
+    const { data: auth, error: authError } = await supabase.auth.getUser()
+    if (authError || !auth.user) { setRecords([]); setMessage('Your session is unavailable. Sign in again to access your private office records.'); setLoading(false); return }
     const { data, error } = await supabase.from('executive_office_records')
       .select('id,record_type,title,details,status,due_at,amount,created_at')
       .order('created_at', { ascending: false }).limit(250)
@@ -89,6 +92,8 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     setSaving(true); setMessage('')
     const { data: userData } = await supabase.auth.getUser()
     if (!userData.user) { setMessage('Your session has expired. Sign in again before saving.'); setSaving(false); return }
+    if (form.due_at && Number.isNaN(new Date(form.due_at).getTime())) { setMessage('Please enter a valid date and time.'); setSaving(false); return }
+    if (recordType === 'finance' && form.amount !== '' && (!Number.isFinite(Number(form.amount)) || Number(form.amount) < 0)) { setMessage('Enter a valid non-negative amount.'); setSaving(false); return }
     const payload = {
       record_type: recordType,
       title: form.title.trim(),
@@ -107,14 +112,18 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   }
   async function removeRecord(id: string) {
     if (!supabase || !window.confirm('Delete this office record permanently?')) return
-    const { error } = await supabase.from('executive_office_records').delete().eq('id', id)
+    const { data: auth } = await supabase.auth.getUser()
+    if (!auth.user) { setMessage('Your session has expired. Sign in again before deleting records.'); return }
+    const { error } = await supabase.from('executive_office_records').delete().eq('id', id).eq('owner_id', auth.user.id)
     if (error) setMessage('Could not delete record: ' + error.message)
     else setRecords(old => old.filter(r => r.id !== id))
   }
   async function toggleComplete(record: OfficeRecord) {
     if (!supabase) return
+    const { data: auth } = await supabase.auth.getUser()
+    if (!auth.user) { setMessage('Your session has expired. Sign in again before updating records.'); return }
     const next = record.status === 'completed' ? 'in_progress' : 'completed'
-    const { error } = await supabase.from('executive_office_records').update({ status: next }).eq('id', record.id)
+    const { error } = await supabase.from('executive_office_records').update({ status: next }).eq('id', record.id).eq('owner_id', auth.user.id)
     if (error) setMessage('Could not update status: ' + error.message)
     else setRecords(old => old.map(r => r.id === record.id ? { ...r, status: next } : r))
   }
@@ -151,7 +160,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
         </main>
       </div>
       {formOpen && <div className="executive-form-backdrop"><form className="executive-form" onSubmit={saveRecord}><div className="executive-form-head"><div><span className="eyebrow">{editingId ? "EDIT OFFICE RECORD" : "NEW OFFICE RECORD"}</span><h3>{editingId ? "Update" : "Create"} {typeLabels[recordType].toLowerCase()}</h3></div><button type="button" className="backend-close" onClick={() => setFormOpen(false)}><X size={17}/></button></div>
-        <label>Record type<select value={recordType} onChange={e => setRecordType(e.target.value as RecordType)}>{sections.filter(s => s.id !== 'overview').map(s => <option key={s.id} value={s.id}>{typeLabels[s.id as RecordType]}</option>)}</select></label>
+        <label>Record type<select value={recordType} onChange={e => setRecordType(e.target.value as RecordType)}>{recordTypes.map(type => <option key={type} value={type}>{typeLabels[type]}</option>)}</select></label>
         <label>Title<input required maxLength={140} value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give this record a clear title"/></label>
         <label>Notes / details<textarea rows={4} value={form.details} onChange={e => setForm({...form,details:e.target.value})} placeholder="Add context, next steps or useful details…"/></label>
         <div className="executive-form-row"><label>Status<select value={form.status} onChange={e => setForm({...form,status:e.target.value})}><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="archived">Archived</option></select></label><label>{recordType === 'appointment' ? 'Date & time' : 'Due date'}<input type="datetime-local" value={form.due_at} onChange={e => setForm({...form,due_at:e.target.value})}/></label></div>
