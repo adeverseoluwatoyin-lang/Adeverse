@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { ArrowLeft, Compass, Home, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X } from 'lucide-react'
+import './virtual-universe.css'
+
+type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
+
+const places:Place[] = [
+ {id:'residence',title:'Founder Residence',subtitle:'Your private home',description:'The first personal landmark: a welcoming residence with a front terrace, garden, warm windows and a future interior you will be able to enter room by room.',position:[-8,0,-5],colour:0xe6b86b},
+ {id:'executive',title:'Executive Tower',subtitle:'Personal command centre',description:'A dedicated building for your Personal Executive Office, planning, correspondence and personal administration.',position:[7,0,-5],colour:0x62b8ed},
+ {id:'academy',title:'Learning & Academic Hall',subtitle:'Study and discovery',description:'A learning environment connected to your Academic Director’s Office, GPA Centre, Islamic Centre and future learning academy.',position:[-7,0,7],colour:0x75d5b0},
+ {id:'research',title:'Science & Research Lab',subtitle:'Explore the sciences',description:'A future laboratory and research complex for virtual experiments, microscopy, scientific learning and discovery.',position:[7,0,7],colour:0x9e91f4},
+ {id:'creative',title:'Creative Studios',subtitle:'Make things that matter',description:'A creative campus for A&S Ifemide Creations, photo and video editing, music production and writing.',position:[0,0,13],colour:0xe58bb7},
+ {id:'recreation',title:'Recreation Pavilion',subtitle:'Rest, play and recharge',description:'A future entertainment and recreation zone for games, puzzles, music, films and interactive experiences.',position:[0,0,-14],colour:0xe8a76d},
+]
+
+function building(scene:THREE.Scene, place:Place, width:number, depth:number, height:number, roof:number) {
+ const group = new THREE.Group()
+ group.position.set(...place.position)
+ group.userData.placeId=place.id
+ const wall = new THREE.MeshStandardMaterial({color:0x26364a,roughness:.72,metalness:.12})
+ const trim = new THREE.MeshStandardMaterial({color:place.colour,roughness:.38,metalness:.25})
+ const glass = new THREE.MeshStandardMaterial({color:0x8bd9ee,emissive:0x163b55,emissiveIntensity:.7,roughness:.2,metalness:.35})
+ const base = new THREE.Mesh(new THREE.BoxGeometry(width+.65,.35,depth+.65),new THREE.MeshStandardMaterial({color:0x526174,roughness:.85}))
+ base.position.y=.18;group.add(base)
+ const body = new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),wall)
+ body.position.y=height/2+.35;body.castShadow=true;body.receiveShadow=true;group.add(body)
+ const roofMesh = new THREE.Mesh(roof===1?new THREE.ConeGeometry(Math.max(width,depth)*.72,1.65,4):new THREE.BoxGeometry(width+.35,.3,depth+.35),trim)
+ roofMesh.position.y=height+.65;roofMesh.rotation.y=Math.PI/4;roofMesh.castShadow=true;group.add(roofMesh)
+ const floors=Math.max(1,Math.floor(height/1.45))
+ for(let f=0;f<floors;f++) for(let side=0;side<2;side++) for(let i=0;i<3;i++){
+  const x=-width*.32+i*width*.32, z=side===0?depth/2+.012:-depth/2-.012
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(.55,.62,.055),glass)
+  pane.position.set(x,.9+f*1.35,z);group.add(pane)
+ }
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.85,1.7,.12),trim);door.position.set(0,1.2,depth/2+.09);group.add(door)
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(Math.min(width,4),.28,.18),trim);sign.position.set(0,height+.15,depth/2+.14);group.add(sign)
+ group.traverse(o=>{if((o as THREE.Mesh).isMesh){o.userData.placeId=place.id}})
+ scene.add(group)
+ return group
+}
+
+function tree(scene:THREE.Scene,x:number,z:number,scale=1){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.19*scale,1.15*scale,7),new THREE.MeshStandardMaterial({color:0x79543c}))
+ trunk.position.set(x,.58*scale,z);trunk.castShadow=true;scene.add(trunk)
+ const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.82*scale,1),new THREE.MeshStandardMaterial({color:0x27785e,roughness:.9}))
+ crown.position.set(x,1.55*scale,z);crown.castShadow=true;scene.add(crown)
+ const crown2=new THREE.Mesh(new THREE.IcosahedronGeometry(.57*scale,1),new THREE.MeshStandardMaterial({color:0x36916a,roughness:.9}))
+ crown2.position.set(x+.3*scale,1.85*scale,z-.12*scale);scene.add(crown2)
+}
+
+export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
+ const host=useRef<HTMLDivElement>(null)
+ const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>}|null>(null)
+ const [selected,setSelected]=useState<Place|null>(null)
+ const [walkMode,setWalkMode]=useState(false)
+ const [expanded,setExpanded]=useState(false)
+ const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
+
+ useEffect(()=>{
+  const el=host.current
+  if(!el)return
+  let renderer:THREE.WebGLRenderer
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})}
+  catch{el.innerHTML='<div class="vu-fallback">This device or browser could not start WebGL. Try Chrome with hardware acceleration enabled.</div>';return}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap
+  renderer.outputColorSpace=THREE.SRGBColorSpace
+  renderer.toneMapping=THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.15
+  renderer.setSize(el.clientWidth,el.clientHeight)
+  renderer.domElement.className='vu-canvas'
+  renderer.domElement.setAttribute('aria-label','Interactive three-dimensional ADEVERSE world')
+  el.appendChild(renderer.domElement)
+
+  const scene=new THREE.Scene()
+  scene.background=new THREE.Color(0x0b1830)
+  scene.fog=new THREE.FogExp2(0x0b1830,.012)
+  const camera=new THREE.PerspectiveCamera(52,el.clientWidth/el.clientHeight,.1,220)
+  camera.position.set(23,21,27)
+  const controls=new OrbitControls(camera,renderer.domElement)
+  controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06
+  controls.minDistance=9;controls.maxDistance=58;controls.maxPolarAngle=Math.PI*.48
+  controls.enablePan=true;controls.panSpeed=.7;controls.rotateSpeed=.55
+  const hemi=new THREE.HemisphereLight(0xbad9ff,0x243326,2.1);scene.add(hemi)
+  const sun=new THREE.DirectionalLight(0xffd5a1,3.1);sun.position.set(-18,28,14);sun.castShadow=true
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-32;sun.shadow.camera.right=32;sun.shadow.camera.top=32;sun.shadow.camera.bottom=-32;scene.add(sun)
+  const fill=new THREE.PointLight(0x3f8cff,65,70);fill.position.set(3,12,-3);scene.add(fill)
+
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x1a3c3b,roughness:1}))
+  ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground)
+  const island=new THREE.Mesh(new THREE.CylinderGeometry(22,23,1.15,64),new THREE.MeshStandardMaterial({color:0x315e55,roughness:.92}))
+  island.position.y=-.62;island.receiveShadow=true;island.castShadow=true;scene.add(island)
+  const lawn=new THREE.Mesh(new THREE.CylinderGeometry(21.7,22,0.12,64),new THREE.MeshStandardMaterial({color:0x477d61,roughness:1}))
+  lawn.position.y=-.02; lawn.receiveShadow=true;scene.add(lawn)
+  const pathMat=new THREE.MeshStandardMaterial({color:0xc8b99a,roughness:1})
+  const mainPath=new THREE.Mesh(new THREE.BoxGeometry(2.4,.08,31),pathMat);mainPath.position.set(0,.08,0);scene.add(mainPath)
+  const crossPath=new THREE.Mesh(new THREE.BoxGeometry(29,.08,2.1),pathMat);crossPath.position.set(0,.085,0);scene.add(crossPath)
+  const plaza=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,.12,48),new THREE.MeshStandardMaterial({color:0xd2c7ac,roughness:.85}));plaza.position.set(0,.12,0);scene.add(plaza)
+  const fountain=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,.48,32),new THREE.MeshStandardMaterial({color:0x9cb8c2,metalness:.35,roughness:.25}));fountain.position.set(0,.42,0);scene.add(fountain)
+  const water=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,.08,32),new THREE.MeshStandardMaterial({color:0x49b8d1,metalness:.4,roughness:.15,emissive:0x0c3442}));water.position.set(0,.7,0);scene.add(water)
+  const map=new Map<string,THREE.Group>()
+  building(scene,places[0],5.2,4.4,3.8,1)
+  building(scene,places[1],4.4,4.4,8,0)
+  building(scene,places[2],5.8,4.5,5.2,1)
+  building(scene,places[3],5.6,4.6,5.8,0)
+  building(scene,places[4],7.2,4.3,4.2,1)
+  building(scene,places[5],6,4.6,3.2,1)
+  scene.traverse(o=>{const id=o.userData.placeId;if(id){const p=places.find(x=>x.id===id);if(p&&!map.has(id)){const g=new THREE.Group();g.position.set(...p.position);map.set(id,g)}}})
+  for(let i=0;i<46;i++){
+   const a=i/46*Math.PI*2,r=17+(i%4)*.55
+   tree(scene,Math.cos(a)*r,Math.sin(a)*r,.72+(i%3)*.12)
+  }
+  const lampMat=new THREE.MeshStandardMaterial({color:0xd3c6a8,emissive:0xffc86a,emissiveIntensity:1.8})
+  for(let i=0;i<8;i++){
+   const x=(i%2?1:-1)*1.9,z=-13+i*3.7
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,2.5,8),new THREE.MeshStandardMaterial({color:0x526171,metalness:.6}));pole.position.set(x,1.25,z);scene.add(pole)
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),lampMat);bulb.position.set(x,2.55,z);scene.add(bulb)
+  }
+  const stars=new THREE.BufferGeometry(),positions=new Float32Array(420*3)
+  for(let i=0;i<420;i++){positions[i*3]=(Math.random()-.5)*150;positions[i*3+1]=12+Math.random()*65;positions[i*3+2]=(Math.random()-.5)*150}
+  stars.setAttribute('position',new THREE.BufferAttribute(positions,3))
+  scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xbad8ff,size:.16,transparent:true,opacity:.75})))
+  engine.current={camera,controls,renderer,scene,places:map}
+
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
+  const onClick=(event:PointerEvent)=>{
+   const rect=renderer.domElement.getBoundingClientRect()
+   pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1)
+   raycaster.setFromCamera(pointer,camera)
+   const hit=raycaster.intersectObjects(scene.children,true).find(h=>h.object.userData.placeId)
+   if(hit){const p=places.find(x=>x.id===hit.object.userData.placeId);if(p)setSelected(p)}
+  }
+  renderer.domElement.addEventListener('dblclick',onClick)
+  let frame=0
+  const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+  animate()
+  const resize=()=>{if(!host.current)return;camera.aspect=host.current.clientWidth/host.current.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.current.clientWidth,host.current.clientHeight)}
+  const observer=new ResizeObserver(resize);observer.observe(el)
+  return()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('dblclick',onClick);controls.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const mats=Array.isArray(m.material)?m.material:[m.material];mats.forEach(x=>x.dispose())}});renderer.dispose();renderer.domElement.remove();engine.current=null}
+ },[])
+
+ useEffect(()=>{
+  const e=engine.current;if(!e)return
+  e.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality==='high'?2:1.25))
+ },[quality])
+
+ const focus=(place:Place)=>{
+  setSelected(place)
+  const e=engine.current;if(!e)return
+  const [x,y,z]=place.position
+  e.controls.target.set(x,2,z);e.camera.position.set(x+12,10,z+14);e.controls.update()
+ }
+ const move=(dx:number,dz:number)=>{
+  const e=engine.current;if(!e)return
+  e.camera.position.x+=dx;e.camera.position.z+=dz;e.controls.target.x+=dx;e.controls.target.z+=dz;e.controls.update()
+ }
+ useEffect(()=>{
+  if(!walkMode)return
+  const keys=new Set<string>()
+  const down=(ev:KeyboardEvent)=>{if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();keys.add(ev.key.toLowerCase())}}
+  const up=(ev:KeyboardEvent)=>keys.delete(ev.key.toLowerCase())
+  let frame=0
+  const tick=()=>{const e=engine.current;if(e){const speed=.12;let dx=0,dz=0;if(keys.has('w')||keys.has('arrowup'))dz-=speed;if(keys.has('s')||keys.has('arrowdown'))dz+=speed;if(keys.has('a')||keys.has('arrowleft'))dx-=speed;if(keys.has('d')||keys.has('arrowright'))dx+=speed;if(dx||dz)move(dx,dz)}frame=requestAnimationFrame(tick)}
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);tick()
+  return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}
+ },[walkMode])
+
+ return <section className={expanded?'virtual-universe expanded':'virtual-universe'}>
+  <header className="vu-top"><button className="vu-back" onClick={onClose}><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="vu-brand"><span>✦</span><div><strong>ADEVERSE VIRTUAL UNIVERSE</strong><small>WORLD BUILDING · PHASE 01</small></div></div><div className="vu-top-actions"><button onClick={()=>setQuality(q=>q==='high'?'balanced':'high')}>{quality==='high'?'High detail':'Balanced'}</button><button aria-label={expanded?'Exit fullscreen':'Expand universe'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button><button aria-label="Close universe" onClick={onClose}><X size={17}/></button></div></header>
+  <div className="vu-stage"><div className="vu-canvas-host" ref={host}/>
+   <div className="vu-overlay-top"><span><i/> WORLD ONLINE</span><span>YOUR PRIVATE DIGITAL WORLD</span></div>
+   <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 6 LANDMARKS</small></div>
+   <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP A BUILDING TO EXPLORE'}</div>
+   <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
+   {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>setSelected({...selected,description:selected.description+' Interior construction is scheduled for a later world-building phase.'})}>Explore this landmark <ArrowLeft size={14}/></button></aside>}
+   <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
+  </div>
+  <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
+  <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
+ </section>
+}
