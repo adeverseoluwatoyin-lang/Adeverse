@@ -139,16 +139,16 @@ function addWorldFeatures(scene:THREE.Scene){
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.8,.65,1.35),mat(0x236eaa,.35,.45));body.position.y=.45;car.add(body)
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.35,.62,1.12),mat(0x91c9df,.2,.4));cabin.position.set(-.15,.98,0);car.add(cabin)
  for(const x of [-.9,.9])for(const z of [-.72,.72]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,16),mat(0x14191e));w.rotation.x=Math.PI/2;w.position.set(x,.28,z);car.add(w)}
- scene.add(car)
+ car.traverse(o=>{o.userData.transport='car'});scene.add(car)
  const bike=new THREE.Group();bike.userData.transport='motorcycle';bike.position.set(-14,.2,16)
  const frame=mat(0xc84c36,.35,.45),rubber=mat(0x11161c)
  for(const x of [-.72,.72]){const w=new THREE.Mesh(new THREE.TorusGeometry(.31,.07,8,18),rubber);w.position.set(x,.35,0);bike.add(w)}
  const seat=new THREE.Mesh(new THREE.BoxGeometry(.95,.16,.38),frame);seat.position.y=.82;bike.add(seat)
- const handle=new THREE.Mesh(new THREE.BoxGeometry(.72,.08,.08),mat(0xadb7bf,.35,.65));handle.position.set(-.65,1.02,0);bike.add(handle);scene.add(bike)
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(.72,.08,.08),mat(0xadb7bf,.35,.65));handle.position.set(-.65,1.02,0);bike.add(handle);bike.traverse(o=>{o.userData.transport='motorcycle'});scene.add(bike)
  const plane=new THREE.Group();plane.userData.transport='airplane';plane.position.set(-18,.2,21)
  const fuselage=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,5.2,12),mat(0xe7e9ed,.4,.3));fuselage.rotation.x=Math.PI/2;plane.add(fuselage)
  const wings=new THREE.Mesh(new THREE.BoxGeometry(8,.12,1.05),mat(0x8ba6ba,.45,.3));plane.add(wings)
- const tail=new THREE.Mesh(new THREE.BoxGeometry(2.2,.1,.65),mat(0x8ba6ba));tail.position.z=2;plane.add(tail);scene.add(plane)
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(2.2,.1,.65),mat(0x8ba6ba));tail.position.z=2;plane.add(tail);plane.traverse(o=>{o.userData.transport='airplane'});scene.add(plane)
  // Trees and deck details around the waterside.
  for(const [x,z] of [[-24,-16],[-14,-17],[20,-12],[24,12]]){add(new THREE.CylinderGeometry(.13,.2,2.2,8),mat(0x76543a),x,1,z);add(new THREE.SphereGeometry(1.05,12,10),mat(0x387c58),x,2.45,z)}
  return {car,bike,plane}
