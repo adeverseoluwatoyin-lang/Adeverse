@@ -8,17 +8,17 @@ import VirtualSocietyPanel from './VirtualSocietyPanel'
 import {seededPeople} from './virtual-society'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
-type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number}
+type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number}
 const coreCharacters:VirtualCharacter[]=[
-{id:'amara',name:'Amara',role:'Nigerian virtual friend',personality:'Warm, witty, curious and welcoming',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
-{id:'zara',name:'Zara',role:'Nigerian virtual companion',personality:'Creative, thoughtful and playful',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
-{id:'oliver',name:'Oliver',role:'British virtual friend',personality:'Calm, humorous and interested in music',greeting:'Hi there! Fancy exploring somewhere or having a chat?',position:[-3,0,-5],outfit:0x547fb0},
-{id:'celine',name:'Céline',role:'French virtual friend',personality:'Artistic, expressive and curious about culture',greeting:'Bonjour! It is lovely to see you. What is on your mind?',position:[4,0,-5],outfit:0x9b78bd}
+{gender:'Woman',skin:0x8a533d,hair:0x171216,id:'amara',name:'Amara',role:'Nigerian virtual friend',personality:'Warm, witty, curious and welcoming',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
+{gender:'Woman',skin:0x9a6048,hair:0x21151a,id:'zara',name:'Zara',role:'Nigerian virtual companion',personality:'Creative, thoughtful and playful',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
+{gender:'Man',skin:0xe0b28f,hair:0x34251f,id:'oliver',name:'Oliver',role:'British virtual friend',personality:'Calm, humorous and interested in music',greeting:'Hi there! Fancy exploring somewhere or having a chat?',position:[-3,0,-5],outfit:0x547fb0},
+{gender:'Woman',skin:0xe4b99b,hair:0x4a3026,id:'celine',name:'Céline',role:'French virtual friend',personality:'Artistic, expressive and curious about culture',greeting:'Bonjour! It is lovely to see you. What is on your mind?',position:[4,0,-5],outfit:0x9b78bd}
 ]
 const generatedResidents:VirtualCharacter[]=seededPeople().map((person,index)=>{
  const angle=(index/48)*Math.PI*2,ring=index%3===0?13:index%3===1?16:9
  const palette=[0x386b83,0x9a6b4e,0x547b61,0x9b6681,0x8b7952,0x526e9d,0x6b658e,0x3f817c]
- return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length]}
+ return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length],gender:person.gender,skin:[0x8a533d,0x9a6048,0xb97858,0xe0b28f,0x75432f,0xe4b99b][index%6],hair:[0x171216,0x21151a,0x34251f,0x4a3026][index%4]}
 })
 const characters:VirtualCharacter[]=[...coreCharacters,...generatedResidents]
 
@@ -239,10 +239,16 @@ function addWorldFeatures(scene:THREE.Scene){
 
 function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  const root=new THREE.Group();root.position.set(...c.position);root.userData.characterId=c.id
- const skin=new THREE.MeshStandardMaterial({color:0xb97858,roughness:.8}),outfit=new THREE.MeshStandardMaterial({color:c.outfit,roughness:.72}),dark=new THREE.MeshStandardMaterial({color:0x273449}),hair=new THREE.MeshStandardMaterial({color:0x211c22})
+ const skin=new THREE.MeshStandardMaterial({color:c.skin,roughness:.8}),outfit=new THREE.MeshStandardMaterial({color:c.outfit,roughness:.72}),dark=new THREE.MeshStandardMaterial({color:0x273449}),hair=new THREE.MeshStandardMaterial({color:c.hair})
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.72,4,8),outfit);torso.position.y=1.05;root.add(torso)
  const head=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),skin);head.position.y=1.78;root.add(head)
  const cap=new THREE.Mesh(new THREE.SphereGeometry(.255,16,10,0,Math.PI*2,0,Math.PI*.55),hair);cap.position.set(0,1.84,-.025);root.add(cap)
+ if(c.gender==='Woman'){
+  const backHair=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),hair);backHair.scale.set(.92,1.2,.78);backHair.position.set(0,1.62,-.11);root.add(backHair)
+  for(const x of [-.22,.22]){const braid=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.34,3,6),hair);braid.position.set(x,1.55,-.02);root.add(braid)}
+ }else{
+  const sideHair=new THREE.Mesh(new THREE.SphereGeometry(.255,12,8,0,Math.PI*2,0,Math.PI*.35),hair);sideHair.scale.set(1,.55,1);sideHair.position.set(0,1.84,-.015);root.add(sideHair)
+ }
  for(const x of [-.085,.085]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),dark);eye.position.set(x,1.8,.22);root.add(eye)}
  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.055,.012,6,14,Math.PI),new THREE.MeshStandardMaterial({color:0x6b3436}));mouth.position.set(0,1.69,.225);mouth.rotation.z=Math.PI;root.add(mouth)
  const armL=new THREE.Group();armL.position.set(-.36,1.32,0);const armMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,3,6),outfit);armMesh.position.y=-.25;armL.add(armMesh);root.add(armL)
