@@ -414,3 +414,8 @@
 .u25-idcard-premium footer{position:absolute;left:0;right:0;bottom:0;padding:13px 8px;font:800 8px Arial,sans-serif;letter-spacing:1px}
 .u25-card-preview-note{margin:0;color:#6b7e74;font-size:10px;text-align:center}
 @media(max-width:620px){.u25-card-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.u25-card-customizer-title{flex-direction:column}.u25-idcard-preview.u25-idcard-premium{height:550px;min-height:550px}}
+
+/* Separate reusable templates for the Academic Team member directory */
+.u25-directory-template-picker{display:grid;gap:6px;min-width:190px;padding:8px 10px;border:1px solid #cbded2;border-radius:10px;background:#fff;color:#315247;font-size:10px;font-weight:800}
+.u25-directory-template-picker select{width:100%;min-height:34px;padding:6px 9px;border:1px solid #cbded2;border-radius:7px;background:#f8fbf9;color:#173b31;font:700 11px Arial,sans-serif}
+@media(max-width:620px){.u25-directory-template-picker{width:100%;min-width:0}}
