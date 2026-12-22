@@ -192,6 +192,31 @@ function makeFounderAvatar(){
  add(new THREE.BoxGeometry(.69,.12,.035),red,0,-.02,.29,torso)
  add(new THREE.BoxGeometry(.69,.105,.04),green,0,-.16,.29,torso)
  add(new THREE.BoxGeometry(.055,.62,.035),new THREE.MeshStandardMaterial({color:0xe5e0d6}),0,-.04,.32,torso)
+
+ // Layered wardrobe pieces. Each outfit is a distinct 3D clothing layer, not merely a shirt recolour.
+ const wardrobe:Record<string,THREE.Group>={}
+ const makeOutfit=(id:string,body:number,sleeve:number,extra?:'coat'|'tie'|'traditional'|'hoodie'|'sport')=>{
+  const g=new THREE.Group();g.name='outfit-'+id;torso.add(g);wardrobe[id]=g
+  const fabric=new THREE.MeshStandardMaterial({color:body,roughness:.88})
+  const trim=new THREE.MeshStandardMaterial({color:sleeve,roughness:.72})
+  const piece=new THREE.Mesh(new THREE.CapsuleGeometry(extra==='traditional'?.47:.355,extra==='traditional'?.85:.72,5,12),fabric);piece.position.set(0,.02,.015);g.add(piece)
+  if(extra==='coat'||extra==='traditional'){
+   const front=new THREE.Mesh(new THREE.BoxGeometry(.17,.85,.035),trim);front.position.set(0,-.12,.355);g.add(front)
+   for(const x of [-.4,.4]){const sleeveMesh=new THREE.Mesh(new THREE.CapsuleGeometry(extra==='traditional'?.16:.105,.5,4,8),fabric);sleeveMesh.position.set(x,-.16,0);sleeveMesh.rotation.z=x<0?-.12:.12;g.add(sleeveMesh)}
+  }
+  if(extra==='tie'){const tie=new THREE.Mesh(new THREE.ConeGeometry(.07,.58,4),trim);tie.position.set(0,.02,.38);tie.rotation.x=-.08;g.add(tie)}
+  if(extra==='hoodie'){const hood=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8,0,Math.PI*2,0,Math.PI*.55),fabric);hood.position.set(0,.48,-.12);g.add(hood)}
+  if(extra==='sport'){for(const x of [-.38,.38]){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.035,.6,.025),trim);stripe.position.set(x,-.12,.31);g.add(stripe)}}
+  g.visible=false
+ }
+ makeOutfit('casual',0x2f6f83,0xe5e5e5,'hoodie')
+ makeOutfit('office',0x202a39,0xb88c4c,'tie')
+ makeOutfit('lab',0xf4f5f1,0x35a79c,'coat')
+ makeOutfit('occasion',0x17191f,0xd1b16c,'tie')
+ makeOutfit('traditional',0xeee2c8,0x16734d,'traditional')
+ makeOutfit('sports',0x1e5b9a,0xe8f0ff,'sport')
+ makeOutfit('sleepwear',0x778ca8,0xd8e2ef)
+
  const headGroup=new THREE.Group();headGroup.position.set(0,1.88,0);root.add(headGroup)
  add(new THREE.SphereGeometry(.255,24,18),skin,0,0,0,headGroup)
  add(new THREE.SphereGeometry(.258,24,12,0,Math.PI*2,0,Math.PI*.48),hair,0,.075,-.025,headGroup)
@@ -222,7 +247,7 @@ function makeFounderAvatar(){
  const frame=new THREE.MeshStandardMaterial({color:0x20252c,metalness:.4,roughness:.4})
  for(const x of [-.09,.09]){const lens=new THREE.Mesh(new THREE.TorusGeometry(.065,.009,5,18),frame);lens.position.set(x,.02,.238);glasses.add(lens)}
  const bridge=new THREE.Mesh(new THREE.BoxGeometry(.055,.012,.012),frame);bridge.position.set(0,.02,.238);glasses.add(bridge);headGroup.add(glasses);glasses.visible=false
- root.userData.parts={torso,headGroup,arms,legs,glasses,watch}
+ root.userData.parts={torso,headGroup,arms,legs,glasses,watch,wardrobe,shirt,trousers,shoe,green,red}
  root.position.set(0,0,3.5)
  return root
 }
@@ -353,7 +378,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [walkMode,setWalkMode]=useState(false)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
- const [avatarOutfit,setAvatarOutfit]=useState('original')
+ const [avatarOutfit,setAvatarOutfit]=useState('casual')
  const [showGlasses,setShowGlasses]=useState(false)
  const [expanded,setExpanded]=useState(false)
  const [menuOpen,setMenuOpen]=useState(false)
@@ -509,11 +534,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  useEffect(()=>{actionRef.current=avatarAction},[avatarAction])
  useEffect(()=>{
   const e=engine.current;if(!e)return
-  const parts=e.player.userData.parts as {glasses:THREE.Group}
+  const parts=e.player.userData.parts as {glasses:THREE.Group;wardrobe:Record<string,THREE.Group>;shirt:THREE.Material;trousers:THREE.Material;shoe:THREE.Material;green:THREE.Material;red:THREE.Material}
   parts.glasses.visible=showGlasses
-  e.player.traverse(o=>{const m=o as THREE.Mesh;if(m.material instanceof THREE.MeshStandardMaterial&&m.material.name==='founder-shirt'){
-   m.material.color.set(avatarOutfit==='original'?0xf1eee4:avatarOutfit==='midnight'?0x24364e:avatarOutfit==='royal'?0x164d86:0x202326)
-  }})
+  Object.entries(parts.wardrobe).forEach(([name,group])=>group.visible=name===avatarOutfit)
+  const shirt=parts.shirt as THREE.MeshStandardMaterial,trousers=parts.trousers as THREE.MeshStandardMaterial,shoe=parts.shoe as THREE.MeshStandardMaterial
+  shirt.color.set(avatarOutfit==='casual'?0x2f6f83:avatarOutfit==='office'?0x202a39:avatarOutfit==='lab'?0xf4f5f1:avatarOutfit==='occasion'?0x17191f:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x1e5b9a:avatarOutfit==='sleepwear'?0x778ca8:0xf1eee4)
+  trousers.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x202d42:avatarOutfit==='sleepwear'?0x778ca8:0x17243a)
+  shoe.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='sports'?0xe8f0ff:0x17191d)
  },[avatarOutfit,showGlasses])
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
@@ -649,9 +676,9 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
      <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
      <button className={avatarAction==='swimming'?'active':''} onClick={()=>{setAvatarAction('swimming');setWorldInteraction('Swimming animation activated. Move your avatar into the pool area first.')}}>Swim</button>
     </div>
-    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="original">Signature white shirt</option><option value="midnight">Midnight blue</option><option value="royal">Royal blue</option><option value="black">Classic black</option></select></label>
+    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="casual">Casual wear · hoodie</option><option value="office">Office wear · suit & tie</option><option value="lab">Laboratory wear · coat</option><option value="occasion">Occasion wear · formal</option><option value="traditional">Traditional wear</option><option value="sports">Sportswear</option><option value="sleepwear">Sleepwear</option></select></label>
     <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
-    <small>Avatar appearance and actions are an early 3D prototype. More clothing, accessories, furniture interactions and daily-life systems are planned.</small>
+    <small>Wardrobe prototype: clothing categories switch distinct 3D outfit layers. More cuts, textures, shoes, accessories and user-designed outfits will follow.</small>
     </div>
    {insidePlace?.id==='research'&&/(Laboratory|Microscopy|Experiment)/.test(activeRoom)&&<div className="vu-lab-panel"><div><span>VIRTUAL SCIENCE LAB</span><strong>Specimen & Experiment Bench</strong></div><label>Specimen<select value={labSample} onChange={e=>setLabSample(e.target.value)}><option value="pond-water">Pond water</option><option value="soil">Soil suspension</option><option value="yeast">Yeast culture (teaching sample)</option><option value="onion">Onion epidermis</option><option value="milk">Milk sample</option></select></label><label>Procedure<select value={labAction} onChange={e=>setLabAction(e.target.value)}><option value="microscopy">Microscopy observation</option><option value="staining">Simple staining simulation</option><option value="mixture">Prepare a mixture</option><option value="culture">Culture interpretation</option><option value="identification">Sample identification</option></select></label><label>Virtual reagent<select value={labReagent} onChange={e=>setLabReagent(e.target.value)}><option value="distilled-water">Distilled water</option><option value="saline">Saline solution</option><option value="iodine">Iodine stain (virtual)</option><option value="methylene-blue">Methylene blue stain (virtual)</option></select></label><button onClick={()=>{const samples:Record<string,string>={'pond-water':'Pond water','soil':'Soil suspension','yeast':'Yeast teaching culture','onion':'Onion epidermis','milk':'Milk sample'};const results:Record<string,string>={microscopy:'Microscopy simulation: review the virtual field for cells, debris and movement. This is a teaching illustration, not a real diagnostic result.',staining:'Staining simulation: the virtual slide shows differential contrast. Compare cell shape and arrangement; stain response alone is not a clinical identification.',mixture:'Mixture simulation: combine the selected teaching specimen with a virtual diluent and observe dispersion, turbidity and settling. No real chemical recipe is provided.',culture:'Culture interpretation: inspect the simulated growth pattern and record colony morphology. This is not a pathogen identification or clinical result.',identification:'Identification exercise: compare visible features with the learning reference and record a provisional educational classification.'};const reagentNames:Record<string,string>={'distilled-water':'Distilled water','saline':'Saline solution','iodine':'Iodine stain','methylene-blue':'Methylene blue'};const output=samples[labSample]+' · '+reagentNames[labReagent]+' · '+results[labAction];setLabResult(output);setLabHistory(h=>[output,...h].slice(0,6))}}>Run virtual experiment</button><p>{labResult}</p>{labHistory.length>0&&<div className="vu-lab-history"><strong>RECENT EXPERIMENTS</strong>{labHistory.map((item,i)=><span key={i}>{i+1}. {item}</span>)}</div>}<small>Educational simulation only. Results are illustrative, not real laboratory measurements, medical diagnoses or validated protocols.</small></div>}
    {insidePlace&&<div className="vu-guest-invite"><strong>BRING SOMEONE INSIDE</strong><div><select value={guestToInvite} onChange={e=>setGuestToInvite(e.target.value)}>{characters.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button onClick={inviteGuestInside}>Invite resident</button></div><small>Moves the selected virtual resident into this room with you. Natural AI conversations will arrive in the later AI phase.</small></div>}
