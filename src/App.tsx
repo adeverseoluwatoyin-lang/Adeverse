@@ -6,6 +6,7 @@ import ExecutiveOffice from './ExecutiveOffice'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
+import VirtualUniverse from './VirtualUniverse'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
   Box, BrainCircuit, CalendarDays, Camera, CheckCircle2, ChevronDown,
@@ -60,6 +61,7 @@ function App() {
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
+  const [universeOpen, setUniverseOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
   const [guestLevel, setGuestLevel] = useState('explorer')
@@ -161,7 +163,7 @@ function App() {
           {[['Overview', Home], ['My Universe', Compass], ['Departments', Grid2X2], ['Projects', Box], ['Progress', Activity]].map(([label, Icon]) => {
             const NavIcon = Icon as typeof Home
             const textLabel = label as string
-            return <button key={textLabel} className={active === textLabel ? 'nav-link active' : 'nav-link'} onClick={() => { setActive(textLabel); setNotice('') }}><NavIcon size={16}/>{textLabel}</button>
+            return <button key={textLabel} className={active === textLabel ? 'nav-link active' : 'nav-link'} onClick={() => { setActive(textLabel); setNotice(''); if(textLabel === 'My Universe') setUniverseOpen(true) }}><NavIcon size={16}/>{textLabel}</button>
           })}
         </nav>
         <div className="top-actions">
@@ -175,12 +177,12 @@ function App() {
       <main className="content">
         <section className="welcome-row">
           <div><div className="eyebrow"><span className="eyebrow-line"/> {dateLabel.toUpperCase()} <span className="date-time">{timeLabel}</span></div><h1>Welcome to your <em>world.</em></h1><p>A space for everything you are building, learning and becoming.</p></div>
-          <div className="welcome-actions"><button className="secondary-button" onClick={() => setNotice('Your walkable 3D environment is part of the immersive world-building phase.')}><Compass size={16}/> Explore my world</button><button className="primary-button" onClick={() => setNotice('Project creation will be enabled when the Executive Office and project database are connected.')}><Plus size={17}/> Create something</button></div>
+          <div className="welcome-actions"><button className="secondary-button" onClick={() => {setActive('My Universe');setUniverseOpen(true);setNotice('')}}><Compass size={16}/> Explore my world</button><button className="primary-button" onClick={() => setNotice('Project creation will be enabled when the Executive Office and project database are connected.')}><Plus size={17}/> Create something</button></div>
         </section>
 
         <section className="hero-panel">
           <div className="hero-glow glow-one"/><div className="hero-glow glow-two"/>
-          <div className="hero-copy"><div className="hero-kicker"><Stars size={14}/> YOUR PERSONAL UNIVERSE</div><h2>One life. Many experiences.<br/><span>Unlimited possibilities.</span></h2><p>Your own digital universe — designed around your ambitions, interests and imagination. One place to create, discover, organise and grow.</p><button className="hero-button" onClick={() => {setActive('My Universe');setNotice('The immersive 3D world is part of the planned world-building phase.')}}>Enter your universe <ArrowRight size={16}/></button></div>
+          <div className="hero-copy"><div className="hero-kicker"><Stars size={14}/> YOUR PERSONAL UNIVERSE</div><h2>One life. Many experiences.<br/><span>Unlimited possibilities.</span></h2><p>Your own digital universe — designed around your ambitions, interests and imagination. One place to create, discover, organise and grow.</p><button className="hero-button" onClick={() => {setActive('My Universe');setUniverseOpen(true);setNotice('')}}>Enter your universe <ArrowRight size={16}/></button></div>
           <div className="universe-art" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit orbit-c"/><div className="planet planet-main"/><div className="planet planet-small"/><div className="planet planet-ring"/><div className="star-field">{Array.from({length:12},(_,i)=><i key={i}/>)}</div><div className="art-caption"><span>01 / 01</span><strong>THE BEGINNING</strong></div></div>
           <div className="hero-footer"><span><LockKeyhole size={13}/> PRIVATE BY DEFAULT</span><span>BUILT FOR ONE. OPEN TO POSSIBILITY.</span></div>
         </section>
@@ -203,7 +205,7 @@ function App() {
       </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {[[Home,'Home','Overview'],[Compass,'Universe','My Universe'],[Grid2X2,'Spaces','Departments'],[Activity,'Progress','Progress'],[Settings2,'More','More']].map(([Icon,label,target])=>{const NavIcon=Icon as typeof Home;return <button key={label as string} className={active===target?'active':''} onClick={()=>{setActive(target as string);if(target==='More')setNotice('Account settings and additional controls will be added in a later phase.')}}><NavIcon size={18}/><span>{label as string}</span></button>})}
+        {[[Home,'Home','Overview'],[Compass,'Universe','My Universe'],[Grid2X2,'Spaces','Departments'],[Activity,'Progress','Progress'],[Settings2,'More','More']].map(([Icon,label,target])=>{const NavIcon=Icon as typeof Home;return <button key={label as string} className={active===target?'active':''} onClick={()=>{setActive(target as string);if(target==='Universe')setUniverseOpen(true);if(target==='More')setNotice('Account settings and additional controls will be added in a later phase.')}}><NavIcon size={18}/><span>{label as string}</span></button>})}
       </nav>
       {guestOpen && <div className="guest-overlay" role="dialog" aria-modal="true" aria-labelledby="guest-title"><section className="guest-panel">
         <div className="guest-head"><div><span className="eyebrow">FOUNDER CONTROL · INVITATION MANAGEMENT</span><h2 id="guest-title"><Users size={22}/> Guest Network</h2><p>Welcome people into selected ADEVERSE spaces without exposing your private universe.</p></div><button className="backend-close" onClick={()=>setGuestOpen(false)} aria-label="Close"><X size={18}/></button></div>
@@ -219,6 +221,7 @@ function App() {
         {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small>{inv.status==='draft' && <button className="guest-send" disabled={guestBusy || !inv.allowed_departments?.length || new Date(inv.expires_at).getTime()<=Date.now()} onClick={()=>void sendGuestInvitation(inv.id)}><Mail size={14}/>{guestBusy?'Working…':'Send invitation'}</button>}</div></article>)}</div>}
         <div className="guest-notice"><strong>Secure rollout:</strong> Invitation drafts are stored securely. Sending uses the protected Supabase Edge Function and becomes operational after deployment and email-provider configuration. Guest sign-in and department-level enforcement remain locked until the acceptance flow is completed and tested.</div>
       </section></div>}
+      {universeOpen && <VirtualUniverse onClose={() => {setUniverseOpen(false);setActive('Overview')}} />}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
