@@ -5,15 +5,22 @@ import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, RotateCcw, Sp
 import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 import VirtualSocietyPanel from './VirtualSocietyPanel'
+import {seededPeople} from './virtual-society'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
 type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number}
-const characters:VirtualCharacter[]=[
+const coreCharacters:VirtualCharacter[]=[
 {id:'amara',name:'Amara',role:'Nigerian virtual friend',personality:'Warm, witty, curious and welcoming',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
 {id:'zara',name:'Zara',role:'Nigerian virtual companion',personality:'Creative, thoughtful and playful',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
 {id:'oliver',name:'Oliver',role:'British virtual friend',personality:'Calm, humorous and interested in music',greeting:'Hi there! Fancy exploring somewhere or having a chat?',position:[-3,0,-5],outfit:0x547fb0},
 {id:'celine',name:'Céline',role:'French virtual friend',personality:'Artistic, expressive and curious about culture',greeting:'Bonjour! It is lovely to see you. What is on your mind?',position:[4,0,-5],outfit:0x9b78bd}
 ]
+const generatedResidents:VirtualCharacter[]=seededPeople().map((person,index)=>{
+ const angle=(index/48)*Math.PI*2,ring=index%3===0?13:index%3===1?16:9
+ const palette=[0x386b83,0x9a6b4e,0x547b61,0x9b6681,0x8b7952,0x526e9d,0x6b658e,0x3f817c]
+ return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length]}
+})
+const characters:VirtualCharacter[]=[...coreCharacters,...generatedResidents]
 
 const places:Place[] = [
  {id:'residence',title:'Founder Residence',subtitle:'Your private home',description:'The first personal landmark: a welcoming residence with a front terrace, garden, warm windows and a future interior you will be able to enter room by room.',position:[-8,0,-5],colour:0xe6b86b},
