@@ -8,6 +8,7 @@ import {
 import { supabase } from './lib/supabase'
 import './executive-office.css'
 import FounderIdentity from './FounderIdentity'
+import ExecutiveStudio from './ExecutiveStudio'
 
 type RecordType = 'task' | 'appointment' | 'project' | 'correspondence' | 'finance' | 'decision' | 'document'
 type OfficeRecord = {
@@ -20,11 +21,12 @@ type OfficeRecord = {
   amount: number | null
   created_at: string
 }
-type Tab = 'overview' | 'identity' | RecordType
+type Tab = 'overview' | 'identity' | 'studio' | RecordType
 const recordTypes: RecordType[] = ['task','appointment','project','correspondence','finance','decision','document']
 const sections: { id: Tab; label: string; icon: typeof Target; description: string }[] = [
   { id: 'overview', label: 'Overview', icon: Activity, description: 'A calm view of what needs your attention.' },
   { id: 'identity', label: 'Profile & ID Card', icon: IdCard, description: 'Manage your founder profile and printable ADEVERSE identity card.' },
+  { id: 'studio', label: 'Design Studio', icon: Sparkles, description: 'Create personal invitations, posters and certificates.' },
   { id: 'task', label: 'Tasks', icon: CheckCircle2, description: 'Capture priorities and move them forward.' },
   { id: 'appointment', label: 'Schedule', icon: CalendarDays, description: 'Keep appointments and important dates together.' },
   { id: 'project', label: 'Projects', icon: BriefcaseBusiness, description: 'Track personal and professional work.' },
@@ -144,8 +146,9 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           <div className="executive-private"><ShieldCheck size={16}/><span>Private workspace<br/><small>Owner access only</small></span></div>
         </aside>
         <main className="executive-main">
-          <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div>{tab !== 'identity' && <button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : typeLabels[tab as RecordType].toLowerCase()}</button>}</div>
+          <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div>{tab !== 'identity' && tab !== 'studio' && <button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : typeLabels[tab as RecordType].toLowerCase()}</button>}</div>
           {tab === 'identity' && <FounderIdentity />}
+          {tab === 'studio' && <ExecutiveStudio />}
           {tab === 'overview' && <div className="executive-metrics">
             <article><span className="metric-icon blue"><CheckCircle2 size={18}/></span><small>OPEN TASKS</small><strong>{counts.tasks}</strong><em>Tasks not yet completed</em></article>
             <article><span className="metric-icon cyan"><CalendarDays size={18}/></span><small>APPOINTMENTS</small><strong>{counts.appointments}</strong><em>Saved schedule entries</em></article>
@@ -153,10 +156,12 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
             <article><span className="metric-icon green"><Target size={18}/></span><small>OPEN RECORDS</small><strong>{counts.open}</strong><em>Across all office sections</em></article>
           </div>}
           {tab === 'overview' && <div className="executive-welcome-card"><div><span className="eyebrow">A PLACE FOR CLEAR THINKING</span><h3>Plan with intention.<br/><em>Follow through with discipline.</em></h3><p>Keep your responsibilities in separate, well-labelled spaces. Add only what matters, review it regularly, and let the office stay calm rather than crowded.</p></div><div className="executive-orbit"><Sparkles size={28}/></div></div>}
+          {tab !== 'studio' && <>
           <div className="executive-list-heading"><div><h3>{tab === 'overview' ? 'Recent records' : activeSection.label}</h3><span>{visible.length} {visible.length === 1 ? 'record' : 'records'}</span></div><label className="executive-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this section"/></label></div>
           {message && <div className="executive-message" role="status">{message}</div>}
           {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}</div></div><div className="executive-record-actions">{r.record_type === 'task' && <button title="Toggle completion" onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Edit record" onClick={() => startEdit(r)}><Pencil size={15}/></button><button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
           <div className="executive-footer-note"><ShieldCheck size={14}/> Your records are stored in your private ADEVERSE account and protected by database access policies.</div>
+          </>}
         </main>
       </div>
       {formOpen && <div className="executive-form-backdrop"><form className="executive-form" onSubmit={saveRecord}><div className="executive-form-head"><div><span className="eyebrow">{editingId ? "EDIT OFFICE RECORD" : "NEW OFFICE RECORD"}</span><h3>{editingId ? "Update" : "Create"} {typeLabels[recordType].toLowerCase()}</h3></div><button type="button" className="backend-close" onClick={() => setFormOpen(false)}><X size={17}/></button></div>
