@@ -5,6 +5,7 @@ import BackendOperations from './BackendOperations'
 import ExecutiveOffice from './ExecutiveOffice'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
+import IslamicCentre from './IslamicCentre'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
   Box, BrainCircuit, CalendarDays, Camera, CheckCircle2, ChevronDown,
@@ -21,7 +22,7 @@ const departments: Department[] = [
   { name: 'Backend Operations & System Control Centre', group: 'FOUNDER CONTROL', description: 'Monitor backend connectivity, diagnose access issues and review system readiness.', icon: MonitorCog, status: 'Foundation', tone: 'cyan' },
   { name: 'Academic Director’s Office', group: 'PERSONAL & ACADEMIC', description: 'Your academic command centre: group letters, tutorial timetables, courses and academic documents.', icon: GraduationCap, status: 'Foundation', tone: 'blue' },
   { name: 'GPA & CGPA Centre', group: 'PERSONAL & ACADEMIC', description: 'Manage your own semester results, calculate GPA and CGPA, and plan your academic targets.', icon: Activity, status: 'Foundation', tone: 'blue' },
-  { name: 'Islamic Centre', group: 'PERSONAL & ACADEMIC', description: 'A dignified Qur’an and Sunnah library with Arabic-only reading and Arabic, English transliteration and translation together.', icon: MoonStar, status: 'Planned', tone: 'emerald' },
+  { name: 'Islamic Centre', group: 'PERSONAL & ACADEMIC', description: 'A sourced Qur’an and Sunnah library, tafsir, khutbah studio, Islamic history and private life-practice tools.', icon: MoonStar, status: 'Foundation', tone: 'emerald' },
   { name: 'Personal Executive Office', group: 'PERSONAL & ACADEMIC', description: 'Bring tasks, plans, correspondence and personal projects into one command centre.', icon: Crown, status: 'Foundation', tone: 'gold' },
   { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Planned', tone: 'silver' },
   { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Planned', tone: 'violet' },
@@ -58,6 +59,7 @@ function App() {
   const [executiveOpen, setExecutiveOpen] = useState(false)
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
+  const [islamicOpen, setIslamicOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
   const [guestLevel, setGuestLevel] = useState('explorer')
@@ -91,6 +93,7 @@ function App() {
     if (name === 'Personal Executive Office') { setExecutiveOpen(true); setNotice(''); return }
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
+    if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setNotice('Guest Network activation is intentionally paused until the core ADEVERSE departments are complete.'); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
@@ -220,6 +223,7 @@ function App() {
       {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
+      {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )
