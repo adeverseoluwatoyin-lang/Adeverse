@@ -234,6 +234,35 @@ function makeFounderAvatar(){
  makeOutfit('polo',0x2b795f,0xf1eee4)
  makeOutfit('smart-casual',0x536477,0xd8dfe7)
 
+ // Mix-and-match clothing pieces: tops, bottoms and footwear are independently selectable.
+ const clothingPieces:{tops:Record<string,THREE.Group>;bottoms:Record<string,THREE.Group>;footwear:Record<string,THREE.Group>}={tops:{},bottoms:{},footwear:{}}
+ const makeTop=(id:string,colour:number,style:'shirt'|'jacket'|'hoodie'|'traditional'='shirt')=>{
+  const g=new THREE.Group();g.name='top-'+id;torso.add(g);clothingPieces.tops[id]=g
+  const fabric=new THREE.MeshStandardMaterial({color:colour,roughness:.86})
+  const shell=new THREE.Mesh(new THREE.CapsuleGeometry(style==='traditional'?.46:.355,style==='traditional'?.86:.72,5,12),fabric);shell.position.set(0,.08,.018);g.add(shell)
+  if(style==='jacket'||style==='traditional'){
+   const front=new THREE.Mesh(new THREE.BoxGeometry(.12,.82,.045),new THREE.MeshStandardMaterial({color:0xd6bd8a,roughness:.7}));front.position.set(0,-.12,.36);g.add(front)
+   for(const x of [-.4,.4]){const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.52,4,8),fabric);sleeve.position.set(x,-.13,0);g.add(sleeve)}
+  }
+  if(style==='hoodie'){const hood=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8,0,Math.PI*2,0,Math.PI*.55),fabric);hood.position.set(0,.48,-.12);g.add(hood)}
+  g.visible=false
+ }
+ const makeBottom=(id:string,colour:number,style:'trousers'|'shorts'='trousers')=>{
+  const g=new THREE.Group();g.name='bottom-'+id;root.add(g);clothingPieces.bottoms[id]=g
+  const fabric=new THREE.MeshStandardMaterial({color:colour,roughness:.88})
+  for(const x of [-.16,.16]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(style==='shorts'?.12:.125,style==='shorts'?.24:.58,4,8),fabric);leg.position.set(x,style==='shorts'?.25:.27,0);g.add(leg)}
+  g.visible=false
+ }
+ const makeFootwear=(id:string,colour:number)=>{
+  const g=new THREE.Group();g.name='footwear-'+id;root.add(g);clothingPieces.footwear[id]=g
+  const mat=new THREE.MeshStandardMaterial({color:colour,roughness:.72})
+  for(const x of [-.16,.16]){const shoeMesh=new THREE.Mesh(new THREE.BoxGeometry(.26,.15,.45),mat);shoeMesh.position.set(x,-.08,.12);g.add(shoeMesh)}
+  g.visible=false
+ }
+ makeTop('t-shirt',0x2f6f83);makeTop('polo-shirt',0x287a5c);makeTop('dress-shirt',0xe8e8e3);makeTop('hoodie',0x315b7c,'hoodie');makeTop('blazer',0x202a39,'jacket');makeTop('lab-coat',0xf4f5f1,'jacket');makeTop('scrubs-top',0x2b9b91);makeTop('agbada-top',0xeee2c8,'traditional');makeTop('kaftan-top',0xddd2b9,'traditional');makeTop('sports-jersey',0x1e5b9a);makeTop('sweater',0x536477)
+ makeBottom('jeans',0x315578);makeBottom('formal-trousers',0x17243a);makeBottom('chinos',0x9b805c);makeBottom('joggers',0x394e68);makeBottom('shorts',0x637f91,'shorts');makeBottom('scrub-trousers',0x2b9b91);makeBottom('traditional-trousers',0xeee2c8)
+ makeFootwear('sneakers',0xe8e8e8);makeFootwear('formal-shoes',0x17191d);makeFootwear('boots',0x574333);makeFootwear('sandals',0x9a805b)
+
  const headGroup=new THREE.Group();headGroup.position.set(0,1.88,0);root.add(headGroup)
  add(new THREE.SphereGeometry(.255,24,18),skin,0,0,0,headGroup)
  add(new THREE.SphereGeometry(.258,24,12,0,Math.PI*2,0,Math.PI*.48),hair,0,.075,-.025,headGroup)
@@ -269,7 +298,7 @@ function makeFounderAvatar(){
  const frame=new THREE.MeshStandardMaterial({color:0x20252c,metalness:.4,roughness:.4})
  for(const x of [-.09,.09]){const lens=new THREE.Mesh(new THREE.TorusGeometry(.065,.009,5,18),frame);lens.position.set(x,.02,.238);glasses.add(lens)}
  const bridge=new THREE.Mesh(new THREE.BoxGeometry(.055,.012,.012),frame);bridge.position.set(0,.02,.238);glasses.add(bridge);headGroup.add(glasses);glasses.visible=false
- root.userData.parts={torso,headGroup,arms,legs,glasses,watch,wardrobe,accessories,shirt,trousers,shoe,green,red}
+ root.userData.parts={torso,headGroup,arms,legs,glasses,watch,wardrobe,accessories,clothingPieces,shirt,trousers,shoe,green,red}
  root.position.set(0,0,3.5)
  return root
 }
@@ -559,7 +588,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  useEffect(()=>{actionRef.current=avatarAction},[avatarAction])
  useEffect(()=>{
   const e=engine.current;if(!e)return
-  const parts=e.player.userData.parts as {glasses:THREE.Group;wardrobe:Record<string,THREE.Group>;accessories:Record<string,THREE.Group>;shirt:THREE.Material;trousers:THREE.Material;shoe:THREE.Material;green:THREE.Material;red:THREE.Material}
+  const parts=e.player.userData.parts as {glasses:THREE.Group;wardrobe:Record<string,THREE.Group>;accessories:Record<string,THREE.Group>;clothingPieces:{tops:Record<string,THREE.Group>;bottoms:Record<string,THREE.Group>;footwear:Record<string,THREE.Group>};shirt:THREE.Material;trousers:THREE.Material;shoe:THREE.Material;green:THREE.Material;red:THREE.Material}
   parts.glasses.visible=showGlasses
   Object.entries(parts.accessories||{}).forEach(([name,group])=>group.visible=name===avatarAccessory)
   Object.entries(parts.wardrobe).forEach(([name,group])=>group.visible=name===avatarOutfit)
