@@ -17,7 +17,7 @@
 .vu-room-dock{padding:16px clamp(14px,3vw,30px);background:#10263b;border-top:1px solid #ffffff12}
 .vu-room-dock>strong{display:block;margin-bottom:10px;color:#e8c98e;font-size:9px;letter-spacing:1.3px}
 .vu-room-dock>div{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin}
-.vu-room-dock button{flex:none;border:1px solid #ffffff24;border-radius:9px;background:#19344b;color:#dce8f2;padding:9px 12px;font-size:10px;white-space:nowrap}
+.vu-room-dock button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:1px solid #ffffff24;border-radius:9px;background:#19344b;color:#dce8f2;padding:9px 12px;font-size:10px;white-space:nowrap}.vu-room-dock button small{font-size:7px;letter-spacing:1px;color:#e8c98e;opacity:.85}.vu-room-dock button.active small{color:#102033}
 .vu-room-dock button.active{border-color:#e3bd79;background:#d6b16b;color:#102033;font-weight:800}
 
 
