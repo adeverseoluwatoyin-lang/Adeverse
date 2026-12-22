@@ -726,8 +726,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:transportMode==='airplane'?e.transportModels.plane:null
    for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
    if(vehicle){vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y}
-   e.controls.target.set(e.player.position.x,1,e.player.position.z)
-   e.camera.position.set(e.player.position.x+5,3.5,e.player.position.z+6)
+   e.controls.target.set(e.player.position.x,e.player.position.y+1,e.player.position.z)
+   e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6)
   }else{
    e.camera.position.x+=dx;e.camera.position.z+=dz;e.controls.target.x+=dx;e.controls.target.z+=dz
   }
@@ -737,7 +737,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const e=engine.current
   if(e){
    e.controls.enabled=!walkMode
-   if(walkMode){e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8);e.controls.target.set(e.player.position.x,1,e.player.position.z)}
+   if(walkMode){e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.target.set(e.player.position.x,e.player.position.y+1,e.player.position.z)}
   }
   if(!walkMode)return
   const keys=new Set<string>()
