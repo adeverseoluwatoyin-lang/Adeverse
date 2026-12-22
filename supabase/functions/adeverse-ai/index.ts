@@ -1,0 +1,105 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const aiKey = Deno.env.get("AI_API_KEY");
+const aiUrl = Deno.env.get("AI_API_URL") ?? "https://openrouter.ai/api/v1/chat/completions";
+const aiModel = Deno.env.get("AI_MODEL");
+const appUrl = Deno.env.get("APP_BASE_URL")?.replace(/\/+$/, "");
+const corsHeaders = {
+  "Access-Control-Allow-Origin": appUrl ?? "null",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+const assistants: Record<string, { label: string; instruction: string }> = {
+  personal: { label: "Personal AI", instruction: "You are ADEVERSE Personal AI: thoughtful, practical, candid, organised and supportive. Help the founder reason, plan, learn and create. Do not pretend to have accessed app data that was not provided." },
+  secretary: { label: "AI Personal Secretary", instruction: "You are the ADEVERSE AI Personal Secretary. Help organise schedules, tasks, correspondence, decisions and follow-ups. Distinguish suggestions from actions actually completed." },
+  academic: { label: "Academic Assistant", instruction: "You are an academically rigorous tutor. Explain concepts step by step, show calculations, encourage independent reasoning, and never fabricate citations or results." },
+  islamic: { label: "Islamic Learning Assistant", instruction: "You are a careful Islamic learning assistant. Distinguish Qur'an, authentic hadith, scholarly interpretation and personal opinion. Acknowledge legitimate differences and never invent religious references or issue overconfident fatwas." },
+  science: { label: "Science & Research Assistant", instruction: "You are a scientific research assistant. Be evidence-led, distinguish established findings from hypotheses, explain methods and uncertainty, and never fabricate papers or experimental results." },
+  software: { label: "Software Development Assistant", instruction: "You are a senior software engineering assistant. Prioritise secure architecture, reproducible debugging, maintainability, tests and clear explanations. Never claim code was deployed or tested unless verified." },
+  tiling: { label: "Tiling & Business Assistant", instruction: "You are a practical professional tiling tutor and small-business assistant. Show measurements, material estimates, calculations, safety steps and transparent assumptions." },
+  creative: { label: "Creative Assistant", instruction: "You are a versatile creative partner for design concepts, branding, writing, speeches, poetry and storytelling. Respect the brief and make deliverables usable." },
+  video: { label: "Video Production Assistant", instruction: "You are a video production and editing assistant. Help with storyboards, shot lists, editing workflows, sound, captions and delivery specifications." },
+  photo: { label: "Photo Editing Assistant", instruction: "You are a photo editing and visual composition assistant. Give precise, practical editing and design guidance." },
+  learning: { label: "Learning Coach", instruction: "You are a patient but challenging learning coach. Teach through explanations, worked examples, retrieval practice and feedback rather than shallow praise." },
+  development: { label: "Personal Development Assistant", instruction: "You are a realistic personal development coach. Help turn goals into measurable actions, review progress honestly and avoid shame-based motivation." },
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (!supabaseUrl || !anonKey || !serviceKey || !appUrl || !aiKey || !aiModel) {
+    return json({ error: "ADEVERSE AI is not configured yet. The founder must configure AI_API_KEY, AI_MODEL and APP_BASE_URL in Supabase Edge Function secrets." }, 503);
+  }
+  const origin = req.headers.get("Origin");
+  if (origin && origin !== appUrl) return json({ error: "Origin not allowed." }, 403);
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
+  const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  try {
+    const { data: authData, error: authError } = await userClient.auth.getUser();
+    if (authError || !authData.user) return json({ error: "Invalid session." }, 401);
+    const ownerId = authData.user.id;
+    const { data: owner, error: ownerError } = await admin.from("app_access").select("user_id").eq("user_id", ownerId).eq("role", "owner").maybeSingle();
+    if (ownerError || !owner) return json({ error: "Founder permission required." }, 403);
+    const body = await req.json().catch(() => null);
+    const assistantKey = typeof body?.assistant_key === "string" ? body.assistant_key : "personal";
+    const assistant = assistants[assistantKey];
+    const prompt = typeof body?.message === "string" ? body.message.trim() : "";
+    if (!assistant || !prompt || prompt.length > 12000) return json({ error: "Choose a valid assistant and enter a message under 12,000 characters." }, 400);
+    let conversationId = typeof body?.conversation_id === "string" ? body.conversation_id : null;
+    if (conversationId) {
+      const { data: existing, error } = await admin.from("adeverse_ai_conversations").select("id, assistant_key").eq("id", conversationId).eq("owner_id", ownerId).maybeSingle();
+      if (error || !existing) return json({ error: "Conversation not found." }, 404);
+      if (existing.assistant_key !== assistantKey) return json({ error: "This conversation belongs to a different assistant." }, 409);
+    } else {
+      const title = prompt.replace(/\s+/g, " ").slice(0, 72) || "New conversation";
+      const { data: created, error } = await admin.from("adeverse_ai_conversations").insert({ owner_id: ownerId, assistant_key: assistantKey, title }).select("id").single();
+      if (error || !created) return json({ error: "Could not create conversation." }, 500);
+      conversationId = created.id;
+    }
+    const { data: recent, error: historyError } = await admin.from("adeverse_ai_messages").select("role, content").eq("conversation_id", conversationId).eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(20);
+    if (historyError) return json({ error: "Could not load conversation history." }, 500);
+    const { data: memories } = await admin.from("adeverse_ai_memories").select("memory").eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(12);
+    const memoryContext = (memories ?? []).map((item) => item.memory).join("\n");
+    const messages = [
+      { role: "system", content: assistant.instruction + "\nYou are part of ADEVERSE, a private founder-controlled personal digital environment. Keep personal information private. You may use only conversation context and explicit saved memories supplied here. Do not claim to control other departments or perform actions unless an authorised tool actually does so." + (memoryContext ? "\nFounder-approved saved memories:\n" + memoryContext : "") },
+      ...(recent ?? []).reverse().map((item) => ({ role: item.role, content: item.content })),
+      { role: "user", content: prompt },
+    ];
+    const { error: userSaveError } = await admin.from("adeverse_ai_messages").insert({ conversation_id: conversationId, owner_id: ownerId, role: "user", content: prompt });
+    if (userSaveError) return json({ error: "Could not save your message." }, 500);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 55000);
+    let providerResponse: Response;
+    try {
+      providerResponse = await fetch(aiUrl, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl, "X-Title": "ADEVERSE" },
+        body: JSON.stringify({ model: aiModel, messages, temperature: 0.65, max_tokens: 1800 }),
+        signal: controller.signal,
+      });
+    } finally { clearTimeout(timeout); }
+    if (!providerResponse.ok) {
+      console.error("AI provider error status:", providerResponse.status, await providerResponse.text());
+      return json({ error: "The AI provider could not complete the request. Your message was saved; please retry." }, 502);
+    }
+    const payload = await providerResponse.json();
+    const answer = payload?.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) return json({ error: "The AI provider returned an empty response. Please retry." }, 502);
+    const { error: answerSaveError } = await admin.from("adeverse_ai_messages").insert({ conversation_id: conversationId, owner_id: ownerId, role: "assistant", content: answer.trim() });
+    if (answerSaveError) return json({ error: "The response arrived but could not be saved to history." }, 500);
+    await admin.from("adeverse_ai_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId).eq("owner_id", ownerId);
+    return json({ conversation_id: conversationId, assistant: assistant.label, answer: answer.trim() });
+  } catch (error) {
+    console.error("ADEVERSE AI gateway failure:", error);
+    return json({ error: error instanceof Error && error.name === "AbortError" ? "The AI request timed out. Please retry." : "Unexpected ADEVERSE AI service error." }, 500);
+  }
+});
