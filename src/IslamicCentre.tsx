@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, ExternalLink, FileText, Heart, History, Headphones, Library, MoonStar, Play, Plus, Search, ShieldCheck, Sparkles, Sun, Target, Trash2, Volume2, X } from 'lucide-react'
+import { supabase } from './lib/supabase'
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, CalendarDays, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, FileText, Heart, History, Library, MoonStar, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import './islamic-centre.css'
 
 type Chapter={id:number;name_simple:string;name_arabic:string;verses_count:number;revelation_place:string}
@@ -57,8 +58,43 @@ export default function IslamicCentre({onClose}:{onClose:()=>void}){
  const [historyOpen,setHistoryOpen]=useState(false)
  const [today,setToday]=useState(new Date().toISOString().slice(0,10))
  const [prayers,setPrayers]=useState<Record<string,boolean>>(()=>readStore().prayers||{})
- const [expanded,setExpanded]=useState<string|null>('quran')
- useEffect(()=>{fetch(QURAN_API+'/surah').then(r=>{if(!r.ok)throw new Error('Could not load chapter list');return r.json()}).then(d=>setChapters((d.data||[]).map((x:any)=>({id:x.number,name_simple:x.englishName,name_arabic:x.name,verses_count:x.numberOfAyahs,revelation_place:x.revelationType}))).catch(()=>setQuranError('Chapter list could not be loaded. Check your internet connection and try again.'))},[])
+ const [cloudReady,setCloudReady]=useState(false)
+ const [cloudStatus,setCloudStatus]=useState('Local device storage')
+ useEffect(()=>{
+  let alive=true
+  async function loadPrivateRecords(){
+   if(!supabase){if(alive)setCloudReady(true);return}
+   const {data:{user}}=await supabase.auth.getUser()
+   if(!user){if(alive){setCloudStatus('Local device storage · sign in to sync');setCloudReady(true)}return}
+   const {data,error}=await supabase.from('islamic_centre_records').select('record_type,record_data').eq('owner_id',user.id)
+   if(error){if(alive){setCloudStatus('Cloud sync awaiting migration 016');setCloudReady(true)}return}
+   if(alive)for(const row of data||[]){
+    const d=row.record_data||{}
+    if(row.record_type==='journal')setReflections(d.items||[])
+    if(row.record_type==='goals')setGoals(d.items||defaultGoals)
+    if(row.record_type==='prayer_checkins')setPrayers(d.items||{})
+    if(row.record_type==='bookmarks')setBookmarks(d.items||[])
+    if(row.record_type==='sermon_drafts')setSermons(d.items||[])
+    if(row.record_type==='reading_progress')setLastRead(d.lastRead||1)
+   }
+   if(alive){setCloudStatus('Private cloud sync connected');setCloudReady(true)}
+  }
+  void loadPrivateRecords()
+  return()=>{alive=false}
+ },[])
+ useEffect(()=>{fetch(QURAN_API+'/surah').then(r=>{if(!r.ok)throw new Error('Could not load chapter list');return r.json()}).then(d=>{const list=(d.data||[]).map((x:any)=>({id:x.number,name_simple:x.englishName,name_arabic:x.name,verses_count:x.numberOfAyahs,revelation_place:x.revelationType}));setChapters(list)}).catch(()=>setQuranError('Chapter list could not be loaded. Check your internet connection and try again.'))},[])
+ useEffect(()=>{
+  if(!cloudReady||!supabase)return
+  let cancelled=false
+  void (async()=>{
+   const {data:{user}}=await supabase.auth.getUser()
+   if(!user||cancelled)return
+   const rows=[['journal',{items:reflections}],['goals',{items:goals}],['prayer_checkins',{items:prayers}],['bookmarks',{items:bookmarks}],['sermon_drafts',{items:sermons}],['reading_progress',{lastRead}]] as const
+   const results=await Promise.all(rows.map(([record_type,record_data])=>supabase!.from('islamic_centre_records').upsert({owner_id:user.id,record_type,record_data},{onConflict:'owner_id,record_type'})))
+   if(!cancelled){if(results.some(x=>x.error))setCloudStatus('Cloud sync needs attention');else setCloudStatus('Private cloud sync connected')}
+  })()
+  return()=>{cancelled=true}
+ },[cloudReady,reflections,goals,prayers,bookmarks,sermons,lastRead])
  async function openChapter(id:number){
   setLoadingQuran(true);setQuranError('');setVerses([])
   try{
@@ -101,7 +137,7 @@ export default function IslamicCentre({onClose}:{onClose:()=>void}){
      {tab==='Journal'&&<><div className="ic-section-head"><div><span className="ic-eyebrow">PRIVATE REFLECTION</span><h2>Spiritual journal</h2><p>Record learning, gratitude, questions, duas and personal reflections in your own words.</p></div></div><div className="ic-notice"><ShieldCheck size={16}/><p>Journal entries are private to this browser on this device in this version. They are not uploaded to the cloud. Avoid storing highly sensitive information on a shared device.</p></div><article className="ic-panel ic-journal-form"><label>Reflection date<input type="date" value={today} onChange={e=>setToday(e.target.value)}/></label><label>Your reflection<textarea rows={5} value={reflection} onChange={e=>setReflection(e.target.value)} placeholder="What did I learn? What am I grateful for? What question should I research carefully?"/></label><button className="ic-primary" onClick={addReflection} disabled={!reflection.trim()}><Plus size={15}/> Save reflection</button></article><div className="ic-reflection-list">{reflections.map(r=><article><span>{new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</span><p>{r.text}</p><button onClick={()=>{const next=reflections.filter(x=>x.id!==r.id);setReflections(next);writeStore('reflections',next)}}><Trash2 size={13}/> Delete</button></article>)}{reflections.length===0&&<div className="ic-empty-reader">Your private reflections will appear here.</div>}</div></>}
      {tab==='Sources'&&<><div className="ic-section-head"><div><span className="ic-eyebrow">AUTHENTICITY & TRANSPARENCY</span><h2>Sources and methodology</h2><p>See where the Centre points for scripture, translation, hadith, tafsir and khutbah learning.</p></div></div><div className="ic-source-list">{sources.map((s,i)=><article><span>0{i+1}</span><div><h3>{s.name}</h3><p>{s.detail}</p><a href={s.url} target="_blank" rel="noreferrer">Visit source <ExternalLink size={13}/></a></div></article>)}</div><div className="ic-notice"><CircleHelp size={17}/><p><b>Important boundary:</b> This Centre is a personal learning and organisation tool, not a mufti, fatwa service or substitute for qualified scholarship. Qur’an translations and tafsir are human interpretations; hadith grading and fiqh can involve scholarly differences. We will name the source and translator where displayed, preserve Qur’anic wording unchanged and avoid presenting generated explanations as revelation.</p></div></>}
     </section></div>
-   <footer className="ic-footer"><span>۞ ADEVERSE ISLAMIC CENTRE</span><span>LEARN WITH HUMILITY · VERIFY WITH CARE · PRACTISE WITH SINCERITY</span><span><ShieldCheck size={12}/> PRIVATE BY DEFAULT</span></footer>
+   <footer className="ic-footer"><span>۞ ADEVERSE ISLAMIC CENTRE</span><span>LEARN WITH HUMILITY · VERIFY WITH CARE · PRACTISE WITH SINCERITY</span><span title={cloudStatus}><ShieldCheck size={12}/> {cloudStatus.toUpperCase()}</span></footer>
   </main>
  </div>
 }
