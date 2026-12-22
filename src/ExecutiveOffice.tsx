@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import {
   Activity, ArrowLeft, BriefcaseBusiness, CalendarDays, CheckCircle2,
   Clock3, FileText, Landmark, Mail, Plus, Search, ShieldCheck,
-  Sparkles, Target, Trash2, Wallet, X, BookOpen, IdCard,
+  Sparkles, Target, Trash2, Wallet, X, BookOpen, IdCard, Pencil,
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './executive-office.css'
@@ -47,6 +47,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState('')
   const [search, setSearch] = useState('')
   const [formOpen, setFormOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [recordType, setRecordType] = useState<RecordType>('task')
 
@@ -75,24 +76,33 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   }), [records])
 
   function startCreate(type: RecordType = tab === 'overview' ? 'task' : tab as RecordType) {
-    setRecordType(type); setForm(emptyForm); setFormOpen(true); setMessage('')
+    setRecordType(type); setForm(emptyForm); setEditingId(null); setFormOpen(true); setMessage('')
+  }
+  function startEdit(record: OfficeRecord) {
+    setRecordType(record.record_type)
+    setForm({ title: record.title, details: record.details ?? '', status: record.status, due_at: record.due_at ? new Date(record.due_at).toISOString().slice(0,16) : '', amount: record.amount === null ? '' : String(record.amount) })
+    setEditingId(record.id); setFormOpen(true); setMessage('')
   }
   async function saveRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) return
     setSaving(true); setMessage('')
     const { data: userData } = await supabase.auth.getUser()
-    const { error } = await supabase.from('executive_office_records').insert({
-      owner_id: userData.user?.id,
+    if (!userData.user) { setMessage('Your session has expired. Sign in again before saving.'); setSaving(false); return }
+    const payload = {
       record_type: recordType,
       title: form.title.trim(),
       details: form.details.trim() || null,
       status: form.status,
       due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
       amount: recordType === 'finance' && form.amount !== '' ? Number(form.amount) : null,
-    })
+    }
+    const query = editingId
+      ? supabase.from('executive_office_records').update(payload).eq('id', editingId).eq('owner_id', userData.user.id)
+      : supabase.from('executive_office_records').insert({ ...payload, owner_id: userData.user.id })
+    const { error } = await query
     if (error) setMessage('Could not save this record: ' + error.message)
-    else { setFormOpen(false); setForm(emptyForm); await loadRecords() }
+    else { setFormOpen(false); setForm(emptyForm); setEditingId(null); await loadRecords() }
     setSaving(false)
   }
   async function removeRecord(id: string) {
@@ -136,17 +146,17 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           {tab === 'overview' && <div className="executive-welcome-card"><div><span className="eyebrow">A PLACE FOR CLEAR THINKING</span><h3>Plan with intention.<br/><em>Follow through with discipline.</em></h3><p>Keep your responsibilities in separate, well-labelled spaces. Add only what matters, review it regularly, and let the office stay calm rather than crowded.</p></div><div className="executive-orbit"><Sparkles size={28}/></div></div>}
           <div className="executive-list-heading"><div><h3>{tab === 'overview' ? 'Recent records' : activeSection.label}</h3><span>{visible.length} {visible.length === 1 ? 'record' : 'records'}</span></div><label className="executive-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this section"/></label></div>
           {message && <div className="executive-message" role="status">{message}</div>}
-          {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}</div></div><div className="executive-record-actions">{r.record_type === 'task' && <button title="Toggle completion" onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
+          {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}</div></div><div className="executive-record-actions">{r.record_type === 'task' && <button title="Toggle completion" onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Edit record" onClick={() => startEdit(r)}><Pencil size={15}/></button><button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
           <div className="executive-footer-note"><ShieldCheck size={14}/> Your records are stored in your private ADEVERSE account and protected by database access policies.</div>
         </main>
       </div>
-      {formOpen && <div className="executive-form-backdrop"><form className="executive-form" onSubmit={saveRecord}><div className="executive-form-head"><div><span className="eyebrow">NEW OFFICE RECORD</span><h3>Create {typeLabels[recordType].toLowerCase()}</h3></div><button type="button" className="backend-close" onClick={() => setFormOpen(false)}><X size={17}/></button></div>
+      {formOpen && <div className="executive-form-backdrop"><form className="executive-form" onSubmit={saveRecord}><div className="executive-form-head"><div><span className="eyebrow">{editingId ? "EDIT OFFICE RECORD" : "NEW OFFICE RECORD"}</span><h3>{editingId ? "Update" : "Create"} {typeLabels[recordType].toLowerCase()}</h3></div><button type="button" className="backend-close" onClick={() => setFormOpen(false)}><X size={17}/></button></div>
         <label>Record type<select value={recordType} onChange={e => setRecordType(e.target.value as RecordType)}>{sections.filter(s => s.id !== 'overview').map(s => <option key={s.id} value={s.id}>{typeLabels[s.id as RecordType]}</option>)}</select></label>
         <label>Title<input required maxLength={140} value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give this record a clear title"/></label>
         <label>Notes / details<textarea rows={4} value={form.details} onChange={e => setForm({...form,details:e.target.value})} placeholder="Add context, next steps or useful details…"/></label>
         <div className="executive-form-row"><label>Status<select value={form.status} onChange={e => setForm({...form,status:e.target.value})}><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="archived">Archived</option></select></label><label>{recordType === 'appointment' ? 'Date & time' : 'Due date'}<input type="datetime-local" value={form.due_at} onChange={e => setForm({...form,due_at:e.target.value})}/></label></div>
         {recordType === 'finance' && <label>Amount (NGN)<input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm({...form,amount:e.target.value})} placeholder="0.00"/></label>}
-        <button className="executive-save" disabled={saving}><Plus size={16}/>{saving ? 'Saving securely…' : 'Save record'}</button>
+        <button className="executive-save" disabled={saving}><Plus size={16}/>{saving ? 'Saving securely…' : editingId ? 'Update record' : 'Save record'}</button>
       </form></div>}
     </section>
   </div>
