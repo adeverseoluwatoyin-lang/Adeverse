@@ -61,31 +61,98 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   useEffect(()=>{ if(abuLogo)localStorage.setItem('adeverse-abu-logo',abuLogo);else localStorage.removeItem('adeverse-abu-logo') },[abuLogo])
   const print = () => { document.body.classList.add('academic-printing'); window.print(); window.setTimeout(()=>document.body.classList.remove('academic-printing'),800) }
   const exportImage = async () => {
-    const node=document.getElementById('academic-export-sheet'); if(!node)return
-    const width=1200, height=tab==='letter'?1600:Math.max(1400,650+rows.length*105), canvas=document.createElement('canvas'); canvas.width=width;canvas.height=height
+    const width=1200, canvas=document.createElement('canvas')
     const ctx=canvas.getContext('2d'); if(!ctx)return
-    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height)
     const loadLogo=(src:string)=>new Promise<HTMLImageElement|undefined>(resolve=>{if(!src){resolve(undefined);return}const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(undefined);img.src=src})
     const [u25Image,abuImage,signature]=await Promise.all([loadLogo(u25Logo),loadLogo(abuLogo),loadLogo(signatureImage)])
-    if(u25Image){ctx.drawImage(u25Image,70,55,100,100);ctx.drawImage(u25Image,70,height-125,65,65)}
-    if(abuImage){ctx.drawImage(abuImage,1030,55,100,100);ctx.drawImage(abuImage,1065,height-125,65,65)}
-    ctx.fillStyle='#123b32';ctx.textAlign='center';ctx.font='bold 34px Georgia';ctx.fillText('U25 MICROBIOLOGY',600,83)
-    ctx.font='bold 23px Georgia';ctx.fillText('ACADEMIC TEAM',600,120)
-    ctx.fillStyle='#263746';ctx.font='20px Georgia';ctx.fillText('AHMADU BELLO UNIVERSITY, ZARIA',600,155)
-    ctx.strokeStyle='#123b32';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(65,185);ctx.lineTo(1135,185);ctx.stroke()
-    ctx.textAlign='left';ctx.fillStyle='#17212b'
+    const primary=templateSettings.primary||'#075b43', secondary=templateSettings.secondary||'#034a39', accent=templateSettings.accent||'#e6b83f', ink=templateSettings.text||'#173b31'
     if(tab==='letter'){
-      let y=245;const lines=(text:string,max=88)=>{const words=text.split(/\s+/);let line='';for(const w of words){if((line+' '+w).trim().length>max){ctx.fillText(line,100,y);y+=36;line=w}else line+=(line?' ':'')+w}if(line){ctx.fillText(line,100,y);y+=36}}
-      ctx.font='21px Georgia';ctx.textAlign='right';ctx.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),1100,y);ctx.textAlign='left';y+=65
-      lines('To: '+letter.recipient);lines(letter.address);y+=35;ctx.font='bold 24px Georgia';lines(letter.subject,75);y+=30;ctx.font='21px Georgia';lines(letter.salutation);y+=24;lines(letter.body,88);y+=45;lines(letter.closing);y+=62;ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(88,y);ctx.lineTo(420,y);ctx.stroke();if(signature)ctx.drawImage(signature,88,y-70,220,60);y+=28;if(letter.signer)lines(letter.signer);if(letter.designation)lines(letter.designation)
+      const footerHeight=220, top=250, bottomPadding=42, contentLeft=100, contentRight=1100, lineHeight=38
+      let y=top
+      canvas.width=width;canvas.height=1800
+      const c=canvas.getContext('2d');if(!c)return
+      c.fillStyle='#fff';c.fillRect(0,0,width,canvas.height)
+      const wrap=(value:string,maxWidth:number,font:string,colour=ink,weight='normal')=>{
+        c.font=weight+' '+font;c.fillStyle=colour;c.textAlign='left'
+        const paragraphs=String(value||'').split('\n')
+        for(const paragraph of paragraphs){
+          const words=paragraph.split(/\s+/).filter(Boolean);let line=''
+          if(!words.length){y+=lineHeight*0.65;continue}
+          for(const word of words){
+            const candidate=line?line+' '+word:word
+            if(line&&c.measureText(candidate).width>maxWidth){c.fillText(line,contentLeft,y);y+=lineHeight;line=word}
+            else line=candidate
+          }
+          if(line){c.fillText(line,contentLeft,y);y+=lineHeight}
+        }
+      }
+      c.fillStyle=primary;c.textAlign='center';c.font='bold 34px '+fontSettings.headingFont;c.fillText(templateSettings.university,600,66)
+      c.font='20px '+fontSettings.headingFont;c.fillText(templateSettings.location,600,98)
+      c.fillStyle=ink;c.font='bold 27px '+fontSettings.headingFont;c.fillText(templateSettings.department,600,139)
+      c.font='bold 17px '+fontSettings.headingFont;c.fillText(templateSettings.office,600,171)
+      c.font='italic 14px '+fontSettings.bodyFont;c.fillText(templateSettings.motto,600,199)
+      if(u25Image)c.drawImage(u25Image,55,45,105,105)
+      if(abuImage)c.drawImage(abuImage,1040,45,105,105)
+      c.strokeStyle=accent;c.lineWidth=5;c.beginPath();c.moveTo(55,218);c.lineTo(1145,218);c.stroke()
+      c.fillStyle=ink;c.font=fontSettings.bodyStyle+' '+(Number(fontSettings.bodySize)||12)*2+'px '+fontSettings.bodyFont
+      c.textAlign='right';c.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),contentRight,y);c.textAlign='left';y+=68
+      wrap('To: '+letter.recipient,contentRight-contentLeft,'21px '+fontSettings.bodyFont)
+      wrap(letter.address,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=25
+      wrap(letter.subject,contentRight-contentLeft,'bold 25px '+fontSettings.headingFont,primary,'bold')
+      y+=22;wrap(letter.salutation,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=12
+      wrap(letter.body,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=24
+      wrap(letter.closing,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=54
+      if(signature){c.drawImage(signature,contentLeft,y-62,220,58)}
+      c.strokeStyle='#333';c.lineWidth=1.2;c.beginPath();c.moveTo(contentLeft,y);c.lineTo(430,y);c.stroke();y+=30
+      if(letter.signer)wrap(letter.signer,contentRight-contentLeft,'bold 19px '+fontSettings.headingFont,ink,'bold')
+      if(letter.designation)wrap(letter.designation,contentRight-contentLeft,'17px '+fontSettings.bodyFont)
+      const footerTop=Math.max(1510,y+35), height=footerTop+footerHeight+bottomPadding
+      canvas.height=height
+      const out=canvas.getContext('2d');if(!out)return
+      out.fillStyle='#fff';out.fillRect(0,0,width,height)
+      // Repaint the complete document after resizing the canvas, using the same layout measurements.
+      out.fillStyle=primary;out.textAlign='center';out.font='bold 34px '+fontSettings.headingFont;out.fillText(templateSettings.university,600,66)
+      out.font='20px '+fontSettings.headingFont;out.fillText(templateSettings.location,600,98)
+      out.fillStyle=ink;out.font='bold 27px '+fontSettings.headingFont;out.fillText(templateSettings.department,600,139)
+      out.font='bold 17px '+fontSettings.headingFont;out.fillText(templateSettings.office,600,171)
+      out.font='italic 14px '+fontSettings.bodyFont;out.fillText(templateSettings.motto,600,199)
+      if(u25Image)out.drawImage(u25Image,55,45,105,105);if(abuImage)out.drawImage(abuImage,1040,45,105,105)
+      out.strokeStyle=accent;out.lineWidth=5;out.beginPath();out.moveTo(55,218);out.lineTo(1145,218);out.stroke()
+      let yy=top
+      const drawWrap=(value:string,maxWidth:number,font:string,colour=ink,weight='normal')=>{out.font=weight+' '+font;out.fillStyle=colour;out.textAlign='left';for(const paragraph of String(value||'').split('\n')){const words=paragraph.split(/\s+/).filter(Boolean);let line='';if(!words.length){yy+=lineHeight*.65;continue}for(const word of words){const candidate=line?line+' '+word:word;if(line&&out.measureText(candidate).width>maxWidth){out.fillText(line,contentLeft,yy);yy+=lineHeight;line=word}else line=candidate}if(line){out.fillText(line,contentLeft,yy);yy+=lineHeight}}}
+      out.fillStyle=ink;out.font=fontSettings.bodyStyle+' '+(Number(fontSettings.bodySize)||12)*2+'px '+fontSettings.bodyFont;out.textAlign='right';out.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),contentRight,yy);out.textAlign='left';yy+=68
+      drawWrap('To: '+letter.recipient,contentRight-contentLeft,'21px '+fontSettings.bodyFont);drawWrap(letter.address,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=25
+      drawWrap(letter.subject,contentRight-contentLeft,'bold 25px '+fontSettings.headingFont,primary,'bold');yy+=22
+      drawWrap(letter.salutation,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=12
+      drawWrap(letter.body,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=24
+      drawWrap(letter.closing,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=54
+      if(signature)out.drawImage(signature,contentLeft,yy-62,220,58)
+      out.strokeStyle='#333';out.lineWidth=1.2;out.beginPath();out.moveTo(contentLeft,yy);out.lineTo(430,yy);out.stroke();yy+=30
+      if(letter.signer)drawWrap(letter.signer,contentRight-contentLeft,'bold 19px '+fontSettings.headingFont,ink,'bold')
+      if(letter.designation)drawWrap(letter.designation,contentRight-contentLeft,'17px '+fontSettings.bodyFont)
+      out.fillStyle=secondary;out.fillRect(0,footerTop,width,footerHeight)
+      out.fillStyle=accent;out.fillRect(0,footerTop,width,8)
+      if(u25Image)out.drawImage(u25Image,55,footerTop+47,112,112);else{out.strokeStyle=accent;out.lineWidth=3;out.beginPath();out.arc(111,footerTop+102,48,0,Math.PI*2);out.stroke();out.fillStyle='#fff';out.font='bold 30px Georgia';out.textAlign='center';out.fillText('U25',111,footerTop+112)}
+      if(abuImage)out.drawImage(abuImage,1030,footerTop+50,105,105);else{out.strokeStyle=accent;out.lineWidth=2;out.beginPath();out.arc(1082,footerTop+102,44,0,Math.PI*2);out.stroke();out.fillStyle='#fff';out.font='bold 22px Georgia';out.textAlign='center';out.fillText('ABU',1082,footerTop+110)}
+      out.textAlign='center';out.fillStyle='#fff';out.font='bold 22px Arial';out.fillText(templateSettings.footerTitle,600,footerTop+62)
+      out.strokeStyle=accent;out.lineWidth=2;out.beginPath();out.moveTo(300,footerTop+78);out.lineTo(900,footerTop+78);out.stroke()
+      out.font='bold 23px Arial';out.fillText(templateSettings.footerName,600,footerTop+116)
+      out.font='italic 19px Georgia';out.fillText(templateSettings.footerRole,600,footerTop+145)
+      out.font='italic 16px Georgia';out.fillText(templateSettings.footerTagline,600,footerTop+181)
     }else{
-      ctx.textAlign='center';ctx.font='bold 28px Georgia';ctx.fillText(week,600,250);ctx.font='20px Georgia';ctx.fillText(term,600,292)
-      const cols=[70,245,440,700,930,1090], headers=['DAY','TIME','COURSE','TOPIC','TUTOR','VENUE'];let y=350
-      ctx.fillStyle='#eaf2ef';ctx.fillRect(65,y-35,1070,48);ctx.fillStyle='#123b32';ctx.font='bold 17px Arial';headers.forEach((h,i)=>ctx.fillText(h,cols[i],y))
-      ctx.fillStyle='#17212b';ctx.font='16px Arial';rows.forEach((r,idx)=>{y+=100;if(idx%2===0){ctx.fillStyle='#f7faf9';ctx.fillRect(65,y-35,1070,90)}ctx.fillStyle='#17212b';[r.day,r.time,r.course,r.topic,r.tutor,r.venue].forEach((v,i)=>{const words=v.split(' ');let line='';words.forEach(w=>{if((line+' '+w).trim().length>18){ctx.fillText(line,cols[i],y);y+=22;line=w}else line+=(line?' ':'')+w});if(line)ctx.fillText(line,cols[i],y)});y+=35})
+      const height=Math.max(1400,650+rows.length*105);canvas.width=width;canvas.height=height
+      const c=canvas.getContext('2d');if(!c)return
+      c.fillStyle='#fff';c.fillRect(0,0,width,height)
+      if(u25Image){c.drawImage(u25Image,70,55,100,100);c.drawImage(u25Image,70,height-125,65,65)}
+      if(abuImage){c.drawImage(abuImage,1030,55,100,100);c.drawImage(abuImage,1065,height-125,65,65)}
+      c.fillStyle=primary;c.textAlign='center';c.font='bold 34px Georgia';c.fillText('U25 MICROBIOLOGY',600,83);c.font='bold 23px Georgia';c.fillText('ACADEMIC TEAM',600,120);c.fillStyle=ink;c.font='20px Georgia';c.fillText('AHMADU BELLO UNIVERSITY, ZARIA',600,155)
+      c.strokeStyle=primary;c.lineWidth=4;c.beginPath();c.moveTo(65,185);c.lineTo(1135,185);c.stroke()
+      c.textAlign='center';c.font='bold 28px Georgia';c.fillText(week,600,250);c.font='20px Georgia';c.fillText(term,600,292)
+      const cols=[70,245,440,700,930,1090],headers=['DAY','TIME','COURSE','TOPIC','TUTOR','VENUE'];let yy=350
+      c.fillStyle='#eaf2ef';c.fillRect(65,yy-35,1070,48);c.fillStyle=primary;c.font='bold 17px Arial';headers.forEach((h,i)=>c.fillText(h,cols[i],yy))
+      c.fillStyle=ink;c.font='16px Arial';rows.forEach((r,idx)=>{yy+=100;if(idx%2===0){c.fillStyle='#f7faf9';c.fillRect(65,yy-35,1070,90)}c.fillStyle=ink;[r.day,r.time,r.course,r.topic,r.tutor,r.venue].forEach((v,i)=>{const words=v.split(' ');let line='';words.forEach(w=>{if((line+' '+w).trim().length>18){c.fillText(line,cols[i],yy);yy+=22;line=w}else line+=(line?' ':'')+w});if(line)c.fillText(line,cols[i],yy)});yy+=35})
+      c.strokeStyle=primary;c.lineWidth=3;c.beginPath();c.moveTo(65,height-135);c.lineTo(1135,height-135);c.stroke();c.fillStyle=primary;c.textAlign='center';c.font='bold 20px Georgia';c.fillText('U25 MICROBIOLOGY  •  ACADEMIC TEAM',600,height-92);c.font='17px Georgia';c.fillText('AHMADU BELLO UNIVERSITY, ZARIA',600,height-58)
     }
-    ctx.strokeStyle='#123b32';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(65,height-135);ctx.lineTo(1135,height-135);ctx.stroke()
-    ctx.fillStyle='#123b32';ctx.textAlign='center';ctx.font='bold 20px Georgia';ctx.fillText('U25 MICROBIOLOGY  •  ACADEMIC TEAM',600,height-92);ctx.font='17px Georgia';ctx.fillText('AHMADU BELLO UNIVERSITY, ZARIA',600,height-58)
     const a=document.createElement('a');a.download=tab==='letter'?'U25-Academic-Team-Letter.png':'U25-Tutorial-Timetable.png';a.href=canvas.toDataURL('image/png');a.click()
   }
   const addRow=()=>setRows(old=>[...old,{day:'New day',time:'Time',course:'Course',topic:'Topic',tutor:'Tutor',venue:'Venue'}])
