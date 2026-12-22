@@ -7,6 +7,7 @@ import './adeverse-ai.css'
 type Assistant = { key: string; label: string; description: string }
 type Conversation = { id: string; title: string; assistant_key: string; updated_at: string }
 type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
+type Companion = { id: string; display_name: string; companion_type: 'friend' | 'girlfriend'; relationship_stage: string }
 const assistants: Assistant[] = [
   { key: 'personal', label: 'Personal AI', description: 'Your central thinking and creation partner.' },
   { key: 'secretary', label: 'AI Personal Secretary', description: 'Tasks, schedules, correspondence and decisions.' },
@@ -20,6 +21,8 @@ const assistants: Assistant[] = [
   { key: 'photo', label: 'Photo Editing', description: 'Retouching, composition and visual design.' },
   { key: 'learning', label: 'Learning Coach', description: 'Structured lessons, practice and feedback.' },
   { key: 'development', label: 'Personal Development', description: 'Goals, habits, progress and honest reviews.' },
+  { key: 'virtual_friend', label: 'Virtual Friend', description: 'Emotionally expressive AI friends with evolving memories.' },
+  { key: 'virtual_girlfriend', label: 'Virtual Girlfriend', description: 'Adult fictional romantic companions with emotions and relationship progression.' },
 ]
 export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
   const [assistantKey, setAssistantKey] = useState('personal')
@@ -31,6 +34,8 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
+  const [companions, setCompanions] = useState<Companion[]>([])
+  const [companionId, setCompanionId] = useState('')
   const activeAssistant = assistants.find(item => item.key === assistantKey) ?? assistants[0]
   const filtered = useMemo(() => conversations.filter(item => item.title.toLowerCase().includes(search.toLowerCase())), [conversations, search])
 
@@ -40,6 +45,8 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     const { data, error } = await supabase.from('adeverse_ai_conversations').select('id,title,assistant_key,updated_at').order('updated_at', { ascending: false }).limit(60)
     if (error) setNotice('AI database is not ready. Apply migration 017_adeverse_ai_foundation.sql in Supabase.')
     else setConversations((data ?? []) as Conversation[])
+    const { data: companionRows } = await supabase.from('adeverse_ai_companions').select('id,display_name,companion_type,relationship_stage').order('created_at', { ascending: true })
+    setCompanions((companionRows ?? []) as Companion[])
     setLoading(false)
   }
   async function openConversation(item: Conversation) {
@@ -51,15 +58,25 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     setLoading(false)
   }
   function newConversation(key = assistantKey) { setAssistantKey(key); setConversationId(null); setMessages([]); setDraft(''); setNotice('') }
+  async function createCompanion(type: 'friend' | 'girlfriend') {
+    if (!supabase) return
+    const displayName = window.prompt(type === 'friend' ? 'Give your virtual friend a name:' : 'Give your adult virtual girlfriend a name:')
+    if (!displayName?.trim()) return
+    const persona = { personality: type === 'friend' ? 'Warm, funny, curious, supportive, independent and emotionally expressive' : 'Affectionate, playful, thoughtful, emotionally expressive, independent and respectful', age: 'adult fictional character', backstory: 'To be developed through the character creator and shared experiences' }
+    const { data, error } = await supabase.from('adeverse_ai_companions').insert({ companion_key: crypto.randomUUID(), display_name: displayName.trim().slice(0,60), companion_type: type, persona }).select('id,display_name,companion_type,relationship_stage').single()
+    if (error) { setNotice(error.message); return }
+    setCompanions(old => [...old, data as Companion]); setCompanionId(data.id); newConversation(type === 'friend' ? 'virtual_friend' : 'virtual_girlfriend')
+  }
   async function sendMessage(event?: FormEvent) {
     event?.preventDefault()
     const prompt = draft.trim()
     if (!prompt || busy) return
+    if ((assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && !companionId) { setNotice('Create or select a companion before starting this conversation.'); return }
     if (!supabase) { setNotice('Supabase is not configured.'); return }
     setBusy(true); setNotice(''); setDraft('')
     const optimistic: Message = { id: crypto.randomUUID(), role: 'user', content: prompt, created_at: new Date().toISOString() }
     setMessages(old => [...old, optimistic])
-    const { data, error } = await supabase.functions.invoke('adeverse-ai', { body: { assistant_key: assistantKey, conversation_id: conversationId, message: prompt } })
+    const { data, error } = await supabase.functions.invoke('adeverse-ai', { body: { assistant_key: assistantKey, conversation_id: conversationId, companion_id: companionId || null, message: prompt } })
     if (error || data?.error) {
       setNotice(data?.error ?? error?.message ?? 'AI request failed.')
       setBusy(false)
@@ -84,7 +101,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
         <button className="ai-new-chat" onClick={() => newConversation()}><MessageSquarePlus size={16}/> New conversation</button>
         <div className="ai-assistant-label">YOUR ASSISTANTS</div>
         <div className="ai-assistant-list">{assistants.map(item => <button key={item.key} className={assistantKey===item.key?'selected':''} onClick={() => newConversation(item.key)}><span className="ai-assistant-icon"><Bot size={15}/></span><span><strong>{item.label}</strong><small>{item.description}</small></span></button>)}</div>
-        <div className="ai-history-head"><span>RECENT CONVERSATIONS</span><button onClick={() => void loadConversations()} aria-label="Refresh history"><Clock3 size={14}/></button></div>
+        <div className="ai-companion-picker">{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <><div className="ai-assistant-label">YOUR VIRTUAL COMPANIONS</div><select value={companionId} onChange={e=>{setCompanionId(e.target.value);setConversationId(null);setMessages([])}}><option value="">Choose companion</option>{companions.filter(c=>c.companion_type===(assistantKey==='virtual_friend'?'friend':'girlfriend')).map(c=><option key={c.id} value={c.id}>{c.display_name} · {c.relationship_stage.replaceAll('_',' ')}</option>)}</select><button onClick={()=>void createCompanion(assistantKey==='virtual_friend'?'friend':'girlfriend')}>+ Create {assistantKey==='virtual_friend'?'friend':'girlfriend'}</button></>}</div><div className="ai-history-head"><span>RECENT CONVERSATIONS</span><button onClick={() => void loadConversations()} aria-label="Refresh history"><Clock3 size={14}/></button></div>
         <label className="ai-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search chats"/></label>
         <div className="ai-history">{filtered.map(item=><div className={conversationId===item.id?'ai-history-item active':'ai-history-item'} key={item.id}><button onClick={()=>void openConversation(item)}><strong>{item.title}</strong><small>{assistants.find(a=>a.key===item.assistant_key)?.label ?? item.assistant_key}</small></button><button onClick={()=>void deleteConversation(item.id)} aria-label="Delete conversation"><Trash2 size={13}/></button></div>)}</div>
         <div className="ai-private"><ShieldCheck size={14}/> Founder-only · private history</div>
@@ -92,7 +109,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
       <main className="ai-main">
         <header className="ai-top"><div><span className="ai-kicker"><Sparkles size={13}/> YOUR PERSONAL AI ECOSYSTEM</span><h2 id="adeverse-ai-title">{activeAssistant.label}</h2><p>{activeAssistant.description}</p></div><button onClick={onClose} aria-label="Close"><X size={18}/></button></header>
         <div className="ai-messages">
-          {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations stay private to your founder account.</p><div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
+          {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations stay private to your founder account.</p>{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <p className="ai-companion-note">Choose a character on the left, or create one. Their personality, feelings and shared memories will shape conversations.</p>}<div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
           {messages.map(item=><article key={item.id} className={item.role==='user'?'ai-message user':'ai-message assistant'}><div className="ai-message-avatar">{item.role==='user'?'AS':<BrainCircuit size={16}/>}</div><div className="ai-message-body"><span>{item.role==='user'?'YOU':'ADEVERSE AI'}</span><p>{item.content}</p></div></article>)}
           {busy && <div className="ai-thinking"><LoaderCircle size={16}/> ADEVERSE AI is thinking…</div>}
           <div id="ai-bottom"/>
