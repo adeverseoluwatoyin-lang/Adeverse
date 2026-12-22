@@ -215,3 +215,31 @@
  .u25-motto>strong{font-size:7pt}
  .u25-letter-footer{height:30mm;min-height:30mm}
 }
+
+
+/* Letterhead live text and palette controls */
+.letter-template-customizer{margin:0 0 18px;padding:16px;border:1px solid #d7e7df;border-radius:16px;background:#f8fbf9}
+.template-customizer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.template-customizer-heading>div{display:flex;flex-direction:column;gap:5px}
+.template-customizer-heading b{font-size:12px;letter-spacing:.08em;color:#075b43}
+.template-customizer-heading small{font-size:12px;color:#63756d;line-height:1.45}
+.template-customizer-heading button{border:1px solid #c8d9d0;border-radius:9px;padding:8px 11px;background:white;color:#075b43;font-weight:700;white-space:nowrap}
+.template-customizer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.template-customizer-grid label,.template-colors label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;color:#315247}
+.template-customizer-grid input{width:100%;min-width:0;padding:9px 10px;border:1px solid #d4e0da;border-radius:8px;background:#fff;color:#1c3028;font-size:13px}
+.template-colors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px;padding-top:13px;border-top:1px solid #dce8e2}
+.template-colors input[type=color]{width:100%;height:38px;padding:3px;border:1px solid #d4e0da;border-radius:8px;background:white}
+.academic-paper:has(.u25-letterhead){color:var(--letter-text,#173b31)}
+.u25-letterhead:before{background:linear-gradient(145deg,var(--letter-primary,#087d5b),var(--letter-secondary,#034b39))}
+.u25-letterhead:after{border-color:var(--letter-accent,#e6b83f)}
+.u25-crest{color:var(--letter-primary,#087b59);border-color:var(--letter-primary,#087b59)}
+.u25-letterhead-title,.u25-motto{color:var(--letter-primary,#075b43)}
+.u25-letterhead-title>i{background:var(--letter-primary,#269b79)}
+.u25-office-banner{background:var(--letter-primary,#075b43)}
+.u25-motto>i{background:var(--letter-accent,#e6b83f)}
+.u25-letter-footer{background:linear-gradient(170deg,var(--letter-primary,#087d5b),var(--letter-secondary,#034a39) 58%,var(--letter-secondary,#063c31))}
+.u25-letter-footer{border-top-color:var(--letter-accent,#e4b83d)}
+.u25-letter-footer:before{border-color:var(--letter-accent,#e4b83d)}
+.u25-footer-copy>i{background:var(--letter-accent,#e6bd4b)}
+.paper-signature-area strong,.paper-signature-area span{color:var(--letter-text,#17212b)}
+@media(max-width:560px){.template-customizer-grid{grid-template-columns:1fr}.template-colors{grid-template-columns:repeat(2,minmax(0,1fr))}.template-customizer-heading{flex-direction:column}}
