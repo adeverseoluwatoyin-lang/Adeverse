@@ -138,6 +138,15 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     else setRecords(old => old.map(r => r.id === record.id ? { ...r, status: next } : r))
   }
 
+  const financeTotals = useMemo(() => {
+    const sum = (direction: 'income' | 'expense') => records
+      .filter(r => r.record_type === 'finance' && r.finance_direction === direction && r.amount !== null)
+      .reduce((total, r) => total + Number(r.amount ?? 0), 0)
+    const income = sum('income')
+    const expenses = sum('expense')
+    return { income, expenses, balance: income - expenses }
+  }, [records])
+
   const activeSection = sections.find(s => s.id === tab) ?? sections[0]
   return <div className="executive-overlay" role="dialog" aria-modal="true" aria-labelledby="executive-title">
     <section className="executive-shell">
@@ -162,6 +171,11 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
             <article><span className="metric-icon cyan"><CalendarDays size={18}/></span><small>APPOINTMENTS</small><strong>{counts.appointments}</strong><em>Saved schedule entries</em></article>
             <article><span className="metric-icon gold"><BriefcaseBusiness size={18}/></span><small>ACTIVE PROJECTS</small><strong>{counts.projects}</strong><em>Projects in your workspace</em></article>
             <article><span className="metric-icon green"><Target size={18}/></span><small>OPEN RECORDS</small><strong>{counts.open}</strong><em>Across all office sections</em></article>
+          </div>}
+          {tab === 'finance' && <div className="executive-finance-summary">
+            <article><small>TOTAL INCOME</small><strong>{financeTotals.income.toLocaleString('en-NG',{style:'currency',currency:'NGN'})}</strong></article>
+            <article><small>TOTAL EXPENSES</small><strong>{financeTotals.expenses.toLocaleString('en-NG',{style:'currency',currency:'NGN'})}</strong></article>
+            <article><small>NET BALANCE</small><strong>{financeTotals.balance.toLocaleString('en-NG',{style:'currency',currency:'NGN'})}</strong></article>
           </div>}
           {tab === 'overview' && <div className="executive-welcome-card"><div><span className="eyebrow">A PLACE FOR CLEAR THINKING</span><h3>Plan with intention.<br/><em>Follow through with discipline.</em></h3><p>Keep your responsibilities in separate, well-labelled spaces. Add only what matters, review it regularly, and let the office stay calm rather than crowded.</p></div><div className="executive-orbit"><Sparkles size={28}/></div></div>}
           {tab !== 'studio' && <>
