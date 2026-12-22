@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
       try {
         const stateResponse = await fetch(aiUrl, {
           method: "POST",
-          headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl, "X-Title": "ADEVERSE Companion Emotion Engine" },
+          headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl ?? origin ?? "https://adeverse.app", "X-Title": "ADEVERSE Companion Emotion Engine" },
           body: JSON.stringify({
             model: aiModel,
             temperature: 0.2,
