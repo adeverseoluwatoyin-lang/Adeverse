@@ -2,12 +2,6 @@ name: Deploy ADEVERSE AI Edge Function
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - codex/adeverse-ai-foundation
-    paths:
-      - 'supabase/functions/adeverse-ai/**'
-      - '.github/workflows/deploy-adeverse-ai.yml'
 
 permissions:
   contents: read
@@ -26,7 +20,7 @@ jobs:
           version: latest
 
       - name: Deploy Edge Function
-        run: supabase functions deploy adeverse-ai --remote="$SUPABASE_PROJECT_REF" --yes
+        run: supabase functions deploy adeverse-ai --project-ref "$SUPABASE_PROJECT_REF" --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
