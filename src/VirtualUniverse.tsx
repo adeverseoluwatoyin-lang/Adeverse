@@ -121,6 +121,62 @@ function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  return {root,armL,armR,head,legs}
 }
 
+
+function makeFounderAvatar(){
+ const root=new THREE.Group()
+ const skin=new THREE.MeshStandardMaterial({color:0x75432f,roughness:.86})
+ const shirt=new THREE.MeshStandardMaterial({color:0xf1eee4,roughness:.8})
+ shirt.name='founder-shirt'
+ const trousers=new THREE.MeshStandardMaterial({color:0x17243a,roughness:.85})
+ const green=new THREE.MeshStandardMaterial({color:0x087b50,roughness:.72})
+ const red=new THREE.MeshStandardMaterial({color:0xb52e3a,roughness:.72})
+ const hair=new THREE.MeshStandardMaterial({color:0x171719,roughness:1})
+ const shoe=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.85})
+ const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number,parent:THREE.Group=root)=>{
+  const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o
+ }
+ const torso=new THREE.Group();torso.position.y=1.12;root.add(torso)
+ add(new THREE.CapsuleGeometry(.34,.72,5,12),shirt,0,.08,0,torso)
+ // Green collar and the distinctive red/green shirt bands from the reference photo.
+ const collar=add(new THREE.TorusGeometry(.19,.055,8,24),green,0,.47,.025,torso);collar.rotation.x=Math.PI/2
+ add(new THREE.BoxGeometry(.69,.12,.035),red,0,-.02,.29,torso)
+ add(new THREE.BoxGeometry(.69,.105,.04),green,0,-.16,.29,torso)
+ add(new THREE.BoxGeometry(.055,.62,.035),new THREE.MeshStandardMaterial({color:0xe5e0d6}),0,-.04,.32,torso)
+ const headGroup=new THREE.Group();headGroup.position.set(0,1.88,0);root.add(headGroup)
+ add(new THREE.SphereGeometry(.255,24,18),skin,0,0,0,headGroup)
+ add(new THREE.SphereGeometry(.258,24,12,0,Math.PI*2,0,Math.PI*.48),hair,0,.075,-.025,headGroup)
+ // ears, eyes, nose and a subtle smile.
+ for(const x of [-.26,.26])add(new THREE.SphereGeometry(.055,10,10),skin,x,-.005,0,headGroup)
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x171311})
+ for(const x of [-.09,.09])add(new THREE.SphereGeometry(.022,8,8),eyeMat,x,.015,.235,headGroup)
+ add(new THREE.SphereGeometry(.035,8,8),skin,0,-.045,.25,headGroup)
+ const smile=add(new THREE.TorusGeometry(.052,.009,5,14,Math.PI),new THREE.MeshStandardMaterial({color:0x47251f}),0,-.105,.229,headGroup);smile.rotation.z=Math.PI
+ const arms:THREE.Group[]=[]
+ for(const x of [-.39,.39]){
+  const arm=new THREE.Group();arm.position.set(x,.34,0);torso.add(arm)
+  add(new THREE.CapsuleGeometry(.095,.48,4,8),shirt,0,-.27,0,arm)
+  add(new THREE.SphereGeometry(.105,12,10),skin,0,-.58,.015,arm)
+  arms.push(arm)
+ }
+ // Green/red sleeve bands.
+ for(const arm of arms){add(new THREE.TorusGeometry(.098,.035,6,16),green,0,-.13,0,arm);add(new THREE.TorusGeometry(.098,.022,6,16),red,0,-.19,0,arm)}
+ const legs:THREE.Group[]=[]
+ for(const x of [-.16,.16]){
+  const leg=new THREE.Group();leg.position.set(x,.48,0);root.add(leg)
+  add(new THREE.CapsuleGeometry(.12,.55,4,8),trousers,0,-.24,0,leg)
+  add(new THREE.BoxGeometry(.25,.13,.42),shoe,0,-.58,.11,leg)
+  legs.push(leg)
+ }
+ const watch=add(new THREE.BoxGeometry(.12,.09,.13),new THREE.MeshStandardMaterial({color:0x222a34,metalness:.5}),-.39,.08,.04,torso);watch.userData.accessory='watch'
+ const glasses=new THREE.Group();glasses.userData.accessory='glasses'
+ const frame=new THREE.MeshStandardMaterial({color:0x20252c,metalness:.4,roughness:.4})
+ for(const x of [-.09,.09]){const lens=new THREE.Mesh(new THREE.TorusGeometry(.065,.009,5,18),frame);lens.position.set(x,.02,.238);glasses.add(lens)}
+ const bridge=new THREE.Mesh(new THREE.BoxGeometry(.055,.012,.012),frame);bridge.position.set(0,.02,.238);glasses.add(bridge);headGroup.add(glasses);glasses.visible=false
+ root.userData.parts={torso,headGroup,arms,legs,glasses,watch}
+ root.position.set(0,0,3.5)
+ return root
+}
+
 const residenceRooms=['Living Room','Master Bedroom','Personal Study','Private Library','Gaming Room','Entertainment Room','Kitchen','Dining Room','Bathroom','Wardrobe','Guest Reception','Balcony','Garden Terrace'];
 const officeRooms:Record<string,string[]>={
  executive:['Executive Command Room','Planning & Schedule Room','Correspondence Studio','Finance & Records Room','Projects & Decisions Room'],
@@ -181,6 +237,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [activeRoom,setActiveRoom]=useState('Living Room')
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
+ const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'>('standing')
+ const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'>('standing')
+ const [avatarOutfit,setAvatarOutfit]=useState('original')
+ const [showGlasses,setShowGlasses]=useState(false)
  const [expanded,setExpanded]=useState(false)
  const [menuOpen,setMenuOpen]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
@@ -216,7 +276,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   camera.position.set(23,21,27)
   const controls=new OrbitControls(camera,renderer.domElement)
   controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06
-  controls.minDistance=9;controls.maxDistance=58;controls.maxPolarAngle=Math.PI*.48
+  controls.minDistance=2.1;controls.maxDistance=90;controls.maxPolarAngle=Math.PI*.48
   controls.enablePan=true;controls.panSpeed=.7;controls.rotateSpeed=.55
   const hemi=new THREE.HemisphereLight(0xbad9ff,0x243326,2.1);scene.add(hemi)
   const sun=new THREE.DirectionalLight(0xffd5a1,3.1);sun.position.set(-18,28,14);sun.castShadow=true
@@ -262,17 +322,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   for(let i=0;i<420;i++){positions[i*3]=(Math.random()-.5)*150;positions[i*3+1]=12+Math.random()*65;positions[i*3+2]=(Math.random()-.5)*150}
   stars.setAttribute('position',new THREE.BufferAttribute(positions,3))
   scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xbad8ff,size:.16,transparent:true,opacity:.75})))
-  const player=new THREE.Group()
-  const skin=new THREE.MeshStandardMaterial({color:0xc99169,roughness:.82})
-  const outfit=new THREE.MeshStandardMaterial({color:0x2d7e8c,roughness:.72})
-  const trousers=new THREE.MeshStandardMaterial({color:0x24354b,roughness:.8})
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.82,4,8),outfit);torso.position.y=1.18;torso.castShadow=true;player.add(torso)
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),skin);head.position.y=1.95;head.castShadow=true;player.add(head)
-  const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.62,3,6),outfit);armL.position.set(-.48,1.2,0);armL.rotation.z=-.18;player.add(armL)
-  const armR=armL.clone();armR.position.x=.48;armR.rotation.z=.18;player.add(armR)
-  const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.62,3,6),trousers);legL.position.set(-.19,.48,0);player.add(legL)
-  const legR=legL.clone();legR.position.x=.19;player.add(legR)
-  player.position.set(0,0,3.5);player.traverse(o=>{if((o as THREE.Mesh).isMesh)(o as THREE.Mesh).castShadow=true});scene.add(player)
+  const player=makeFounderAvatar();scene.add(player)
   const npcMeshes=characters.map(c=>makeCharacter(scene,c))
   engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes}
 
@@ -291,7 +341,17 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   let frame=0
   const clock=new THREE.Clock()
   const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
-  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
+  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime()
+   const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
+   const action=actionRef.current
+   parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:0
+   player.position.y=action==='sitting'?-.12:action==='sleeping'?-.72:0
+   parts.legs[0].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:0
+   parts.legs[1].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:0
+   parts.arms[0].rotation.x=action==='eating'?-1.05:action==='sleeping'?-.15:0
+   parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:0
+   parts.headGroup.rotation.x=action==='sleeping'?.18:0
+   npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
    const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=.42
    if(walking){n.root.position.x+=vx/dist*speed*.016;n.root.position.z+=vz/dist*speed*.016;n.root.rotation.y=Math.atan2(vx,vz)}
    n.root.position.y=Math.sin(t*1.7+i)*.035
@@ -311,6 +371,15 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,quality==='high'?2:1.25))
  },[quality])
 
+ useEffect(()=>{actionRef.current=avatarAction},[avatarAction])
+ useEffect(()=>{
+  const e=engine.current;if(!e)return
+  const parts=e.player.userData.parts as {glasses:THREE.Group}
+  parts.glasses.visible=showGlasses
+  e.player.traverse(o=>{const m=o as THREE.Mesh;if(m.material instanceof THREE.MeshStandardMaterial&&m.material.name==='founder-shirt'){
+   m.material.color.set(avatarOutfit==='original'?0xf1eee4:avatarOutfit==='midnight'?0x24364e:avatarOutfit==='royal'?0x164d86:0x202326)
+  }})
+ },[avatarOutfit,showGlasses])
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
   setChatMessages(m=>[...m,{from:'You',text:message}]);setChatDraft('')
@@ -362,7 +431,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
-  e.controls.minDistance=9;e.controls.maxDistance=58;e.controls.maxPolarAngle=Math.PI*.48
+  e.controls.minDistance=2.1;e.controls.maxDistance=90;e.controls.maxPolarAngle=Math.PI*.48
   e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room')
  }
  const visitSocial=(place:Place)=>{
@@ -400,6 +469,18 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   <div className="vu-stage"><div className="vu-canvas-host" ref={host}/>
    <div className="vu-overlay-top"><span><i/> WORLD ONLINE</span><span>YOUR PRIVATE DIGITAL WORLD</span></div>
    <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
+   <div className="vu-avatar-panel">
+    <div className="vu-avatar-title"><span>YOUR AVATAR</span><strong>Adeshina · Founder</strong></div>
+    <div className="vu-avatar-actions">
+     <button className={avatarAction==='standing'?'active':''} onClick={()=>{setAvatarAction('standing');setWalkMode(false)}}>Stand</button>
+     <button className={avatarAction==='sitting'?'active':''} onClick={()=>{setAvatarAction('sitting');setWalkMode(false)}}>Sit</button>
+     <button className={avatarAction==='eating'?'active':''} onClick={()=>{setAvatarAction('eating');setWalkMode(false)}}>Eat</button>
+     <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
+    </div>
+    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="original">Signature white shirt</option><option value="midnight">Midnight blue</option><option value="royal">Royal blue</option><option value="black">Classic black</option></select></label>
+    <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
+    <small>Avatar appearance and actions are an early 3D prototype. More clothing, accessories, furniture interactions and daily-life systems are planned.</small>
+   </div>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
