@@ -1003,6 +1003,12 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.controls.update()
  }
  useEffect(()=>{
+  const onWardrobeUnlock=(event:Event)=>{const detail=(event as CustomEvent<{outfit:string;item:string}>).detail;if(!detail?.outfit)return;setAvatarOutfit(detail.outfit);setWardrobeMode('outfit');setWorldInteraction(detail.item+' purchased and equipped. Open the Wardrobe to customise further.')};
+  const onVehicleSelected=(event:Event)=>{const detail=(event as CustomEvent<{name:string;type:string}>).detail;if(!detail)return;const mode=detail.type==='Motorcycle'?'motorcycle':detail.type==='Aircraft'?'airplane':detail.type==='Car'||detail.type==='SUV'?'car':'walk';setTransportMode(mode);setWalkMode(true);setWorldInteraction(mode==='walk'?detail.name+' is owned, but this vehicle type is not yet drivable in the current world build.':detail.name+' selected. Use the driving controls to travel.')};
+  window.addEventListener('adeverse:wardrobe-unlock',onWardrobeUnlock);window.addEventListener('adeverse:vehicle-selected',onVehicleSelected);
+  return()=>{window.removeEventListener('adeverse:wardrobe-unlock',onWardrobeUnlock);window.removeEventListener('adeverse:vehicle-selected',onVehicleSelected)};
+ },[]);
+ useEffect(()=>{
   const e=engine.current;if(!e)return
   const night=worldTime==='night',sunset=worldTime==='sunset'
   const sky=night?0x071225:sunset?0x563d4a:0x8fc7e8
