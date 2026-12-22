@@ -132,6 +132,54 @@ function socialDistrict(scene:THREE.Scene){
 }
 
 
+
+function residenceCourtyard(scene:THREE.Scene){
+ const material=(colour:number,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color:colour,roughness,metalness})
+ const add=(geometry:THREE.BufferGeometry,mat:THREE.Material,x:number,y:number,z:number,rotation=0)=>{
+  const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh
+ }
+ // A broad stone arrival path leads from the residence terrace into the garden.
+ add(new THREE.BoxGeometry(2.35,.12,8.8),material(0xb9aa94),-8,.08,4.15)
+ for(let z=.2;z<8.2;z+=1.35)add(new THREE.BoxGeometry(2.48,.025,.055),material(0x8f806d),-8,.15,z)
+ // Warm limestone driveway and discreet parking apron.
+ add(new THREE.BoxGeometry(5.8,.1,4.2),material(0x9f9b91),-3.5,.06,-1.8)
+ for(let x=-5.7;x<=-1.3;x+=4.4)add(new THREE.BoxGeometry(.08,.015,3.5),material(0xe5dfd3),x,.125,-1.8)
+ // Layered planting beds, low clipped hedges and flowering borders.
+ for(const side of [-1,1]){
+  const x=-8+side*4.25
+  add(new THREE.BoxGeometry(2.3,.24,7.2),material(0x746b58),x,.13,3.6)
+  add(new THREE.BoxGeometry(2.12,.13,6.95),material(0x435d43),x,.28,3.6)
+  for(let n=0;n<9;n++){
+   const z=.55+n*.76
+   add(new THREE.SphereGeometry(.43,12,10),material(n%2?0x477b50:0x5b8957),x+Math.sin(n*1.7)*.25,.72,z)
+   add(new THREE.SphereGeometry(.12,10,8),material(n%3?0xe6b6a1:0xe7c66f),x+Math.sin(n*1.7)*.25,.99,z+.18)
+  }
+  // Tall ornamental palms frame the courtyard without blocking the façade.
+  for(const z of [-.2,7.5]){
+   const px=x+side*.2
+   add(new THREE.CylinderGeometry(.16,.24,3.1,10),material(0x806044),px,1.55,z)
+   for(let leaf=0;leaf<7;leaf++){
+    const angle=leaf/7*Math.PI*2
+    const frond=add(new THREE.ConeGeometry(.18,1.55,7),material(0x39734c),px+Math.cos(angle)*.62,3.15+Math.sin(angle)*.12,z+Math.sin(angle)*.62,Math.PI/2-angle)
+    frond.scale.set(1,.45,1)
+   }
+  }
+ }
+ // Two sculptural stone planters and a calm seating nook.
+ for(const x of [-10.2,-5.8]){
+  add(new THREE.CylinderGeometry(.52,.42,.5,16),material(0xc8b69a),x,.32,-.1)
+  add(new THREE.SphereGeometry(.48,12,10),material(0x477b50),x,.82,-.1)
+ }
+ add(new THREE.BoxGeometry(2.1,.16,.55),material(0x795b43),-8,.58,9.1)
+ for(const x of [-8.75,-7.25])add(new THREE.BoxGeometry(.12,.55,.12),material(0x4c5354),x,.3,9.1)
+ // Low bollard lights define the path and add a warm evening arrival glow.
+ const glow=material(0xffd18a,.35,.15);glow.emissive=new THREE.Color(0xffb84d);glow.emissiveIntensity=1.1
+ for(const x of [-9.55,-6.45])for(const z of [1.1,3.9,6.7]){
+  add(new THREE.CylinderGeometry(.07,.09,.62,10),material(0x414b50,.4,.55),x,.31,z)
+  add(new THREE.SphereGeometry(.13,10,8),glow,x,.67,z)
+ }
+}
+
 function addWorldFeatures(scene:THREE.Scene){
  const mat=(colour:number,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color:colour,roughness,metalness})
  const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number,rot=0)=>{
@@ -581,6 +629,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   building(scene,places[8],4.8,4.1,3.1,1)
   building(scene,places[9],5.2,4.3,3.7,0)
   socialDistrict(scene)
+  residenceCourtyard(scene)
   const transportModels=addWorldFeatures(scene)
   scene.traverse(o=>{const id=o.userData.placeId;if(id){const p=places.find(x=>x.id===id);if(p&&!map.has(id)){const g=new THREE.Group();g.position.set(...p.position);map.set(id,g)}}})
   for(let i=0;i<46;i++){
