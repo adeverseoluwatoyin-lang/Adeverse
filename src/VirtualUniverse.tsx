@@ -670,7 +670,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   for(let i=0;i<700;i++){rainPositions[i*3]=(Math.random()-.5)*75;rainPositions[i*3+1]=Math.random()*35;rainPositions[i*3+2]=(Math.random()-.5)*75}
   rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3))
   const rain=new THREE.Points(rainGeometry,new THREE.PointsMaterial({color:0xa9d8f5,size:.11,transparent:true,opacity:.62}));rain.visible=false;scene.add(rain)
-  const player=makeFounderAvatar();scene.add(player)
+  const player=makeFounderAvatar()
+  try{const saved=JSON.parse(localStorage.getItem('adeverse-world-position')||'null') as {x:number;y:number;z:number;rotation:number}|null;if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)){player.position.set(THREE.MathUtils.clamp(saved.x,-35,475),THREE.MathUtils.clamp(saved.y||0,0,18),THREE.MathUtils.clamp(saved.z,-82,82));player.rotation.y=Number.isFinite(saved.rotation)?saved.rotation:0;const nearest=WORLD_REGIONS.reduce((best,region)=>Math.abs(region.center[0]-player.position.x)<Math.abs(best.center[0]-player.position.x)?region:best,WORLD_REGIONS[0]);setActiveRegion(nearest.id);camera.position.set(player.position.x+10,player.position.y+8,player.position.z+14);controls.target.set(player.position.x,player.position.y+1,player.position.z);controls.update()}}catch{}
+  player.userData.floorBaseY=player.position.y
+  scene.add(player)
   const npcMeshes=characters.map(c=>makeCharacter(scene,c))
   engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes,transportModels,hemi,sun,rain}
   // Replace primitive NPC stand-ins with realistic, rigged and expressive human characters.
@@ -749,6 +752,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   renderer.domElement.addEventListener('click',onClick)
   let frame=0
   const clock=new THREE.Clock()
+  let lastWorldSave=0
   // Residents follow a lightweight daily routine instead of wandering randomly.
   // One simulated hour passes every 90 real seconds.
   const routineTargets=characters.map((c,i)=>({x:c.position[0],z:c.position[2],next:0,phase:-1,step:0,index:i}))
@@ -771,7 +775,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    return{x:base[0]+Math.cos(angle)*radius,z:base[2]+Math.sin(angle)*radius}
   }
   const lastPlayerPosition=player.position.clone()
-  const animate=()=>{frame=requestAnimationFrame(animate);const delta=clock.getDelta(),t=clock.elapsedTime;if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
+  const animate=()=>{frame=requestAnimationFrame(animate);const delta=clock.getDelta(),t=clock.elapsedTime;if(t-lastWorldSave>5){lastWorldSave=t;try{localStorage.setItem('adeverse-world-position',JSON.stringify({x:player.position.x,y:player.position.y,z:player.position.z,rotation:player.rotation.y}))}catch{}}if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
    const playerAra=player.userData.araCharacter as any,playerAraMixer=player.userData.araMixer as THREE.AnimationMixer|undefined,playerLocomotion=player.userData.araLocomotion as {speed:number}|undefined
    if(playerAra&&playerAraMixer&&playerLocomotion){playerLocomotion.speed=moving&&actionRef.current==='standing'?1.55:0;playerAraMixer.update(delta);playerAra.update(delta)}
