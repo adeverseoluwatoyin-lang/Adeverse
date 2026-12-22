@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.accept-guest-invitation]
 verify_jwt = true
+
+[functions.adeverse-ai]
+verify_jwt = true

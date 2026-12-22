@@ -7,6 +7,7 @@ import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
 import VirtualUniverse from './VirtualUniverse'
+import ADEVERSEAI from './ADEVERSEAI'
 import OrientationControl from './OrientationControl'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
@@ -27,7 +28,7 @@ const departments: Department[] = [
   { name: 'Islamic Centre', group: 'PERSONAL & ACADEMIC', description: 'A sourced Qur’an and Sunnah library, tafsir, khutbah studio, Islamic history and private life-practice tools.', icon: MoonStar, status: 'Foundation', tone: 'emerald' },
   { name: 'Personal Executive Office', group: 'PERSONAL & ACADEMIC', description: 'Bring tasks, plans, correspondence and personal projects into one command centre.', icon: Crown, status: 'Foundation', tone: 'gold' },
   { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Planned', tone: 'silver' },
-  { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Planned', tone: 'violet' },
+  { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Foundation', tone: 'violet' },
   { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Shape footage, sound, captions and motion into finished stories.', icon: Video, status: 'Planned', tone: 'violet' },
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Retouch, compose, restore and bring your visual ideas to life.', icon: Image, status: 'Planned', tone: 'cyan' },
   { name: 'Music & Writing Studio', group: 'CREATIVE STUDIOS', description: 'Compose, record, write and develop original creative work.', icon: AudioWaveform, status: 'Planned', tone: 'violet' },
@@ -63,6 +64,7 @@ function App() {
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
   const [guestLevel, setGuestLevel] = useState('explorer')
@@ -97,6 +99,7 @@ function App() {
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
+    if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setNotice('Guest Network activation is intentionally paused until the core ADEVERSE departments are complete.'); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
@@ -229,6 +232,7 @@ function App() {
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
+      {aiOpen && <ADEVERSEAI onClose={() => setAiOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )

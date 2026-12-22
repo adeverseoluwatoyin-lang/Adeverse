@@ -71,3 +71,9 @@
 .ic-expanded-timeline .ic-timeline-lesson{padding:9px 11px;background:#f1f5ef;border-radius:7px}
 .ic-expanded-timeline .ic-reference-inline{color:var(--ic-muted);font-size:8px}
 @media(max-width:760px){.ic-curriculum-banner{grid-template-columns:1fr}.ic-curriculum-banner img{height:165px}.ic-curriculum-grid{grid-template-columns:1fr}.ic-expanded-timeline>article{grid-template-columns:28px 1fr;gap:8px}}
+
+.ic-global-audio-player{position:sticky;bottom:0;z-index:25;margin:18px 0 0;padding:13px 16px;border:1px solid #d6e4da;border-radius:15px;background:rgba(255,255,255,.96);box-shadow:0 -8px 30px #173d2b14;backdrop-filter:blur(16px)}
+.ic-global-audio-player>div{display:grid;gap:4px}.ic-global-audio-player b{font-size:13px;color:#164b38}.ic-global-audio-player small{font-size:10px;line-height:1.45;color:#64776c}.ic-global-audio-player audio{width:100%;margin-top:8px}
+.ic-prophet-expanded{margin:12px 0;padding:10px 12px;border:1px solid #e6e2d4;border-radius:10px;background:#fbfaf5}
+.ic-prophet-expanded summary{cursor:pointer;color:#17634a;font-size:12px;font-weight:800}
+.ic-prophet-expanded p{margin:10px 0 2px;line-height:1.8;font-size:13px;color:#45574d}

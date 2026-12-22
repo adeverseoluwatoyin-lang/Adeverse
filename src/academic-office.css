@@ -376,3 +376,46 @@
 .academic-paper:has(.u25-letterhead) .paper-letter h2{font-family:var(--letter-heading-font,Georgia),serif;font-size:var(--letter-heading-size,14pt);line-height:1.25}
 @media(max-width:600px){.letter-font-grid{grid-template-columns:1fr}.academic-export-toolbar{justify-content:stretch;gap:8px}.academic-export-toolbar>div{flex-basis:100%}.academic-export-toolbar button{flex:1;padding:9px 8px;font-size:11px}}
 @media print{.academic-export-toolbar{display:none!important}}
+
+
+/* U25 Microbiology Academic Team directory and single-face identification card */
+.u25-team-office{display:grid;gap:18px}.u25-team-count{display:inline-flex;align-items:center;padding:7px 10px;border-radius:999px;background:#e9f4ee;color:#075b43;font-size:10px;font-weight:900;letter-spacing:.7px}.u25-photo-ready{display:flex;align-items:center;gap:9px;margin-top:8px;color:#08744f;font-size:11px}.u25-photo-ready button{border:0;background:none;color:#a33b32;text-decoration:underline}.u25-member-list{display:grid;gap:9px}.u25-member-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #dce8e1;border-radius:13px;background:#fbfdfb}.u25-member-avatar{width:48px;height:48px;flex:none;overflow:hidden;display:grid;place-items:center;border-radius:12px;background:#e4f0e9;color:#075b43;font-weight:900}.u25-member-avatar img{width:100%;height:100%;object-fit:cover}.u25-member-info{display:grid;gap:4px;min-width:0;flex:1}.u25-member-info strong{font-size:13px;color:#173b31}.u25-member-info span{font-size:11px;color:#315d4a}.u25-member-info small{font-size:9px;color:#71847a}.u25-member-actions{display:flex;gap:6px;flex-wrap:wrap}.u25-member-actions button{padding:7px 9px;border:1px solid #d5e3da;border-radius:8px;background:#fff;color:#17533c;font-size:10px;font-weight:800}.u25-member-actions button:nth-child(2){background:#075b43;color:#fff;border-color:#075b43}.u25-card-selector{max-width:480px;margin:15px 0}.u25-card-selector label{display:grid;gap:7px;color:#315247;font-size:11px;font-weight:800}.u25-card-selector select{width:100%;padding:11px;border:1px solid #cbded2;border-radius:9px;background:#fff;color:#173b31}.u25-idcard-preview{width:min(350px,100%);min-height:500px;margin:18px auto 8px;overflow:hidden;border:2px solid #075b43;border-radius:18px;background:#fff;box-shadow:0 18px 42px #173b3120;color:#173b31;text-align:center}.u25-idcard-head{display:grid;gap:6px;padding:18px 12px 14px;background:#075b43;color:#fff}.u25-idcard-head strong{font:900 20px/1.1 Georgia,serif;letter-spacing:.7px}.u25-idcard-head span{font:700 9px Arial,sans-serif;letter-spacing:1px}.u25-idcard-accent{height:5px;background:#e6b83f}.u25-idcard-photo{width:118px;height:132px;margin:20px auto 12px;display:grid;place-items:center;overflow:hidden;border:4px solid #e6b83f;border-radius:10px;background:#edf4ef;color:#075b43;font:900 32px Arial}.u25-idcard-photo img{width:100%;height:100%;object-fit:cover}.u25-idcard-preview h4{margin:0 12px 6px;font:800 18px/1.25 Arial,sans-serif}.u25-idcard-role{display:block;min-height:30px;margin:0 18px 12px;color:#075b43;font:700 11px/1.4 Arial,sans-serif}.u25-idcard-rule{height:1px;margin:0 22px 12px;background:#d6e3dc}.u25-idcard-details{display:grid;gap:9px;padding:0 24px 15px;text-align:left}.u25-idcard-details span{display:flex;justify-content:space-between;gap:8px;color:#61786b;font:700 9px Arial,sans-serif}.u25-idcard-details strong{max-width:60%;overflow-wrap:anywhere;color:#173b31;text-align:right;font-size:10px}.u25-idcard-preview footer{padding:13px 8px;background:#f0f6f2;border-top:1px solid #d6e3dc;color:#075b43;font:800 8px Arial,sans-serif;letter-spacing:.7px}.u25-team-office .academic-row-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.u25-team-office .academic-panel-head p{margin:5px 0 0}.u25-team-office .academic-panel-head>span{font-size:9px;font-weight:900;color:#08744f;letter-spacing:.8px}@media(max-width:620px){.u25-member-row{align-items:flex-start;flex-wrap:wrap}.u25-member-info{min-width:calc(100% - 65px)}.u25-member-actions{width:100%;padding-left:60px}.u25-member-actions button{flex:1}.u25-idcard-preview{margin-left:auto;margin-right:auto}}
+
+.u25-directory-tools{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 16px}.u25-directory-tools .academic-secondary-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 12px;border:1px solid #cbded2;border-radius:10px;background:#f7fbf8;color:#075b43;font-size:11px;font-weight:800}.u25-directory-tools .academic-secondary-action:hover{background:#eaf4ee;border-color:#91b8a1}.u25-directory-heading{align-items:flex-start}@media(max-width:620px){.u25-directory-tools{display:grid;grid-template-columns:1fr}.u25-directory-tools .academic-secondary-action{width:100%}}
+
+/* Premium, customizable U25 Microbiology member ID card studio */
+.u25-card-customizer{margin:16px 0;padding:16px;border:1px solid #d9e3df;border-radius:16px;background:linear-gradient(145deg,#fbfdfc,#f1f6f3)}
+.u25-card-customizer-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.u25-card-customizer-title>div{display:grid;gap:5px}.u25-card-customizer-title strong{font-size:14px;color:#183b32}.u25-card-customizer-title small{font-size:11px;line-height:1.5;color:#687b72}
+.u25-card-customizer-title button{border:1px solid #c9d8d0;border-radius:9px;padding:8px 11px;background:#fff;color:#245443;font-size:11px;font-weight:800}
+.u25-card-color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.u25-card-color-grid label{display:grid;gap:6px;min-width:0;padding:9px;border:1px solid #e0e9e4;border-radius:10px;background:#fff;color:#3d5b4e;font-size:10px;font-weight:800}
+.u25-card-color-grid label span{display:flex;align-items:center;gap:8px}
+.u25-card-color-grid input[type=color]{width:34px;height:30px;padding:2px;border:1px solid #d4dfd9;border-radius:7px;background:#fff}
+.u25-card-color-grid code{font-size:10px;color:#6d7f76}
+.u25-idcard-preview-wrap{display:grid;justify-items:center;gap:8px;margin:20px auto}
+.u25-idcard-preview.u25-idcard-premium{width:min(360px,100%);height:560px;min-height:560px;position:relative;border:2px solid;border-radius:22px;box-shadow:0 20px 48px #102d3a22;overflow:hidden}
+.u25-idcard-premium .u25-idcard-head{min-height:105px;padding:20px 12px 14px;display:grid;align-content:center;gap:8px}
+.u25-idcard-premium .u25-idcard-head strong{font:900 21px/1.1 Arial,sans-serif;letter-spacing:1.1px}
+.u25-idcard-premium .u25-idcard-head span{font:800 9px Arial,sans-serif;letter-spacing:1px}
+.u25-idcard-premium .u25-idcard-accent{height:5px}
+.u25-idcard-premium .u25-idcard-photo{width:112px;height:124px;margin:17px auto 10px;border:4px solid;border-radius:13px}
+.u25-idcard-premium h4{margin:0 12px 7px;font:800 18px/1.2 Arial,sans-serif}
+.u25-idcard-premium .u25-idcard-role{display:table;min-height:0;margin:0 auto 11px;padding:7px 12px;border-radius:20px;font:800 10px/1.3 Arial,sans-serif}
+.u25-idcard-premium .u25-idcard-rule{height:1px;margin:0 18px 10px;background:#dfe7e2}
+.u25-idcard-body{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:8px;padding:0 16px 54px;text-align:left}
+.u25-idcard-premium .u25-idcard-details{display:grid;align-content:start;gap:8px;padding:0}
+.u25-idcard-premium .u25-idcard-details span{display:grid;gap:2px}
+.u25-idcard-premium .u25-idcard-details small{font:800 7px Arial,sans-serif;letter-spacing:.7px}
+.u25-idcard-premium .u25-idcard-details strong{max-width:100%;font:700 10px Arial,sans-serif;text-align:left;overflow-wrap:anywhere}
+.u25-idcard-qr{display:grid;align-content:center;justify-items:center;gap:6px;padding:8px;border:1px solid #e0e8e3;border-radius:12px;align-self:center}
+.u25-idcard-qr img{width:84px;height:84px;object-fit:contain}
+.u25-idcard-qr small{font:800 7px Arial,sans-serif;letter-spacing:.5px}
+.u25-idcard-premium footer{position:absolute;left:0;right:0;bottom:0;padding:13px 8px;font:800 8px Arial,sans-serif;letter-spacing:1px}
+.u25-card-preview-note{margin:0;color:#6b7e74;font-size:10px;text-align:center}
+@media(max-width:620px){.u25-card-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.u25-card-customizer-title{flex-direction:column}.u25-idcard-preview.u25-idcard-premium{height:550px;min-height:550px}}
+
+/* Separate reusable templates for the Academic Team member directory */
+.u25-directory-template-picker{display:grid;gap:6px;min-width:190px;padding:8px 10px;border:1px solid #cbded2;border-radius:10px;background:#fff;color:#315247;font-size:10px;font-weight:800}
+.u25-directory-template-picker select{width:100%;min-height:34px;padding:6px 9px;border:1px solid #cbded2;border-radius:7px;background:#f8fbf9;color:#173b31;font:700 11px Arial,sans-serif}
+@media(max-width:620px){.u25-directory-template-picker{width:100%;min-width:0}}
