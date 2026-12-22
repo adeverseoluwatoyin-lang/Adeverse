@@ -40,7 +40,6 @@ Deno.serve(async (req) => {
     return json({ error: "ADEVERSE AI is not configured yet. Configure AI_API_KEY and AI_MODEL in Supabase Edge Function secrets." }, 503);
   }
   const origin = req.headers.get("Origin");
-  if (appUrl && origin && origin !== appUrl) return json({ error: "Origin not allowed." }, 403);
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
