@@ -752,12 +752,19 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const routineTargets=characters.map((c,i)=>({x:c.position[0],z:c.position[2],next:0,phase:-1,step:0,index:i}))
   const routineDestination=(c:VirtualCharacter,i:number,hour:number,step:number)=>{
    const role=c.role.toLowerCase()
-   const work=role.includes('microbi')||role.includes('research')||role.includes('doctor')||role.includes('engineer')?[7,0,7]
+   // Residents now commute across the connected geography, not only around the starter island.
+   const islandWork=role.includes('microbi')||role.includes('research')||role.includes('doctor')||role.includes('engineer')?[7,0,7]
     :role.includes('software')||role.includes('architect')||role.includes('lawyer')||role.includes('accountant')?[7,0,-5]
     :role.includes('teacher')||role.includes('journal')||role.includes('urban')?[-7,0,7]
-    :role.includes('designer')||role.includes('photograph')||role.includes('musician')||role.includes('chef')?[0,0,13]:[0,0,0]
-   const social=i%4===0?[-14,0,4]:i%4===1?[14,0,5]:i%4===2?[-13,0,18]:[13,0,19]
-   const base=hour>=9&&hour<16?work:hour>=16&&hour<21?social:hour>=6&&hour<9?[0,0,0]:[c.position[0],0,c.position[2]]
+    :role.includes('designer')||role.includes('photograph')||role.includes('musician')||role.includes('chef')?[0,0,13]:[-4,0,-4]
+   const workRegion=role.includes('farmer')||role.includes('agricultur')||role.includes('veterinar')?WORLD_REGIONS[2]
+    :role.includes('environment')||role.includes('biolog')||role.includes('conserv')||role.includes('ecolog')?WORLD_REGIONS[3]
+    :role.includes('engineer')||role.includes('software')||role.includes('architect')||role.includes('accountant')||role.includes('business')?WORLD_REGIONS[1]:WORLD_REGIONS[0]
+   const work=workRegion.id==='island'?islandWork:[workRegion.spawn[0]+((i%5)-2)*3,0,workRegion.spawn[2]+((i%4)-1.5)*3]
+   const socialRegion=WORLD_REGIONS[1+(i%3)]
+   const social=[socialRegion.spawn[0]+Math.cos(i*1.7)*12,0,socialRegion.spawn[2]+Math.sin(i*1.7)*12]
+   const home=[c.position[0],0,c.position[2]]
+   const base=hour>=9&&hour<16?work:hour>=16&&hour<21?social:hour>=6&&hour<9?home:home
    const angle=(i*2.399+step*1.71)%(Math.PI*2),radius=1.2+(i%4)*.45
    return{x:base[0]+Math.cos(angle)*radius,z:base[2]+Math.sin(angle)*radius}
   }
