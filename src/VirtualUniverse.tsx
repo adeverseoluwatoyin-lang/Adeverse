@@ -222,6 +222,16 @@ function makeFounderAvatar(){
  makeOutfit('winter',0x394e68,0xb6d1e7,'hoodie')
  makeOutfit('beach',0xe4c58e,0x2c9da0)
  makeOutfit('uniform',0x263f68,0xe0e7f1,'coat')
+ makeOutfit('tuxedo',0x11151d,0xc8a65e,'tie')
+ makeOutfit('wedding',0xf2eee5,0xb68a42,'tie')
+ makeOutfit('agbada',0xf0e4c8,0x16734d,'traditional')
+ makeOutfit('kaftan',0xddd2b9,0x8b6b43,'traditional')
+ makeOutfit('academic-gown',0x202a39,0xb88c4c,'coat')
+ makeOutfit('lab-ppe',0xf5f6f2,0x35a79c,'coat')
+ makeOutfit('swimwear',0x167e9a,0xe8f0ff)
+ makeOutfit('denim',0x315578,0x8ba4c0)
+ makeOutfit('polo',0x2b795f,0xf1eee4)
+ makeOutfit('smart-casual',0x536477,0xd8dfe7)
 
  const headGroup=new THREE.Group();headGroup.position.set(0,1.88,0);root.add(headGroup)
  add(new THREE.SphereGeometry(.255,24,18),skin,0,0,0,headGroup)
@@ -384,6 +394,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [walkMode,setWalkMode]=useState(false)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
+ const [avatarCategory,setAvatarCategory]=useState('casual')
  const [avatarOutfit,setAvatarOutfit]=useState('casual')
  const [showGlasses,setShowGlasses]=useState(false)
  const [expanded,setExpanded]=useState(false)
@@ -682,7 +693,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
      <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
      <button className={avatarAction==='swimming'?'active':''} onClick={()=>{setAvatarAction('swimming');setWorldInteraction('Swimming animation activated. Move your avatar into the pool area first.')}}>Swim</button>
     </div>
-    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="casual">Casual wear · hoodie</option><option value="office">Office wear · suit & tie</option><option value="lab">Laboratory wear · coat</option><option value="occasion">Occasion wear · formal</option><option value="traditional">Traditional wear</option><option value="sports">Sportswear</option><option value="sleepwear">Sleepwear</option><option value="business-casual">Business casual</option><option value="scrubs">Medical scrubs</option><option value="chef">Chef uniform</option><option value="winter">Winter clothing</option><option value="beach">Beachwear</option><option value="uniform">Uniform</option></select></label>
+    <label className="vu-avatar-select">Clothing category <select value={avatarCategory} onChange={e=>{setAvatarCategory(e.target.value);const defaults:Record<string,string>={casual:'casual',office:'office',laboratory:'lab',occasion:'occasion',traditional:'traditional',sports:'sports',sleepwear:'sleepwear',travel:'winter',medical:'scrubs',culinary:'chef',academic:'academic-gown',swimming:'swimwear'};setAvatarOutfit(defaults[e.target.value]||'casual')}}><option value="casual">Casual wear</option><option value="office">Office & business</option><option value="laboratory">Laboratory & PPE</option><option value="medical">Medical & clinical</option><option value="academic">Academic attire</option><option value="traditional">Traditional & cultural</option><option value="sports">Sportswear</option><option value="occasion">Occasion, wedding & party</option><option value="sleepwear">Sleepwear</option><option value="swimming">Swimming & beachwear</option><option value="travel">Travel & outdoor</option><option value="culinary">Kitchen & chef wear</option></select></label>
+    <label className="vu-avatar-select">Choose outfit <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}>
+    <option value="casual">Everyday hoodie</option><option value="polo">Casual polo</option><option value="denim">Denim outfit</option><option value="smart-casual">Smart casual</option>
+    <option value="office">Business suit</option><option value="business-casual">Business casual</option><option value="tuxedo">Black-tie tuxedo</option><option value="wedding">Wedding formal</option>
+    <option value="lab">Laboratory coat</option><option value="lab-ppe">Laboratory protective wear</option><option value="scrubs">Medical scrubs</option><option value="chef">Chef uniform</option>
+    <option value="academic-gown">Academic gown</option><option value="traditional">Traditional attire</option><option value="agbada">Agbada-inspired attire</option><option value="kaftan">Kaftan</option>
+    <option value="sports">Sports kit</option><option value="occasion">Evening occasion wear</option><option value="sleepwear">Sleepwear</option><option value="swimwear">Swimwear</option><option value="winter">Cold-weather outfit</option><option value="beach">Beach outfit</option><option value="uniform">Formal uniform</option></select></label>
     <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
     <small>Wardrobe prototype: clothing categories switch distinct 3D outfit layers. More cuts, textures, shoes, accessories and user-designed outfits will follow.</small>
     </div>
