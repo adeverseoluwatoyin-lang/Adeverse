@@ -303,18 +303,20 @@ function makeFounderAvatar(){
  return root
 }
 
-const residenceRooms=['Living Room','Master Bedroom','Personal Study','Private Library','Gaming Room','Entertainment Room','Kitchen','Dining Room','Bathroom','Wardrobe','Guest Reception','Balcony','Garden Terrace'];
+const residenceRooms=['Living Room','Kitchen','Dining Room','Guest Reception','Ground Floor Corridor','Central Staircase','Upper Floor Landing','Master Bedroom','Personal Study','Private Library','Gaming Room','Entertainment Room','Bathroom','Wardrobe','Balcony','Garden Terrace'];
 const officeRooms:Record<string,string[]>={
- executive:['Executive Command Room','Planning & Schedule Room','Correspondence Studio','Finance & Records Room','Projects & Decisions Room'],
- academy:['Academic Director Office','Tutorial Planning Room','Academic Resource Library','Presentation & Lecture Room','Academic Journal Room'],
- research:['Microbiology Laboratory','Microscopy & Sample Identification','Research Library','Virtual Experiment Room'],
- creative:['Graphics Design Studio','Photography Studio','Video Production Suite','Music Production Room','Writing & Publishing Studio'],
- recreation:['Gaming Arena','PC & Console Lounge','Cinema Room','Chess & Brain Games Room','Mystery Investigation Room','Music & Comedy Lounge']
+ executive:['Executive Command Room','Planning & Schedule Room','Correspondence Studio','Finance & Records Room','Ground Floor Corridor','Central Staircase','Upper Floor Landing','Finance & Records Room','Projects & Decisions Room'],
+ academy:['Academic Director Office','Tutorial Planning Room','Academic Resource Library','Presentation & Lecture Room','Ground Floor Corridor','Central Staircase','Upper Floor Landing','Academic Journal Room'],
+ research:['Microbiology Laboratory','Microscopy & Sample Identification','Research Library','Ground Floor Corridor','Central Staircase','Upper Floor Landing','Virtual Experiment Room'],
+ creative:['Graphics Design Studio','Photography Studio','Video Production Suite','Music Production Room','Ground Floor Corridor','Central Staircase','Upper Floor Landing','Writing & Publishing Studio'],
+ recreation:['Gaming Arena','PC & Console Lounge','Cinema Room','Chess & Brain Games Room','Ground Floor Corridor','Central Staircase','Upper Floor Landing','Mystery Investigation Room','Music & Comedy Lounge']
 };
 const socialRooms:Record<string,string[]>={nigeria:['Lagos Courtyard Cafe','Garden Gathering Pavilion'],uk:['Riverside Lounge','London Tea Room'],france:['Paris Art Gallery','Salon & Atelier'],uae:['Marina Sky Lounge','Desert Garden Terrace']};
 const roomsFor=(place:Place)=>place.id==='residence'?residenceRooms:(socialRooms[place.id]||officeRooms[place.id]||['Main Hall','Work Room','Resource Room']);
 function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
- const room=new THREE.Group();room.userData.interior=true;room.position.set(...place.position);
+ const room=new THREE.Group();room.userData.interior=true;
+ const upperFloor=/Upper Floor|Second Floor/.test(roomName);const floorHeight=upperFloor?4.4:0;
+ room.position.set(place.position[0],place.position[1]+floorHeight,place.position[2]);
  const styles:Record<string,{wall:number;floor:number;accent:number;dark:number;soft:number}> = {
   residence:{wall:0xe9e0d2,floor:0x8a6247,accent:0xc18a45,dark:0x35475a,soft:0xb78c72},
   executive:{wall:0xdce5ec,floor:0x34485c,accent:0xb98b48,dark:0x1c2b3a,soft:0x8396a5},
@@ -355,7 +357,22 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  const desk=()=>{mark(add(new THREE.BoxGeometry(2.5,.16,1),accent,-1.7,1.15,-2.2),'Work at the desk','sitting');for(const x of [-2.65,-.75])add(new THREE.BoxGeometry(.12,1.1,.12),dark,x,.58,-2.2);add(new THREE.BoxGeometry(1.25,.85,.08),dark,-1.7,1.8,-2.95);add(new THREE.BoxGeometry(.8,.08,.55),metal,-1.7,1.3,-2.1)};
  const shelf=()=>{mark(add(new THREE.BoxGeometry(1.4,2.4,.35),dark,3.1,1.25,-2.8),'Browse the books and records');for(let i=0;i<4;i++)add(new THREE.BoxGeometry(1.28,.08,.4),accent,3.1,.35+i*.55,-2.55);for(let i=0;i<8;i++)add(new THREE.BoxGeometry(.13,.34,.18),i%2?soft:accent,2.65+(i%4)*.28,.58+Math.floor(i/4)*.55,-2.52)};
  const tv=()=>{mark(add(new THREE.BoxGeometry(2.3,1.3,.12),dark,0,1.8,-3.12),'Watch the screen','sitting');add(new THREE.BoxGeometry(2.7,.12,.65),accent,0,.55,-2.5)};
- if(roomName==='Master Bedroom'){bed();add(new THREE.BoxGeometry(.8,.7,.8),accent,2.7,.42,-2.4)}
+ if(roomName.includes('Corridor')){
+  add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);
+  for(const x of [-3.4,3.4]){add(new THREE.BoxGeometry(.18,3.7,7),wall,x,1.9,0);for(const z of [-2.4,0,2.4])add(new THREE.BoxGeometry(.12,.12,.12),accent,x*.92,2.7,z)}
+  for(const z of [-2.5,0,2.5]){add(new THREE.BoxGeometry(1.1,.12,.12),accent,0,2.65,z);add(new THREE.BoxGeometry(.12,2.6,.12),accent,-.55,1.35,z);add(new THREE.BoxGeometry(.12,2.6,.12),accent,.55,1.35,z)}
+  add(new THREE.BoxGeometry(2.4,.16,.8),soft,0,.55,-1.4);add(new THREE.BoxGeometry(.9,1.2,.08),dark,0,1.5,-3.2);
+ }else if(roomName.includes('Staircase')){
+  for(let i=0;i<11;i++){const step=add(new THREE.BoxGeometry(2.2,.18,.55),floor,-1.2+i*.22,.18+i*.31,2.55-i*.48);step.position.y=.18+i*.31;step.position.z=2.55-i*.48}
+  for(const x of [-1.25,1.25]){const rail=add(new THREE.BoxGeometry(.1,3.8,.1),accent,x,2.1,-.1);rail.rotation.x=-.72;for(let i=0;i<7;i++)add(new THREE.BoxGeometry(.08,.9,.08),metal,x,.55+i*.4,1.8-i*.4)}
+  add(new THREE.BoxGeometry(3.5,.14,1.1),accent,0,.1,2.7);
+ }else if(roomName.includes('Upper Floor Landing')){
+  add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);
+  for(const x of [-3.4,3.4])add(new THREE.BoxGeometry(.18,3.7,7),wall,x,1.9,0);
+  add(new THREE.BoxGeometry(2.5,.12,1.1),accent,0,.85,-1.3);add(new THREE.BoxGeometry(1.1,.9,.7),soft,0,.5,-.2);
+ }else if(roomName.includes('Upper Floor Study')){
+  desk();shelf();add(new THREE.BoxGeometry(1.5,.9,.1),dark,2.6,1.6,-3.2);
+ }else if(roomName==='Master Bedroom'){bed();add(new THREE.BoxGeometry(.8,.7,.8),accent,2.7,.42,-2.4)}
  else if(roomName==='Personal Study'){desk();shelf();add(new THREE.BoxGeometry(.8,.9,.8),soft,-1.7,.5,-.95)}
  else if(roomName==='Private Library'){shelf();add(new THREE.BoxGeometry(2.5,.16,1.2),accent,0,.85,-1.2);add(new THREE.BoxGeometry(1.2,.8,.9),soft,0,.45,.2)}
  else if(roomName==='Gaming Room'){add(new THREE.BoxGeometry(2.4,1.4,.12),dark,0,2,-3.12);add(new THREE.BoxGeometry(2.1,.12,.8),accent,0,.9,-1.8);for(const x of [-1.7,1.7])add(new THREE.BoxGeometry(.8,.9,.8),soft,x,.5,-1.8);for(const x of [-.65,.65])add(new THREE.BoxGeometry(.22,.22,.22),metal,x,1.7,-2.95)}
@@ -650,7 +667,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId===place.id)o.visible=false})
   const roomName=roomsFor(place)[0]
-  e.player.position.set(place.position[0],0,place.position[2]+1.55)
+  e.player.position.set(place.position[0],place.position[1],place.position[2]+1.55)
   e.player.rotation.y=Math.PI
   interiorRef.current=createInterior(e.scene,place,roomName)
   setActiveRoom(roomName)
@@ -662,16 +679,17 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const e=engine.current;if(!e||!insidePlace)return
   if(interiorRef.current)e.scene.remove(interiorRef.current)
   interiorRef.current=createInterior(e.scene,insidePlace,roomName);setActiveRoom(roomName)
-  e.player.position.set(insidePlace.position[0],0,insidePlace.position[2]+1.55)
-  e.camera.position.set(insidePlace.position[0]+5,3.5,insidePlace.position[2]+6)
-  e.controls.target.set(insidePlace.position[0],1.1,insidePlace.position[2]+.2);e.controls.update();setWalkMode(true)
+  const upperFloor=/Upper Floor|Second Floor/.test(roomName);const levelY=insidePlace.position[1]+(upperFloor?4.4:0)
+  e.player.position.set(insidePlace.position[0],levelY,insidePlace.position[2]+1.55)
+  e.camera.position.set(insidePlace.position[0]+5,levelY+3.5,insidePlace.position[2]+6)
+  e.controls.target.set(insidePlace.position[0],levelY+1.1,insidePlace.position[2]+.2);e.controls.update();setWalkMode(true)
  }
  const exitInterior=()=>{
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
   const doorwayZ=insidePlace?insidePlace.position[2]+5.2:3.5
-  e.player.position.set(insidePlace?.position[0]||0,0,doorwayZ)
+  e.player.position.set(insidePlace?.position[0]||0,insidePlace?.position[1]||0,doorwayZ)
   e.controls.minDistance=2.1;e.controls.maxDistance=90;e.controls.maxPolarAngle=Math.PI*.48
   e.controls.enabled=false;e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8);e.controls.target.set(e.player.position.x,1,e.player.position.z);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room');setWalkMode(true)
  }
