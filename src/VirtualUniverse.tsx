@@ -455,6 +455,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [roomDoorRequest,setRoomDoorRequest]=useState<string|null>(null)
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
+ const [sprint,setSprint]=useState(false)
+ const mobileMoveTimer=useRef<number|null>(null)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const [avatarCategory,setAvatarCategory]=useState('casual')
@@ -600,7 +602,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const hit=hits.find(h=>h.object.userData.placeId)
    if(hit){const p=places.find(x=>x.id===hit.object.userData.placeId);if(p)setSelected(p)}
   }
-  renderer.domElement.addEventListener('dblclick',onClick)
+  renderer.domElement.addEventListener('click',onClick)
   let frame=0
   const clock=new THREE.Clock()
   const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
@@ -628,7 +630,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   animate()
   const resize=()=>{if(!host.current)return;camera.aspect=host.current.clientWidth/host.current.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.current.clientWidth,host.current.clientHeight)}
   const observer=new ResizeObserver(resize);observer.observe(el)
-  return()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('dblclick',onClick);controls.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const mats=Array.isArray(m.material)?m.material:[m.material];mats.forEach(x=>x.dispose())}});renderer.dispose();renderer.domElement.remove();engine.current=null}
+  return()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('click',onClick);controls.dispose();scene.traverse(o=>{const m=o as THREE.Mesh;if(m.geometry)m.geometry.dispose();if(m.material){const mats=Array.isArray(m.material)?m.material:[m.material];mats.forEach(x=>x.dispose())}});renderer.dispose();renderer.domElement.remove();engine.current=null}
  },[])
 
  useEffect(()=>{
@@ -732,9 +734,11 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   setMeetingPlace(place.id)
   try{localStorage.setItem('adeverse-social-meeting-place',place.id)}catch{}
  }
+ const stopMobileMove=()=>{if(mobileMoveTimer.current!==null){window.clearInterval(mobileMoveTimer.current);mobileMoveTimer.current=null}}
+ const startMobileMove=(dx:number,dz:number)=>{stopMobileMove();mobileMove(dx,dz);mobileMoveTimer.current=window.setInterval(()=>mobileMove(dx,dz),55)}
  const mobileMove=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
-  if(insidePlace||transportMode==='walk'){move(dx*.55,dz*.55);return}
+  if(insidePlace||transportMode==='walk'){move(dx*(sprint?1.05:.55),dz*(sprint?1.05:.55));return}
   if(dx)e.player.rotation.y+=dx*.14
   if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-24,24);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-24,24)}
   const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:e.transportModels.plane
@@ -760,12 +764,14 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
    if(vehicle){vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y}
    e.controls.target.set(e.player.position.x,e.player.position.y+1,e.player.position.z)
-   e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6)
+   e.camera.position.x+=dx;e.camera.position.z+=dz
   }else{
    e.camera.position.x+=dx;e.camera.position.z+=dz;e.controls.target.x+=dx;e.controls.target.z+=dz
   }
   e.controls.update()
  }
+ useEffect(()=>()=>stopMobileMove(),[])
+
  useEffect(()=>{
   const e=engine.current;if(!e)return
   const night=worldTime==='night',sunset=worldTime==='sunset'
@@ -782,7 +788,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  useEffect(()=>{
   const e=engine.current
   if(e){
-   e.controls.enabled=!walkMode
+   e.controls.enabled=true
    if(walkMode){e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.target.set(e.player.position.x,e.player.position.y+1,e.player.position.z)}
   }
   if(!walkMode)return
@@ -790,7 +796,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const down=(ev:KeyboardEvent)=>{if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();keys.add(ev.key.toLowerCase())}}
   const up=(ev:KeyboardEvent)=>keys.delete(ev.key.toLowerCase())
   let frame=0
-  const tick=()=>{const e=engine.current;if(e){const speed=transportMode==='walk'?.12:transportMode==='car'?.22:transportMode==='motorcycle'?.29:.42;let dx=0,dz=0;
+  const tick=()=>{const e=engine.current;if(e){const speed=transportMode==='walk'?(sprint?.2:.12):transportMode==='car'?.22:transportMode==='motorcycle'?.29:.42;let dx=0,dz=0;
    if(transportMode==='walk'){if(keys.has('w')||keys.has('arrowup'))dz-=speed;if(keys.has('s')||keys.has('arrowdown'))dz+=speed;if(keys.has('a')||keys.has('arrowleft'))dx-=speed;if(keys.has('d')||keys.has('arrowright'))dx+=speed;if(dx||dz)move(dx,dz)}
    else{const turning=(keys.has('a')||keys.has('arrowleft')?-1:0)+(keys.has('d')||keys.has('arrowright')?1:0);if(turning)e.player.rotation.y+=turning*(transportMode==='airplane'?.025:.035);const throttle=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);if(throttle){dx=Math.sin(e.player.rotation.y)*speed*throttle;dz=Math.cos(e.player.rotation.y)*speed*throttle;move(dx,dz)}if(transportMode==='airplane'){if(keys.has(' '))e.player.position.y=Math.min(18,e.player.position.y+.12);if(keys.has('shift'))e.player.position.y=Math.max(0,e.player.position.y-.12)}}
   }frame=requestAnimationFrame(tick)}
@@ -810,7 +816,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
    {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()} <small>WASD / ARROWS / JOYSTICK · WALK TO THE ENTRANCE TO EXIT</small></span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
-   <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>mobileMove(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>mobileMove(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>mobileMove(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>mobileMove(1,0)}>›</button></div>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>
+   <div className="vu-joystick" onContextMenu={e=>e.preventDefault()}><button aria-label="Move forward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,-1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}><Navigation size={17}/></button><div><button aria-label="Move left" onPointerDown={e=>{e.preventDefault();startMobileMove(-1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>‹</button><button aria-label="Move backward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>⌄</button><button aria-label="Move right" onPointerDown={e=>{e.preventDefault();startMobileMove(1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>›</button></div><button className={sprint?'active':''} onClick={()=>setSprint(v=>!v)}>{sprint?'RUNNING':'RUN'}</button>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>
   </div>
   <section className={menuOpen?'vu-menu-drawer open':'vu-menu-drawer'}>
    <button className="vu-menu-handle" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>
