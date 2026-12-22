@@ -139,7 +139,11 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     if (error) {
       if (uploadedFile) await supabase.storage.from('executive-office-files').remove([uploadedFile.path])
       setMessage('Could not save this record: ' + error.message)
-    } else { setFormOpen(false); setForm(emptyForm); setEditingId(null); setAttachment(null); await loadRecords() }
+    } else {
+      const previousFile = editingId ? records.find(record => record.id === editingId)?.file_path : null
+      if (uploadedFile && previousFile) await supabase.storage.from('executive-office-files').remove([previousFile])
+      setFormOpen(false); setForm(emptyForm); setEditingId(null); setAttachment(null); await loadRecords()
+    }
     setSaving(false)
   }
   function exportRecords() {
@@ -174,15 +178,22 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     win.document.write(html); win.document.close()
   }
 
-  function escapeHtml(value: string) { return value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] ?? char)) }
+  function escapeHtml(value: string) {
+    const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+    return value.replace(/[&<>"']/g, char => entities[char] ?? char)
+  }
 
   async function removeRecord(id: string) {
     if (!supabase || !window.confirm('Delete this office record permanently?')) return
     const { data: auth } = await supabase.auth.getUser()
     if (!auth.user) { setMessage('Your session has expired. Sign in again before deleting records.'); return }
+    const record = records.find(item => item.id === id)
     const { error } = await supabase.from('executive_office_records').delete().eq('id', id).eq('owner_id', auth.user.id)
     if (error) setMessage('Could not delete record: ' + error.message)
-    else setRecords(old => old.filter(r => r.id !== id))
+    else {
+      if (record?.file_path) await supabase.storage.from('executive-office-files').remove([record.file_path])
+      setRecords(old => old.filter(r => r.id !== id))
+    }
   }
   async function toggleComplete(record: OfficeRecord) {
     if (!supabase) return
