@@ -121,32 +121,32 @@ function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  return {root,armL,armR,head,legs}
 }
 
-function createInterior(scene:THREE.Scene,place:Place){
+const residenceRooms=['Living Room','Master Bedroom','Personal Study','Private Library','Gaming Room','Entertainment Room','Kitchen','Dining Room','Bathroom','Wardrobe','Guest Reception','Balcony','Garden Terrace'];
+function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  const room=new THREE.Group();room.userData.interior=true;room.position.set(...place.position);
- const wall=new THREE.MeshStandardMaterial({color:0xd9d6cd,roughness:.9});
- const floor=new THREE.MeshStandardMaterial({color:0x765c49,roughness:.85});
- const accent=new THREE.MeshStandardMaterial({color:place.colour,roughness:.55});
- const dark=new THREE.MeshStandardMaterial({color:0x35475a,roughness:.65});
+ const wall=new THREE.MeshStandardMaterial({color:0xd9d6cd,roughness:.9}),floor=new THREE.MeshStandardMaterial({color:0x765c49,roughness:.85}),accent=new THREE.MeshStandardMaterial({color:place.colour,roughness:.55}),dark=new THREE.MeshStandardMaterial({color:0x35475a,roughness:.65}),soft=new THREE.MeshStandardMaterial({color:0x9b7861,roughness:.92}),metal=new THREE.MeshStandardMaterial({color:0x8798a5,metalness:.65,roughness:.3});
  const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;room.add(o);return o};
- add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);
- add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);
- add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);
- add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);
- add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
- add(new THREE.BoxGeometry(3,.035,2),accent,0,.17,.2);
- add(new THREE.BoxGeometry(2.6,.12,1.25),dark,0,.55,-1.35);
- add(new THREE.BoxGeometry(2.8,.65,.16),dark,0,.92,-1.9);
- for(const x of [-1.1,1.1])add(new THREE.BoxGeometry(.14,.48,.14),accent,x,.28,-1.35);
- add(new THREE.BoxGeometry(2.1,.14,.85),accent,-2.45,1.15,-2.65);
- add(new THREE.BoxGeometry(.12,1.1,.12),dark,-3.25,.58,-2.65);
- add(new THREE.BoxGeometry(.12,1.1,.12),dark,-1.65,.58,-2.65);
- add(new THREE.BoxGeometry(.75,.75,.08),dark,-2.45,1.65,-3.28);
- add(new THREE.BoxGeometry(1.5,1.8,.3),dark,3.45,1,-2.9);
- for(let i=0;i<3;i++)add(new THREE.BoxGeometry(1.35,.07,.34),accent,3.45,.45+i*.58,-2.68);
- const lamp=new THREE.PointLight(0xffd59a,18,12);lamp.position.set(0,3.45,0);room.add(lamp);
- scene.add(room);return room
+ add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
+ add(new THREE.BoxGeometry(2.1,1.35,.07),new THREE.MeshStandardMaterial({color:0x75b9d1,emissive:0x1d4658,roughness:.2}),0,2.45,-3.38);for(const x of [-1.2,1.2])add(new THREE.BoxGeometry(.22,1.7,.12),accent,x,2.4,-3.3);
+ const bed=()=>{add(new THREE.BoxGeometry(2.3,.42,3),dark,0,.42,-1.2);add(new THREE.BoxGeometry(2.15,.18,1.15),soft,0,.72,-1.85);add(new THREE.BoxGeometry(2.35,.22,.2),accent,0,.88,-2.72);for(const x of [-.65,.65])add(new THREE.BoxGeometry(.7,.2,.55),wall,x,.85,-2.1)};
+ const sofa=()=>{add(new THREE.BoxGeometry(2.9,.38,1),soft,0,.58,-1.65);add(new THREE.BoxGeometry(2.9,.65,.25),dark,0,.95,-2.05);for(const x of [-1.3,1.3])add(new THREE.BoxGeometry(.28,.65,1),accent,x,.85,-1.65);add(new THREE.BoxGeometry(1.1,.12,.65),dark,0,.38,-.25)};
+ const desk=()=>{add(new THREE.BoxGeometry(2.5,.16,1),accent,-1.7,1.15,-2.2);for(const x of [-2.65,-.75])add(new THREE.BoxGeometry(.12,1.1,.12),dark,x,.58,-2.2);add(new THREE.BoxGeometry(1.25,.85,.08),dark,-1.7,1.8,-2.95);add(new THREE.BoxGeometry(.8,.08,.55),metal,-1.7,1.3,-2.1)};
+ const shelf=()=>{add(new THREE.BoxGeometry(1.4,2.4,.35),dark,3.1,1.25,-2.8);for(let i=0;i<4;i++)add(new THREE.BoxGeometry(1.28,.08,.4),accent,3.1,.35+i*.55,-2.55);for(let i=0;i<8;i++)add(new THREE.BoxGeometry(.13,.34,.18),i%2?soft:accent,2.65+(i%4)*.28,.58+Math.floor(i/4)*.55,-2.52)};
+ const tv=()=>{add(new THREE.BoxGeometry(2.3,1.3,.12),dark,0,1.8,-3.12);add(new THREE.BoxGeometry(2.7,.12,.65),accent,0,.55,-2.5)};
+ if(roomName==='Master Bedroom'){bed();add(new THREE.BoxGeometry(.8,.7,.8),accent,2.7,.42,-2.4)}
+ else if(roomName==='Personal Study'){desk();shelf();add(new THREE.BoxGeometry(.8,.9,.8),soft,-1.7,.5,-.95)}
+ else if(roomName==='Private Library'){shelf();add(new THREE.BoxGeometry(2.5,.16,1.2),accent,0,.85,-1.2);add(new THREE.BoxGeometry(1.2,.8,.9),soft,0,.45,.2)}
+ else if(roomName==='Gaming Room'){add(new THREE.BoxGeometry(2.4,1.4,.12),dark,0,2,-3.12);add(new THREE.BoxGeometry(2.1,.12,.8),accent,0,.9,-1.8);for(const x of [-1.7,1.7])add(new THREE.BoxGeometry(.8,.9,.8),soft,x,.5,-1.8);for(const x of [-.65,.65])add(new THREE.BoxGeometry(.22,.22,.22),metal,x,1.7,-2.95)}
+ else if(roomName==='Entertainment Room'){sofa();tv();add(new THREE.CylinderGeometry(.55,.55,.12,20),accent,0,.45,.5)}
+ else if(roomName==='Kitchen'){add(new THREE.BoxGeometry(3.5,1,.7),accent,0,.65,-2.7);add(new THREE.BoxGeometry(1.1,.9,.65),dark,-2.6,.65,-1.7);add(new THREE.BoxGeometry(1.1,.9,.65),dark,2.6,.65,-1.7);add(new THREE.BoxGeometry(2.2,.12,1.2),metal,0,1.2,-1.7)}
+ else if(roomName==='Dining Room'){add(new THREE.BoxGeometry(2.1,.14,1.2),accent,0,.95,-1);for(const x of [-1.5,1.5])for(const z of [-1.7,-.3])add(new THREE.BoxGeometry(.65,.9,.65),soft,x,.48,z)}
+ else if(roomName==='Bathroom'){add(new THREE.BoxGeometry(2.3,.55,1.2),wall,-1.9,.45,-2);add(new THREE.BoxGeometry(1.1,1.1,1.1),metal,2.3,.65,-2);add(new THREE.CylinderGeometry(.42,.42,.15,20),wall,2.3,1.25,-2);add(new THREE.BoxGeometry(1.3,1.6,.12),metal,0,1.8,-3.15)}
+ else if(roomName==='Wardrobe'){for(const x of [-2.4,-.8,.8,2.4]){add(new THREE.BoxGeometry(1.3,3,.45),dark,x,1.6,-2.9);add(new THREE.BoxGeometry(1.12,.08,.5),accent,x,2.2,-2.6);add(new THREE.BoxGeometry(1.12,.08,.5),accent,x,1.2,-2.6)}}
+ else if(roomName==='Balcony'||roomName==='Garden Terrace'){add(new THREE.BoxGeometry(7,.12,.18),metal,0,1.05,-2.9);for(const x of [-3,-1.5,0,1.5,3])add(new THREE.BoxGeometry(.1,1.1,.1),metal,x,.55,-2.9);sofa()}
+ else if(roomName==='Guest Reception'){sofa();add(new THREE.BoxGeometry(1.5,.12,1),accent,0,.55,.2);shelf()}
+ else {sofa();tv();add(new THREE.BoxGeometry(1.1,.7,.8),accent,-2.7,.45,-2.3)}
+ const lamp=new THREE.PointLight(0xffd59a,18,12);lamp.position.set(0,3.45,0);room.add(lamp);const ceiling=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),new THREE.MeshStandardMaterial({color:0xffe0a8,emissive:0xffc66e,emissiveIntensity:1.6}));ceiling.position.set(0,3.75,0);room.add(ceiling);scene.add(room);return room
 }
-
 function tree(scene:THREE.Scene,x:number,z:number,scale=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.19*scale,1.15*scale,7),new THREE.MeshStandardMaterial({color:0x79543c}))
  trunk.position.set(x,.58*scale,z);trunk.castShadow=true;scene.add(trunk)
