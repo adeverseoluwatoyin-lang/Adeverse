@@ -313,7 +313,22 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  else if(roomName.includes('Finance')||roomName.includes('Records')||roomName.includes('Library')){shelf();desk();for(let i=0;i<5;i++)add(new THREE.BoxGeometry(.16,.28,.2),i%2?accent:soft,2.55+i*.16,.75,-2.25)}
  else if(roomName.includes('Graphics')||roomName.includes('Photography')){desk();for(const x of [-1.2,1.2]){add(new THREE.BoxGeometry(1,.72,.08),dark,x,1.8,-3.1);add(new THREE.BoxGeometry(.12,.12,.12),accent,x,1.35,-3)}}
  else if(roomName.includes('Video')||roomName.includes('Music')||roomName.includes('Gaming')||roomName.includes('PC & Console')){add(new THREE.BoxGeometry(3.3,1.55,.14),dark,0,1.9,-3.12);for(const x of [-2.2,0,2.2]){add(new THREE.BoxGeometry(1.1,.12,.7),accent,x,.92,-1.8);add(new THREE.BoxGeometry(.72,.9,.7),soft,x,.5,-1.15)}}
- else if(roomName.includes('Laboratory')||roomName.includes('Microscopy')||roomName.includes('Experiment')){add(new THREE.BoxGeometry(3.2,.16,1.2),accent,0,1,-1.2);for(const x of [-1.15,0,1.15]){add(new THREE.CylinderGeometry(.12,.16,.8,12),metal,x,1.48,-1.2);add(new THREE.SphereGeometry(.23,12,10),dark,x,1.95,-1.2);add(new THREE.CylinderGeometry(.35,.35,.08,16),soft,x,.55,-1.2)}shelf()}
+ else if(roomName.includes('Laboratory')||roomName.includes('Microscopy')||roomName.includes('Experiment')){
+  add(new THREE.BoxGeometry(3.8,.16,1.35),accent,0,1,-1.2)
+  for(const x of [-1.35,0,1.35]){
+   add(new THREE.CylinderGeometry(.12,.16,.8,12),metal,x,1.48,-1.2)
+   add(new THREE.SphereGeometry(.23,12,10),dark,x,1.95,-1.2)
+   add(new THREE.CylinderGeometry(.35,.35,.08,16),soft,x,.55,-1.2)
+  }
+  // Distinct educational lab stations: microscope, sample racks, reagent bottles and mixing station.
+  add(new THREE.BoxGeometry(.7,.18,.55),dark,-2.7,1.1,-1.2)
+  add(new THREE.CylinderGeometry(.12,.12,.45,12),metal,-2.7,1.42,-1.2)
+  add(new THREE.SphereGeometry(.2,12,10),dark,-2.7,1.72,-1.2)
+  for(let i=0;i<6;i++){add(new THREE.CylinderGeometry(.09,.09,.34,10),i%2?glass:soft,-2.8+(i%3)*.28,.42,-2.5+Math.floor(i/3)*.3)}
+  add(new THREE.BoxGeometry(1.5,.14,.8),dark,2.35,.9,-1.5)
+  for(let i=0;i<4;i++)add(new THREE.CylinderGeometry(.1,.1,.48,10),i%2?accent:glass,1.85+i*.32,1.2,-1.5)
+  shelf()
+ }
  else if(roomName.includes('Cinema')||roomName.includes('Entertainment')){sofa();tv();for(const x of [-1.8,1.8])add(new THREE.BoxGeometry(.65,.5,.65),accent,x,.45,.5)}
  else if(roomName.includes('Chess')||roomName.includes('Mystery')){add(new THREE.BoxGeometry(2.2,.14,2.2),accent,0,.9,-.7);for(let i=0;i<4;i++)for(let j=0;j<4;j++)add(new THREE.BoxGeometry(.48,.035,.48),(i+j)%2?dark:wall,-.72+i*.48,.99,-1.42+j*.48);shelf()}
  else {sofa();tv();add(new THREE.BoxGeometry(1.1,.7,.8),accent,-2.7,.45,-2.3)}
@@ -350,6 +365,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const moodRef=useRef('Curious')
  const updateMood=(mood:string)=>{moodRef.current=mood;setCharacterMood(mood)}
  const [guestToInvite,setGuestToInvite]=useState('amara')
+ const [labSample,setLabSample]=useState('pond-water')
+ const [labAction,setLabAction]=useState('microscopy')
+ const [labResult,setLabResult]=useState('Select a specimen and run a virtual test to see an educational result.')
+ const [transportMode,setTransportMode]=useState<'walk'|'car'|'motorcycle'|'airplane'>('walk')
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
 
  useEffect(()=>{
@@ -575,10 +594,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const down=(ev:KeyboardEvent)=>{if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();keys.add(ev.key.toLowerCase())}}
   const up=(ev:KeyboardEvent)=>keys.delete(ev.key.toLowerCase())
   let frame=0
-  const tick=()=>{const e=engine.current;if(e){const speed=.12;let dx=0,dz=0;if(keys.has('w')||keys.has('arrowup'))dz-=speed;if(keys.has('s')||keys.has('arrowdown'))dz+=speed;if(keys.has('a')||keys.has('arrowleft'))dx-=speed;if(keys.has('d')||keys.has('arrowright'))dx+=speed;if(dx||dz)move(dx,dz)}frame=requestAnimationFrame(tick)}
+  const tick=()=>{const e=engine.current;if(e){const speed=transportMode==='walk'?.12:transportMode==='car'?.3:transportMode==='motorcycle'?.38:.62;let dx=0,dz=0;if(keys.has('w')||keys.has('arrowup'))dz-=speed;if(keys.has('s')||keys.has('arrowdown'))dz+=speed;if(keys.has('a')||keys.has('arrowleft'))dx-=speed;if(keys.has('d')||keys.has('arrowright'))dx+=speed;if(dx||dz)move(dx,dz)}frame=requestAnimationFrame(tick)}
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);tick()
   return()=>{cancelAnimationFrame(frame);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}
- },[walkMode])
+ },[walkMode,transportMode])
 
  return <section className={expanded?'virtual-universe expanded':'virtual-universe'}>
   <header className="vu-top"><button className="vu-back" onClick={onClose}><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="vu-brand"><span>✦</span><div><strong>ADEVERSE VIRTUAL UNIVERSE</strong><small>WORLD BUILDING · PHASE 02</small></div></div><div className="vu-top-actions"><button onClick={()=>setQuality(q=>q==='high'?'balanced':'high')}>{quality==='high'?'High detail':'Balanced'}</button><button aria-label={expanded?'Exit fullscreen':'Expand universe'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button><button aria-label="Close universe" onClick={onClose}><X size={17}/></button></div></header>
@@ -599,7 +618,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <span className="vu-menu-toggle">{menuOpen?<ChevronDown size={19}/>:<ChevronUp size={19}/>}</span>
    </button>
    <div className="vu-menu-content">
-    <div className="vu-avatar-panel">
+    <div className="vu-transport-panel"><strong>TRANSPORT & TRAVEL</strong><div>{(['walk','car','motorcycle','airplane'] as const).map(mode=><button key={mode} className={transportMode===mode?'active':''} onClick={()=>{setTransportMode(mode);setWalkMode(true);if(mode==='airplane'){const e=engine.current;if(e){e.player.position.set(-18,0,20);e.camera.position.set(-11,6,28);e.controls.target.copy(e.player.position);e.controls.update()}}}}>{mode==='walk'?'Walk':mode==='car'?'Car':mode==='motorcycle'?'Motorcycle':'Airplane'}</button>)}</div><small>Choose a travel mode, then use WASD or arrow keys. Vehicle speed and movement are early prototypes; full driving, steering, flight and boarding animations are planned.</small></div>
+   <div className="vu-avatar-panel">
     <div className="vu-avatar-title"><span>YOUR AVATAR</span><strong>Founder avatar</strong></div>
     <div className="vu-avatar-actions"><button type="button" onClick={()=>{const e=engine.current;if(e){e.controls.target.copy(e.player.position).y+=1.1;e.camera.position.set(e.player.position.x+3,e.player.position.y+2.3,e.player.position.z+4);e.controls.update()}}}>Focus me</button>
      <button className={avatarAction==='standing'?'active':''} onClick={()=>{setAvatarAction('standing');setWalkMode(false)}}>Stand</button>
@@ -611,6 +631,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
     <small>Avatar appearance and actions are an early 3D prototype. More clothing, accessories, furniture interactions and daily-life systems are planned.</small>
     </div>
+   {insidePlace?.id==='research'&&/(Laboratory|Microscopy|Experiment)/.test(activeRoom)&&<div className="vu-lab-panel"><div><span>VIRTUAL SCIENCE LAB</span><strong>Specimen & Experiment Bench</strong></div><label>Specimen<select value={labSample} onChange={e=>setLabSample(e.target.value)}><option value="pond-water">Pond water</option><option value="soil">Soil suspension</option><option value="yeast">Yeast culture (teaching sample)</option><option value="onion">Onion epidermis</option><option value="milk">Milk sample</option></select></label><label>Procedure<select value={labAction} onChange={e=>setLabAction(e.target.value)}><option value="microscopy">Microscopy observation</option><option value="staining">Simple staining simulation</option><option value="mixture">Prepare a mixture</option><option value="culture">Culture interpretation</option><option value="identification">Sample identification</option></select></label><button onClick={()=>{const samples:Record<string,string>={'pond-water':'Pond water','soil':'Soil suspension','yeast':'Yeast teaching culture','onion':'Onion epidermis','milk':'Milk sample'};const results:Record<string,string>={microscopy:'Microscopy simulation: review the virtual field for cells, debris and movement. This is a teaching illustration, not a real diagnostic result.',staining:'Staining simulation: the virtual slide shows differential contrast. Compare cell shape and arrangement; stain response alone is not a clinical identification.',mixture:'Mixture simulation: combine the selected teaching specimen with a virtual diluent and observe dispersion, turbidity and settling. No real chemical recipe is provided.',culture:'Culture interpretation: inspect the simulated growth pattern and record colony morphology. This is not a pathogen identification or clinical result.',identification:'Identification exercise: compare visible features with the learning reference and record a provisional educational classification.'};setLabResult(samples[labSample]+' · '+results[labAction])}}>Run virtual experiment</button><p>{labResult}</p><small>Educational simulation only. Results are illustrative, not real laboratory measurements, medical diagnoses or validated protocols.</small></div>}
    {insidePlace&&<div className="vu-guest-invite"><strong>BRING SOMEONE INSIDE</strong><div><select value={guestToInvite} onChange={e=>setGuestToInvite(e.target.value)}>{characters.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button onClick={inviteGuestInside}>Invite resident</button></div><small>Moves the selected virtual resident into this room with you. Natural AI conversations will arrive in the later AI phase.</small></div>}
    {insidePlace&&<div className="vu-room-dock"><strong>{insidePlace.id==='residence'?'YOUR HOUSE · EXPLORE ROOMS':insidePlace.title.toUpperCase()+' · EXPLORE SPACES'}</strong><div>{roomsFor(insidePlace).map(room=><button key={room} className={activeRoom===room?'active':''} onClick={()=>changeRoom(room)}>{room}</button>)}</div></div>}
    <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
