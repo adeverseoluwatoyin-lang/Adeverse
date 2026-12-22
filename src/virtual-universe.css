@@ -46,3 +46,20 @@
  .vu-menu-content .vu-landmark-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.vu-menu-content{transition:none}}
+
+
+/* Founder avatar customisation and everyday pose controls */
+.vu-avatar-panel{margin:14px 16px 18px;padding:15px;border:1px solid #d8b56c55;border-radius:15px;background:linear-gradient(145deg,#142d42,#0d2032);color:#edf4f8;display:grid;gap:11px}
+.vu-avatar-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vu-avatar-title span{font-size:9px;letter-spacing:1.6px;color:#e3c58d}
+.vu-avatar-title strong{font-size:13px}
+.vu-avatar-actions{display:flex;flex-wrap:wrap;gap:7px}
+.vu-avatar-actions button{min-height:38px;padding:7px 13px;border:1px solid #ffffff25;border-radius:10px;background:#203c53;color:#e8f0f7;font-size:11px;cursor:pointer}
+.vu-avatar-actions button.active,.vu-avatar-actions button:hover{background:#d9b66e;color:#152333;border-color:#d9b66e}
+.vu-avatar-select{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#b8c9d8;font-size:11px}
+.vu-avatar-select select{max-width:65%;min-height:38px;border:1px solid #ffffff2b;border-radius:9px;background:#172f44;color:#fff;padding:6px 10px}
+.vu-avatar-check{display:flex;align-items:center;gap:8px;color:#d8e4ed;font-size:11px}
+.vu-avatar-check input{width:17px;height:17px;accent-color:#d9b66e}
+.vu-avatar-panel>small{color:#8fa8bc;font-size:10px;line-height:1.5}
+.vu-menu-content .vu-avatar-panel{margin-top:15px}
+@media(max-width:600px){.vu-avatar-panel{margin:10px;padding:12px}.vu-avatar-select{align-items:flex-start;flex-direction:column}.vu-avatar-select select{max-width:100%;width:100%}}
