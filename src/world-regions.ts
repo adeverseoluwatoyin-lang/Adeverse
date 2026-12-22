@@ -12,9 +12,9 @@ export type WorldRegion = {
 
 export const WORLD_REGIONS: WorldRegion[] = [
   {id:'island',name:'ADEVERSE Island',subtitle:'Your starting home',description:'The founder residence, personal offices, learning spaces and first social district.',center:[0,0],spawn:[0,0,7],travel:'Home base'},
-  {id:'coastal-city',name:'Coastal City',subtitle:'Mainland · urban district',description:'A growing waterfront city with a skyline, roads, public square, marina and city life.',center:[130,0],spawn:[130,0,9],travel:'Road · car · motorcycle · flight'},
-  {id:'rural-valley',name:'Rural Valley',subtitle:'Countryside · farms & villages',description:'Open countryside with village homes, farmland, a river crossing and rolling green hills.',center:[270,0],spawn:[270,0,9],travel:'Road · car · motorcycle'},
-  {id:'forest-highlands',name:'Forest Highlands',subtitle:'Nature · forest & mountains',description:'A forest reserve with woodland trails, rocky highlands, a lake and mountain viewpoints.',center:[410,0],spawn:[410,0,9],travel:'Road · car · motorcycle · flight'}
+  {id:'coastal-city',name:'Coastal City',subtitle:'Mainland · urban district',description:'A growing waterfront city with a skyline, roads, public square, marina and city life.',center:[130,0],spawn:[130,0,18],travel:'Road · car · motorcycle · flight'},
+  {id:'rural-valley',name:'Rural Valley',subtitle:'Countryside · farms & villages',description:'Open countryside with village homes, farmland, a river crossing and rolling green hills.',center:[270,0],spawn:[270,0,18],travel:'Road · car · motorcycle'},
+  {id:'forest-highlands',name:'Forest Highlands',subtitle:'Nature · forest & mountains',description:'A forest reserve with woodland trails, rocky highlands, a lake and mountain viewpoints.',center:[410,0],spawn:[410,0,18],travel:'Road · car · motorcycle · flight'}
 ]
 
 export function buildOpenWorldRegions(scene: THREE.Scene) {
