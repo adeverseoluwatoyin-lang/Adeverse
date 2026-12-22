@@ -7,6 +7,7 @@ import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
 import VirtualUniverse from './VirtualUniverse'
+import OrientationControl from './OrientationControl'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
   Box, BrainCircuit, CalendarDays, Camera, CheckCircle2, ChevronDown,
@@ -167,6 +168,7 @@ function App() {
           })}
         </nav>
         <div className="top-actions">
+          <OrientationControl/>
           <button className="theme-toggle" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={17}/> : <MoonStar size={17}/>}</button>
           <button className="icon-button" aria-label="Search departments" onClick={() => document.getElementById('department-search')?.focus()}><Search size={17}/></button>
           <button className="notification-button" aria-label="Notifications" onClick={() => setNotice('Your notification centre will appear here as connected features become available.')}><Zap size={17}/><i/></button>
