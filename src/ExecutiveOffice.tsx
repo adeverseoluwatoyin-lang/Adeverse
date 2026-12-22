@@ -19,6 +19,10 @@ type OfficeRecord = {
   status: string
   due_at: string | null
   amount: number | null
+  finance_direction: 'income' | 'expense' | null
+  finance_category: string | null
+  payment_method: string | null
+  reference_note: string | null
   created_at: string
 }
 type Tab = 'overview' | 'identity' | 'studio' | RecordType
@@ -40,7 +44,7 @@ const typeLabels: Record<RecordType, string> = {
   correspondence: 'Correspondence', finance: 'Finance entry',
   decision: 'Decision note', document: 'Document record',
 }
-const emptyForm = { title: '', details: '', status: 'planned', due_at: '', amount: '' }
+const emptyForm = { title: '', details: '', status: 'planned', due_at: '', amount: '', finance_direction: 'expense' as 'income' | 'expense', finance_category: '', payment_method: '', reference_note: '' }
 
 export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('overview')
@@ -60,7 +64,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
     const { data: auth, error: authError } = await supabase.auth.getUser()
     if (authError || !auth.user) { setRecords([]); setMessage('Your session is unavailable. Sign in again to access your private office records.'); setLoading(false); return }
     const { data, error } = await supabase.from('executive_office_records')
-      .select('id,record_type,title,details,status,due_at,amount,created_at')
+      .select('id,record_type,title,details,status,due_at,amount,finance_direction,finance_category,payment_method,reference_note,created_at')
       .order('created_at', { ascending: false }).limit(250)
     if (error) setMessage('Could not load your office records: ' + error.message)
     else { setRecords((data ?? []) as OfficeRecord[]); setMessage('') }
@@ -85,7 +89,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
   }
   function startEdit(record: OfficeRecord) {
     setRecordType(record.record_type)
-    setForm({ title: record.title, details: record.details ?? '', status: record.status, due_at: record.due_at ? new Date(record.due_at).toISOString().slice(0,16) : '', amount: record.amount === null ? '' : String(record.amount) })
+    setForm({ title: record.title, details: record.details ?? '', status: record.status, due_at: record.due_at ? new Date(record.due_at).toISOString().slice(0,16) : '', amount: record.amount === null ? '' : String(record.amount), finance_direction: record.finance_direction ?? 'expense', finance_category: record.finance_category ?? '', payment_method: record.payment_method ?? '', reference_note: record.reference_note ?? '' })
     setEditingId(record.id); setFormOpen(true); setMessage('')
   }
   async function saveRecord(event: FormEvent<HTMLFormElement>) {
@@ -103,6 +107,10 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
       status: form.status,
       due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
       amount: recordType === 'finance' && form.amount !== '' ? Number(form.amount) : null,
+      finance_direction: recordType === 'finance' ? form.finance_direction : null,
+      finance_category: recordType === 'finance' ? form.finance_category.trim() || null : null,
+      payment_method: recordType === 'finance' ? form.payment_method.trim() || null : null,
+      reference_note: recordType === 'finance' ? form.reference_note.trim() || null : null,
     }
     const query = editingId
       ? supabase.from('executive_office_records').update(payload).eq('id', editingId).eq('owner_id', userData.user.id)
@@ -159,7 +167,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           {tab !== 'studio' && <>
           <div className="executive-list-heading"><div><h3>{tab === 'overview' ? 'Recent records' : activeSection.label}</h3><span>{visible.length} {visible.length === 1 ? 'record' : 'records'}</span></div><label className="executive-search"><Search size={15}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this section"/></label></div>
           {message && <div className="executive-message" role="status">{message}</div>}
-          {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}</div></div><div className="executive-record-actions">{r.record_type === 'task' && <button title="Toggle completion" onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Edit record" onClick={() => startEdit(r)}><Pencil size={15}/></button><button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
+          {loading ? <div className="executive-empty">Loading your private office records…</div> : visible.length === 0 ? <div className="executive-empty"><span><FileText size={23}/></span><strong>Nothing here yet</strong><p>{search ? 'No records match your search.' : 'This section is ready when you are. Add one clear record to get started.'}</p><button onClick={() => startCreate()}> <Plus size={15}/> Create first record</button></div> : <div className="executive-record-list">{visible.map(r => <article className="executive-record" key={r.id}><div className={'record-type-icon type-' + r.record_type}>{(() => { const Icon = sections.find(s => s.id === r.record_type)?.icon ?? FileText; return <Icon size={17}/> })()}</div><div className="executive-record-content"><div className="executive-record-title"><strong>{r.title}</strong><span className={'record-status status-' + r.status}>{r.status.replace('_',' ')}</span></div>{r.details && <p>{r.details}</p>}<div className="executive-record-meta"><span>{typeLabels[r.record_type]}</span>{r.due_at && <span><Clock3 size={12}/>{new Date(r.due_at).toLocaleString()}</span>}{r.record_type === 'finance' && r.amount !== null && <span className="record-amount">{r.finance_direction === 'income' ? '+' : '−'}{Number(r.amount).toLocaleString(undefined,{style:'currency',currency:'NGN'})}</span>}{r.record_type === 'finance' && r.finance_category && <span>{r.finance_category}</span>}{r.record_type === 'finance' && r.payment_method && <span>{r.payment_method}</span>}</div></div><div className="executive-record-actions">{r.record_type === 'task' && <button title="Toggle completion" onClick={() => void toggleComplete(r)}><CheckCircle2 size={15}/></button>}<button title="Edit record" onClick={() => startEdit(r)}><Pencil size={15}/></button><button title="Delete record" onClick={() => void removeRecord(r.id)}><Trash2 size={15}/></button></div></article>)}</div>}
           <div className="executive-footer-note"><ShieldCheck size={14}/> Your records are stored in your private ADEVERSE account and protected by database access policies.</div>
           </>}
         </main>
@@ -169,7 +177,13 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
         <label>Title<input required maxLength={140} value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Give this record a clear title"/></label>
         <label>Notes / details<textarea rows={4} value={form.details} onChange={e => setForm({...form,details:e.target.value})} placeholder="Add context, next steps or useful details…"/></label>
         <div className="executive-form-row"><label>Status<select value={form.status} onChange={e => setForm({...form,status:e.target.value})}><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="archived">Archived</option></select></label><label>{recordType === 'appointment' ? 'Date & time' : 'Due date'}<input type="datetime-local" value={form.due_at} onChange={e => setForm({...form,due_at:e.target.value})}/></label></div>
-        {recordType === 'finance' && <label>Amount (NGN)<input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm({...form,amount:e.target.value})} placeholder="0.00"/></label>}
+        {recordType === 'finance' && <>
+          <label>Transaction type<select value={form.finance_direction} onChange={e => setForm({...form,finance_direction:e.target.value as 'income' | 'expense'})}><option value="expense">Expense</option><option value="income">Income</option></select></label>
+          <label>Amount (NGN)<input type="number" min="0" step="0.01" required value={form.amount} onChange={e => setForm({...form,amount:e.target.value})} placeholder="0.00"/></label>
+          <label>Category<input maxLength={60} value={form.finance_category} onChange={e => setForm({...form,finance_category:e.target.value})} placeholder="e.g. Food, transport, salary, business"/></label>
+          <label>Payment method<input maxLength={60} value={form.payment_method} onChange={e => setForm({...form,payment_method:e.target.value})} placeholder="Cash, transfer, card…"/></label>
+          <label>Reference / receipt note<input maxLength={140} value={form.reference_note} onChange={e => setForm({...form,reference_note:e.target.value})} placeholder="Optional transaction reference"/></label>
+        </>}
         <button className="executive-save" disabled={saving}><Plus size={16}/>{saving ? 'Saving securely…' : editingId ? 'Update record' : 'Save record'}</button>
       </form></div>}
     </section>
