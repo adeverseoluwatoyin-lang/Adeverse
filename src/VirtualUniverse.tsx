@@ -126,7 +126,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   engine.current={camera,controls,renderer,scene,places:map}
 
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
-  const onClick=(event:PointerEvent)=>{
+  const onClick=(event:MouseEvent)=>{
    const rect=renderer.domElement.getBoundingClientRect()
    pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1)
    raycaster.setFromCamera(pointer,camera)
