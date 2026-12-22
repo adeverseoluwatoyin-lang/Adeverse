@@ -500,6 +500,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [showGlasses,setShowGlasses]=useState(false)
  const [avatarAccessory,setAvatarAccessory]=useState('none')
  const [outfitPresets,setOutfitPresets]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-outfit-presets')||'[]')}catch{return []}})
+ const avatarBuildToken=useRef(0)
  const [expanded,setExpanded]=useState(false)
  const [menuOpen,setMenuOpen]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
@@ -608,6 +609,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const loadRealisticResidents=async()=>{
    try{
     const {createCharacter}=await import('ara3d')
+    const founderBuilt=await createCharacter({preset:'The Gentleman',newFace:88421,params:{name:'ADEVERSE Founder',gender:1,ageYears:25,african:1,asian:0,caucasian:0,skin:'young_african_male',hair:'crop_taper',hairColor:'#171216',facialHair:'short_beard',outfit:'set_street_tee_jeans',outfitTint:'#2f6f83',outfitPattern:'solid',shoes:'sneakers',faceShapes:true,speechShapes:true}},{animations:['idle','walk','run'],detail:'medium'})
+    player.children.forEach(child=>{child.visible=false})
+    player.add(founderBuilt.scene)
+    player.userData.araCharacter=founderBuilt
+    player.userData.araRoot=founderBuilt.scene
+    player.userData.araMixer=new THREE.AnimationMixer(founderBuilt.scene)
+    player.userData.araLocomotion=founderBuilt.locomotion(player.userData.araMixer)
     const residents=[
      {id:'amara',preset:'The Female Executive',face:1201,params:{name:'Amara',gender:0,ageYears:27,african:1,asian:0,caucasian:0,skin:'young_african_female',hair:'box_braids',hairColor:'#171216',facialHair:'none',outfit:'set_pantsuit',outfitTint:'#c9b99f',outfitPattern:'solid',shoes:'heels',faceShapes:true,speechShapes:true}},
      {id:'zara',preset:'The Garden Party Guest',face:1202,params:{name:'Zara',gender:0,ageYears:24,african:1,asian:0,caucasian:0,skin:'young_african_female',hair:'braid01',hairColor:'#171216',facialHair:'none',outfit:'set_ankara_gown',outfitPattern:'as-made',shoes:'heels',faceShapes:true,speechShapes:true}},
@@ -677,6 +685,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const lastPlayerPosition=player.position.clone()
   const animate=()=>{frame=requestAnimationFrame(animate);const delta=clock.getDelta(),t=clock.elapsedTime;if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
+   const playerAra=player.userData.araCharacter as any,playerAraMixer=player.userData.araMixer as THREE.AnimationMixer|undefined,playerLocomotion=player.userData.araLocomotion as {speed:number}|undefined
+   if(playerAra&&playerAraMixer&&playerLocomotion){playerLocomotion.speed=moving&&actionRef.current==='standing'?1.55:0;playerAraMixer.update(delta);playerAra.update(delta)}
    const action=actionRef.current
    parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:action==='swimming'?.65:0
    const floorBaseY=Number(player.userData.floorBaseY??player.position.y)
@@ -688,7 +698,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:action==='swimming'?-Math.sin(t*5)*.5:moving?-Math.sin(t*10)*.28:0
    parts.headGroup.rotation.x=action==='sleeping'?.18:0
    npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
-   const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=.42
+   const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=1.15
    if(walking){n.root.position.x+=vx/dist*speed*.016;n.root.position.z+=vz/dist*speed*.016;n.root.rotation.y=Math.atan2(vx,vz)}
    const mood=moodRef.current,ara=n.root.userData.araCharacter as any,araMixer=n.root.userData.araMixer as THREE.AnimationMixer|undefined,locomotion=n.root.userData.araLocomotion as {speed:number}|undefined
    if(ara&&araMixer&&locomotion){
@@ -729,6 +739,38 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   trousers.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x202d42:avatarOutfit==='sleepwear'?0x778ca8:avatarOutfit==='scrubs'?0x2b9b91:avatarOutfit==='winter'?0x394e68:avatarOutfit==='beach'?0xe4c58e:avatarOutfit==='uniform'?0x263f68:0x17243a)
   shoe.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='sports'?0xe8f0ff:0x17191d)
  },[avatarOutfit,wardrobeMode,avatarTop,avatarBottom,avatarFootwear,showGlasses,avatarAccessory])
+ useEffect(()=>{
+  const e=engine.current,player=e?.player
+  if(!player?.userData.araCharacter)return
+  const request=++avatarBuildToken.current
+  let cancelled=false
+  const rebuild=async()=>{
+   try{
+    const {createCharacter}=await import('ara3d')
+    const base:any={name:'ADEVERSE Founder',gender:1,ageYears:25,african:1,asian:0,caucasian:0,skin:'young_african_male',hair:'crop_taper',hairColor:'#171216',facialHair:'short_beard',faceShapes:true,speechShapes:true}
+    const outfitMap:Record<string,string>={casual:'set_street_tee_jeans',polo:'set_street_tee_jeans',denim:'set_street_tee_jeans','smart-casual':'male_casualsuit02',office:'male_elegantsuit01','business-casual':'male_casualsuit02',lab:'male_worksuit01',occasion:'male_elegantsuit01',traditional:'set_aso_ebi',sports:'set_street_tee_jeans',sleepwear:'male_casualsuit01',scrubs:'male_worksuit01',chef:'male_worksuit01',winter:'male_casualsuit03',beach:'set_street_tee_jeans',uniform:'male_worksuit01',tuxedo:'toigo_suit_with_dinner_jacket',wedding:'toigo_suit_with_jacket_and_bowtie',agbada:'set_aso_ebi',kaftan:'set_thobe','academic-gown':'male_elegantsuit01','lab-ppe':'male_worksuit01',swimwear:'set_street_tee_jeans'}
+    const tintMap:Record<string,string>={casual:'#2f6f83',polo:'#2b795f',denim:'#315578','smart-casual':'#536477',office:'#202a39','business-casual':'#637a8c',lab:'#f4f5f1',occasion:'#17191f',traditional:'#eee2c8',sports:'#1e5b9a',sleepwear:'#778ca8',scrubs:'#2b9b91',chef:'#f4f0e5',winter:'#394e68',beach:'#e4c58e',uniform:'#263f68',tuxedo:'#11151d',wedding:'#f2eee5',agbada:'#f0e4c8',kaftan:'#ddd2b9','academic-gown':'#202a39','lab-ppe':'#f5f6f2',swimwear:'#167e9a'}
+    let params:any={...base,outfit:wardrobeMode==='mix'?'none':(outfitMap[avatarOutfit]||'set_street_tee_jeans'),outfitTint:tintMap[avatarOutfit]||'#2f6f83',outfitPattern:avatarOutfit==='agbada'||avatarOutfit==='traditional'?'as-made':'solid',shoes:avatarFootwear==='formal shoes'?'oxfords':avatarFootwear==='boots'?'combat_boots':avatarFootwear==='sandals'?'sandals':'sneakers'}
+    if(wardrobeMode==='mix'){
+     const topMap:Record<string,string>={'t-shirt':'oversized_tee',polo:'camp_shirt','dress shirt':'suit_shirt_tie',hoodie:'techwear_jacket',blazer:'uniform_shirt'}
+     const bottomMap:Record<string,string>={jeans:'baggy_jeans','formal trousers':'suit_trousers',chinos:'trousers',joggers:'fatigue_pants',shorts:'cargo_shorts','scrub trousers':'uniform_trousers'}
+     params={...params,top:topMap[avatarTop]||'oversized_tee',bottom:bottomMap[avatarBottom]||'baggy_jeans'}
+     if(avatarTop==='blazer')params.jacket='suit_jacket'
+    }
+    const built=await createCharacter({preset:'The Gentleman',newFace:88421,params},{animations:['idle','walk','run'],detail:'medium'})
+    if(cancelled||request!==avatarBuildToken.current){built.dispose();return}
+    const oldCharacter=player.userData.araCharacter,oldRoot=player.userData.araRoot as THREE.Group|undefined
+    if(oldRoot)player.remove(oldRoot)
+    oldCharacter?.dispose?.()
+    player.add(built.scene)
+    player.userData.araCharacter=built;player.userData.araRoot=built.scene
+    player.userData.araMixer=new THREE.AnimationMixer(built.scene)
+    player.userData.araLocomotion=built.locomotion(player.userData.araMixer)
+   }catch(error){console.error('ADEVERSE wardrobe character rebuild failed:',error)}
+  }
+  void rebuild()
+  return()=>{cancelled=true}
+ },[avatarOutfit,wardrobeMode,avatarTop,avatarBottom,avatarFootwear])
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
   setChatMessages(m=>[...m,{from:'You',text:message}]);setChatDraft('')
