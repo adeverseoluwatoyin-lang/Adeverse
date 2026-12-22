@@ -126,3 +126,27 @@
 .vu-aircraft-touch{display:flex;gap:5px;margin-top:3px}
 .vu-aircraft-touch button{width:auto!important;height:32px!important;padding:4px 8px!important;font-size:9px!important;background:#174b50!important;border-color:#62c9bd!important}
 @media(min-width:761px){.vu-aircraft-touch{display:none}}
+
+
+.vu-life-systems{padding:clamp(16px,3vw,30px);background:linear-gradient(145deg,#0d1d30,#10263a);border-top:1px solid #ffffff18}
+.vu-life-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:17px}
+.vu-life-heading>div>span,.vu-life-card>span{font-size:9px;font-weight:800;letter-spacing:.16em;color:#e8bd72}
+.vu-life-heading h2{margin:6px 0;font:800 clamp(20px,3vw,28px) Manrope,sans-serif}
+.vu-life-heading p,.vu-life-card p{margin:0;color:#9eb2c7;font-size:12px;line-height:1.55}
+.vu-life-badge{border:1px solid #4bbfa6;border-radius:20px;padding:7px 10px;color:#8ce0c9;font-size:9px;letter-spacing:.1em;white-space:nowrap}
+.vu-life-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:11px}
+.vu-life-card{padding:16px;border:1px solid #ffffff19;border-radius:15px;background:linear-gradient(145deg,#172e45,#102235);min-width:0}
+.vu-life-card h3{margin:7px 0 5px;font:750 17px Manrope,sans-serif;color:#f2f7fc}
+.vu-life-actions{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 10px}
+.vu-life-actions button,.vu-activity-journal>button{border:1px solid #ffffff24;border-radius:9px;padding:8px 10px;background:#1e3d56;color:#e8f2fb;font-size:11px;cursor:pointer}
+.vu-life-actions button:active,.vu-activity-journal>button:active{transform:scale(.97)}
+.vu-life-actions button:hover{border-color:#69cbb6;background:#20564f}
+.vu-life-card small{display:block;color:#89a3ba;font-size:10px;line-height:1.5}
+.vu-activity-journal{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:13px;padding:14px;border:1px solid #ffffff18;border-radius:13px;background:#0a1929}
+.vu-activity-journal>div:first-child{display:grid;gap:4px}
+.vu-activity-journal strong{font-size:10px;letter-spacing:.13em;color:#dceaf6}
+.vu-activity-journal small{font-size:10px;color:#8da7bd}
+.vu-activity-journal>button{background:#26384a}
+.vu-activity-entries{grid-column:1/-1;display:grid;gap:5px}
+.vu-activity-entries p{margin:0;padding:7px 9px;border-radius:7px;background:#ffffff08;color:#a9bfd1;font-size:10px;line-height:1.5}
+@media(max-width:600px){.vu-life-heading{align-items:flex-start;flex-direction:column}.vu-life-badge{white-space:normal}.vu-activity-journal{grid-template-columns:1fr}.vu-activity-journal>button{justify-self:start}.vu-activity-entries{grid-column:1}}
