@@ -66,34 +66,34 @@ function socialDistrict(scene:THREE.Scene){
   add(new THREE.SphereGeometry(.17,12,10),new THREE.MeshStandardMaterial({color:0xffd38a,emissive:0xffb94d,emissiveIntensity:1.5}),x,2.55,z)
  }
  // Nigeria: shaded courtyard cafe and communal seating.
- add(new THREE.CylinderGeometry(2.9,2.9,.18,8),mat(0xc68d45),-14,3.45,-1,Math.PI/8)
- for(let i=0;i<4;i++)add(new THREE.CylinderGeometry(.09,.12,3.2,8),mat(0x79583b),-16.2+(i%2)*4.4,1.65,-3.1+Math.floor(i/2)*4.2)
- for(const [x,z] of [[-15.3,-1.5],[-12.7,-1.5],[-15.3,1.1],[-12.7,1.1]])table(x,z,0x2b9c70)
- bench(-17.2,2.1);bench(-11.1,-4.2)
+ add(new THREE.CylinderGeometry(2.9,2.9,.18,8),mat(0xc68d45),-14,3.45,4,Math.PI/8)
+ for(let i=0;i<4;i++)add(new THREE.CylinderGeometry(.09,.12,3.2,8),mat(0x79583b),-16.2+(i%2)*4.4,1.65,1.9+Math.floor(i/2)*4.2)
+ for(const [x,z] of [[-15.3,3],[-12.7,3],[-15.3,5.4],[-12.7,5.4]])table(x,z,0x2b9c70)
+ bench(-17.2,6.1);bench(-11.1,1.8)
  // United Kingdom: riverside promenade, water and bridge.
- add(new THREE.BoxGeometry(8,.08,5.5),mat(0x328ba2,.22,.35),14,.02,-1)
- add(new THREE.BoxGeometry(8.5,.18,.32),mat(0xc5b99f),14,.35,-4.05)
- add(new THREE.BoxGeometry(8.5,.18,.32),mat(0xc5b99f),14,.35,2.05)
- add(new THREE.TorusGeometry(2.1,.12,8,28,Math.PI),mat(0xb8c6d2,.4,.65),14,.75,-1,Math.PI)
- table(11.2,.5,0x6d91c9);table(16.7,.5,0x6d91c9);lamp(10.5,-3.5);lamp(17.4,-3.5)
+ add(new THREE.BoxGeometry(8,.08,5.5),mat(0x328ba2,.22,.35),14,.02,5)
+ add(new THREE.BoxGeometry(8.5,.18,.32),mat(0xc5b99f),14,.35,1.95)
+ add(new THREE.BoxGeometry(8.5,.18,.32),mat(0xc5b99f),14,.35,8.05)
+ add(new THREE.TorusGeometry(2.1,.12,8,28,Math.PI),mat(0xb8c6d2,.4,.65),14,.75,5,Math.PI)
+ table(11.2,5,0x6d91c9);table(16.7,5,0x6d91c9);lamp(10.5,1.5);lamp(17.4,1.5)
  // France: art square, sculpture, flower planters and cafe tables.
- add(new THREE.CylinderGeometry(1.05,1.2,.3,24),mat(0xb9a58e),-13,.22,13)
- add(new THREE.CylinderGeometry(.17,.24,2.2,12),mat(0xc5a4a9,.35,.5),-13,1.4,13)
- add(new THREE.TorusGeometry(.72,.12,10,28),mat(0xe2b7c3,.3,.55),-13,2.35,13,.45)
- for(const [x,z] of [[-16,10],[-10,10],[-16,16],[-10,16]]){
+ add(new THREE.CylinderGeometry(1.05,1.2,.3,24),mat(0xb9a58e),-13,.22,18)
+ add(new THREE.CylinderGeometry(.17,.24,2.2,12),mat(0xc5a4a9,.35,.5),-13,1.4,18)
+ add(new THREE.TorusGeometry(.72,.12,10,28),mat(0xe2b7c3,.3,.55),-13,2.35,18,.45)
+ for(const [x,z] of [[-16,16],[-10,16],[-16,21],[-10,21]]){
   add(new THREE.CylinderGeometry(.52,.58,.55,12),mat(0xb77b67),x,.28,z)
   add(new THREE.IcosahedronGeometry(.42,1),mat(0xd77d9e),x,.85,z)
  }
- table(-15.8,13.2,0xd48ba8);table(-10.4,13.2,0xd48ba8);bench(-13,17)
+ table(-15.8,18.5,0xd48ba8);table(-10.4,18.5,0xd48ba8);bench(-13,22)
  // UAE: marina boardwalk, water and skyline-inspired towers.
- add(new THREE.BoxGeometry(9,.08,5.8),mat(0x247f9c,.2,.4),13,.03,13)
- add(new THREE.BoxGeometry(9.2,.22,.3),mat(0xd7c7a8),13,.3,9.95)
- add(new THREE.BoxGeometry(9.2,.22,.3),mat(0xd7c7a8),13,.3,16.05)
+ add(new THREE.BoxGeometry(9,.08,5.8),mat(0x247f9c,.2,.4),13,.03,19)
+ add(new THREE.BoxGeometry(9.2,.22,.3),mat(0xd7c7a8),13,.3,15.95)
+ add(new THREE.BoxGeometry(9.2,.22,.3),mat(0xd7c7a8),13,.3,22.05)
  for(const [x,h,w] of [[9,5.5,1.25],[11,8,1.45],[15,6.5,1.35],[17,4.7,1.2]]){
-  add(new THREE.BoxGeometry(w,h,w),mat(0x405d78,.35,.4),x,h/2,18)
-  add(new THREE.BoxGeometry(w+.12,.12,w+.12),mat(0xd7b46e,.3,.55),x,h+.08,18)
+  add(new THREE.BoxGeometry(w,h,w),mat(0x405d78,.35,.4),x,h/2,25)
+  add(new THREE.BoxGeometry(w+.12,.12,w+.12),mat(0xd7b46e,.3,.55),x,h+.08,25)
  }
- table(10.5,12,0xe2b76d);table(15.5,12,0xe2b76d);bench(13,16.7)
+ table(10.5,19,0xe2b76d);table(15.5,19,0xe2b76d);bench(13,23)
  for(const [x,z] of [[-18,-5],[-10,-5],[10,-5],[18,-5],[-18,8],[-8,19],[8,19],[18,8]])lamp(x,z)
 }
 
