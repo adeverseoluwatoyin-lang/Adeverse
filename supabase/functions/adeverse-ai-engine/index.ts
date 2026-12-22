@@ -51,9 +51,11 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const assistant = assistants[body?.assistant_key];
     if (!assistant || !Array.isArray(body?.messages) || body.messages.length > 30) return Response.json({ error: "Invalid assistant or message context." }, { status: 400 });
+    const supplied = body.messages.filter((m: any) => ["user", "assistant", "system"].includes(m?.role) && typeof m?.content === "string");
+    const suppliedSystem = supplied.filter((m: any) => m.role === "system").map((m: any) => m.content.slice(0, 12000)).join("\\n");
     const messages: ChatMessage[] = [
-      { role: "system", content: assistant.instruction + "\nYou are part of ADEVERSE, a private founder-controlled digital environment. Keep personal information private. Never claim to perform actions unless an authorised tool actually does so." },
-      ...body.messages.filter((m: any) => ["user", "assistant", "system"].includes(m?.role) && typeof m?.content === "string").map((m: any) => ({ role: m.role, content: m.content.slice(0, 12000) })),
+      { role: "system", content: assistant.instruction + "\\nYou are part of ADEVERSE, a private founder-controlled digital environment. Keep personal information private. Never claim to perform actions unless an authorised tool actually does so." + (suppliedSystem ? "\\n" + suppliedSystem : "") },
+      ...supplied.filter((m: any) => m.role !== "system").map((m: any) => ({ role: m.role, content: m.content.slice(0, 12000) })),
     ];
     const answer = await generate(messages);
     return Response.json({ answer, assistant_label: assistant.label });
