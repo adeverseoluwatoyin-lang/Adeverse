@@ -461,7 +461,7 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  const upperFloor=/Upper Floor|Second Floor/.test(roomName);const floorHeight=upperFloor?4.4:0;
  room.position.set(place.position[0],place.position[1]+floorHeight,place.position[2]);
  const styles:Record<string,{wall:number;floor:number;accent:number;dark:number;soft:number}> = {
-  residence:{wall:0xe9e0d2,floor:0x8a6247,accent:0xc18a45,dark:0x35475a,soft:0xb78c72},
+  residence:{wall:0xe9e0d2,floor:0x8a6247,accent:0xc18a45,dark:0x35875a,soft:0xb78c72},
   executive:{wall:0xdce5ec,floor:0x34485c,accent:0xb98b48,dark:0x1c2b3a,soft:0x8396a5},
   academy:{wall:0xe9e5d8,floor:0x765b43,accent:0x26745f,dark:0x30443a,soft:0xb7a27d},
   research:{wall:0xd9e7e8,floor:0x526b70,accent:0x35a4a0,dark:0x263d48,soft:0x9eb7b5},
@@ -723,7 +723,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3))
   const rain=new THREE.Points(rainGeometry,new THREE.PointsMaterial({color:0xa9d8f5,size:.11,transparent:true,opacity:.62}));rain.visible=false;scene.add(rain)
   const player=makeFounderAvatar()
-  try{const saved=JSON.parse(localStorage.getItem('adeverse-world-position')||'null') as {x:number;y:number;z:number;rotation:number}|null;if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)){player.position.set(THREE.MathUtils.clamp(saved.x,-35,475),THREE.MathUtils.clamp(saved.y||0,0,18),THREE.MathUtils.clamp(saved.z,-82,82));player.rotation.y=Number.isFinite(saved.rotation)?saved.rotation:0;const nearest=WORLD_REGIONS.reduce((best,region)=>Math.abs(region.center[0]-player.position.x)<Math.abs(best.center[0]-player.position.x)?region:best,WORLD_REGIONS[0]);setActiveRegion(nearest.id);camera.position.set(player.position.x+10,player.position.y+8,player.position.z+14);controls.target.set(player.position.x,player.position.y+1,player.position.z);controls.update()}}catch{}
+  try{const saved=JSON.parse(localStorage.getItem('adeverse-world-position')||'null') as {x:number;y:number;z:number;rotation:number}|null;if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)){player.position.set(THREE.MathUtils.clamp(saved.x,-35,875),THREE.MathUtils.clamp(saved.y||0,0,18),THREE.MathUtils.clamp(saved.z,-82,82));player.rotation.y=Number.isFinite(saved.rotation)?saved.rotation:0;const nearest=WORLD_REGIONS.reduce((best,region)=>Math.abs(region.center[0]-player.position.x)<Math.abs(best.center[0]-player.position.x)?region:best,WORLD_REGIONS[0]);setActiveRegion(nearest.id);camera.position.set(player.position.x+10,player.position.y+8,player.position.z+14);controls.target.set(player.position.x,player.position.y+1,player.position.z);controls.update()}}catch{}
   player.userData.floorBaseY=player.position.y
   scene.add(player)
   const npcMeshes=characters.map(c=>makeCharacter(scene,c))
@@ -819,7 +819,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     :role.includes('environment')||role.includes('biolog')||role.includes('conserv')||role.includes('ecolog')?WORLD_REGIONS[3]
     :role.includes('engineer')||role.includes('software')||role.includes('architect')||role.includes('accountant')||role.includes('business')?WORLD_REGIONS[1]:WORLD_REGIONS[0]
    const work=workRegion.id==='island'?islandWork:[workRegion.spawn[0]+((i%5)-2)*3,0,workRegion.spawn[2]+((i%4)-1.5)*3]
-   const socialRegion=WORLD_REGIONS[1+(i%3)]
+   const socialRegion=WORLD_REGIONS[1+(i%(WORLD_REGIONS.length-1))]
    const social=status==='friend'||status==='family'?[-14+Math.cos(i*1.7)*4,0,4+Math.sin(i*1.7)*4]:[socialRegion.spawn[0]+Math.cos(i*1.7)*12,0,socialRegion.spawn[2]+Math.sin(i*1.7)*12]
    const home=[c.position[0],0,c.position[2]]
    const base=hour>=9&&hour<16?work:hour>=16&&hour<21?social:hour>=6&&hour<9?home:home
@@ -1026,7 +1026,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const e=engine.current;if(!e)return
   if(insidePlace||transportMode==='walk'){const angle=Math.atan2(e.camera.position.x-e.player.position.x,e.camera.position.z-e.player.position.z),forward=-dz,right=dx;const worldX=Math.cos(angle)*right-Math.sin(angle)*forward,worldZ=-Math.sin(angle)*right-Math.cos(angle)*forward;move(worldX*(sprint?1.05:.55),worldZ*(sprint?1.05:.55));return}
   if(dx)e.player.rotation.y+=dx*.14
-  if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-35,475);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-82,82)}
+  if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-35,875);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-82,82)}
   syncActiveRegion(e.player.position.x)
   const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:e.transportModels.plane
   for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
@@ -1045,7 +1045,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     e.player.position.z=insidePlace.position[2]+THREE.MathUtils.clamp(localZ+dz,-3.25,3.05)
     if(e.player.position.z>=insidePlace.position[2]+2.98){exitInterior();return}
    }else{
-    e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-35,475)
+    e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-35,875)
     e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-82,82)
    }
    if(dx||dz)e.player.rotation.y=Math.atan2(dx,dz)
