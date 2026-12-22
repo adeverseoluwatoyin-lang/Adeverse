@@ -188,10 +188,37 @@ const officeRooms:Record<string,string[]>={
 const roomsFor=(place:Place)=>place.id==='residence'?residenceRooms:(officeRooms[place.id]||['Main Hall','Work Room','Resource Room']);
 function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  const room=new THREE.Group();room.userData.interior=true;room.position.set(...place.position);
- const wall=new THREE.MeshStandardMaterial({color:0xd9d6cd,roughness:.9}),floor=new THREE.MeshStandardMaterial({color:0x765c49,roughness:.85}),accent=new THREE.MeshStandardMaterial({color:place.colour,roughness:.55}),dark=new THREE.MeshStandardMaterial({color:0x35475a,roughness:.65}),soft=new THREE.MeshStandardMaterial({color:0x9b7861,roughness:.92}),metal=new THREE.MeshStandardMaterial({color:0x8798a5,metalness:.65,roughness:.3});
+ const styles:Record<string,{wall:number;floor:number;accent:number;dark:number;soft:number}> = {
+  residence:{wall:0xe9e0d2,floor:0x8a6247,accent:0xc18a45,dark:0x35475a,soft:0xb78c72},
+  executive:{wall:0xdce5ec,floor:0x34485c,accent:0xb98b48,dark:0x1c2b3a,soft:0x8396a5},
+  academy:{wall:0xe9e5d8,floor:0x765b43,accent:0x26745f,dark:0x30443a,soft:0xb7a27d},
+  research:{wall:0xd9e7e8,floor:0x526b70,accent:0x35a4a0,dark:0x263d48,soft:0x9eb7b5},
+  creative:{wall:0x292b3b,floor:0x242538,accent:0xd45e9b,dark:0x151a26,soft:0x80628d},
+  recreation:{wall:0x26364c,floor:0x263246,accent:0xe2a64e,dark:0x101b2b,soft:0x687d9b},
+  nigeria:{wall:0xf0e6cf,floor:0x87613e,accent:0x16804e,dark:0x38453a,soft:0xc18b55},
+  uk:{wall:0xdfe5ec,floor:0x596273,accent:0x526da4,dark:0x29384c,soft:0x9b8990},
+  france:{wall:0xf0e1df,floor:0x9a7775,accent:0xb45d73,dark:0x55414b,soft:0xc9a5a0},
+  uae:{wall:0xe9ddc5,floor:0x9a805b,accent:0xc39a4b,dark:0x34485a,soft:0xb7a17b}
+ };
+ const style=styles[place.id]||styles.residence;
+ const wall=new THREE.MeshStandardMaterial({color:style.wall,roughness:.9}),floor=new THREE.MeshStandardMaterial({color:style.floor,roughness:.85}),accent=new THREE.MeshStandardMaterial({color:style.accent,roughness:.55}),dark=new THREE.MeshStandardMaterial({color:style.dark,roughness:.65}),soft=new THREE.MeshStandardMaterial({color:style.soft,roughness:.92}),metal=new THREE.MeshStandardMaterial({color:0x8798a5,metalness:.65,roughness:.3});
  const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;room.add(o);return o};
- add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
- add(new THREE.BoxGeometry(2.1,1.35,.07),new THREE.MeshStandardMaterial({color:0x75b9d1,emissive:0x1d4658,roughness:.2}),0,2.45,-3.38);for(const x of [-1.2,1.2])add(new THREE.BoxGeometry(.22,1.7,.12),accent,x,2.4,-3.3);
+ add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);
+ // Each destination now has its own architectural character, not just different furniture.
+ add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);
+ add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
+ const glass=new THREE.MeshStandardMaterial({color:place.id==='creative'?0x8c67b8:place.id==='research'?0x79cbd0:0x8dc5db,emissive:place.id==='creative'?0x24143b:0x153b4b,roughness:.2});
+ if(place.id==='research'||place.id==='creative'||place.id==='recreation'){
+  for(const x of [-2.5,0,2.5]){add(new THREE.BoxGeometry(1.35,1.65,.08),glass,x,2.35,-3.36);add(new THREE.BoxGeometry(1.48,.09,.12),accent,x,1.48,-3.32);add(new THREE.BoxGeometry(1.48,.09,.12),accent,x,3.22,-3.32)}
+ }else{
+  add(new THREE.BoxGeometry(2.1,1.35,.07),glass,0,2.45,-3.38);
+  for(const x of [-1.2,1.2])add(new THREE.BoxGeometry(.22,1.7,.12),accent,x,2.4,-3.3);
+ }
+ if(place.id==='executive'||place.id==='academy'){add(new THREE.BoxGeometry(7.7,.12,.16),accent,0,3.72,-3.35)}
+ if(place.id==='nigeria'||place.id==='uk'||place.id==='france'||place.id==='uae'){
+  add(new THREE.BoxGeometry(7.7,.12,.16),accent,0,3.72,-3.35);
+  for(const x of [-3.3,3.3])add(new THREE.CylinderGeometry(.08,.08,3.3,10),accent,x,2,-3.22)
+ }
  const bed=()=>{add(new THREE.BoxGeometry(2.3,.42,3),dark,0,.42,-1.2);add(new THREE.BoxGeometry(2.15,.18,1.15),soft,0,.72,-1.85);add(new THREE.BoxGeometry(2.35,.22,.2),accent,0,.88,-2.72);for(const x of [-.65,.65])add(new THREE.BoxGeometry(.7,.2,.55),wall,x,.85,-2.1)};
  const sofa=()=>{add(new THREE.BoxGeometry(2.9,.38,1),soft,0,.58,-1.65);add(new THREE.BoxGeometry(2.9,.65,.25),dark,0,.95,-2.05);for(const x of [-1.3,1.3])add(new THREE.BoxGeometry(.28,.65,1),accent,x,.85,-1.65);add(new THREE.BoxGeometry(1.1,.12,.65),dark,0,.38,-.25)};
  const desk=()=>{add(new THREE.BoxGeometry(2.5,.16,1),accent,-1.7,1.15,-2.2);for(const x of [-2.65,-.75])add(new THREE.BoxGeometry(.12,1.1,.12),dark,x,.58,-2.2);add(new THREE.BoxGeometry(1.25,.85,.08),dark,-1.7,1.8,-2.95);add(new THREE.BoxGeometry(.8,.08,.55),metal,-1.7,1.3,-2.1)};
