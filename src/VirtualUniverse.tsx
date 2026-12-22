@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { ArrowLeft, Compass, Home, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X } from 'lucide-react'
 import './virtual-universe.css'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
@@ -158,7 +158,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const focus=(place:Place)=>{
   setSelected(place)
   const e=engine.current;if(!e)return
-  const [x,y,z]=place.position
+  const [x,,z]=place.position
   e.controls.target.set(x,2,z);e.camera.position.set(x+12,10,z+14);e.controls.update()
  }
  const move=(dx:number,dz:number)=>{
