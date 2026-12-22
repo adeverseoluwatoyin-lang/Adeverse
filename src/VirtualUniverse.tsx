@@ -448,7 +448,7 @@ function tree(scene:THREE.Scene,x:number,z:number,scale=1){
 
 export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const host=useRef<HTMLDivElement>(null)
- const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;transportModels:{car:THREE.Group;bike:THREE.Group;plane:THREE.Group};characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
+ const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;transportModels:{car:THREE.Group;bike:THREE.Group;plane:THREE.Group};hemi:THREE.HemisphereLight;sun:THREE.DirectionalLight;rain:THREE.Points;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
  const [insidePlace,setInsidePlace]=useState<Place|null>(null)
  const [activeRoom,setActiveRoom]=useState('Living Room')
@@ -482,6 +482,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [labHistory,setLabHistory]=useState<string[]>([])
  const [labResult,setLabResult]=useState('Select a specimen and run a virtual test to see an educational result.')
  const [transportMode,setTransportMode]=useState<'walk'|'car'|'motorcycle'|'airplane'>('walk')
+ const [worldTime,setWorldTime]=useState<'day'|'sunset'|'night'>('day')
+ const [worldWeather,setWorldWeather]=useState<'clear'|'rain'|'mist'>('clear')
  const [worldInteraction,setWorldInteraction]=useState('Double-tap a vehicle, river or pool in the world to interact with it.')
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
 
@@ -555,10 +557,14 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const stars=new THREE.BufferGeometry(),positions=new Float32Array(420*3)
   for(let i=0;i<420;i++){positions[i*3]=(Math.random()-.5)*150;positions[i*3+1]=12+Math.random()*65;positions[i*3+2]=(Math.random()-.5)*150}
   stars.setAttribute('position',new THREE.BufferAttribute(positions,3))
-  scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xbad8ff,size:.16,transparent:true,opacity:.75})))
+  const starField=new THREE.Points(stars,new THREE.PointsMaterial({color:0xbad8ff,size:.16,transparent:true,opacity:.75}));starField.name='adeverse-starfield';starField.visible=false;scene.add(starField)
+  const rainGeometry=new THREE.BufferGeometry(),rainPositions=new Float32Array(700*3)
+  for(let i=0;i<700;i++){rainPositions[i*3]=(Math.random()-.5)*75;rainPositions[i*3+1]=Math.random()*35;rainPositions[i*3+2]=(Math.random()-.5)*75}
+  rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3))
+  const rain=new THREE.Points(rainGeometry,new THREE.PointsMaterial({color:0xa9d8f5,size:.11,transparent:true,opacity:.62}));rain.visible=false;scene.add(rain)
   const player=makeFounderAvatar();scene.add(player)
   const npcMeshes=characters.map(c=>makeCharacter(scene,c))
-  engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes,transportModels}
+  engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes,transportModels,hemi,sun,rain}
 
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
   const onClick=(event:MouseEvent)=>{
@@ -597,7 +603,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const clock=new THREE.Clock()
   const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
   const lastPlayerPosition=player.position.clone()
-  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
+  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
    const action=actionRef.current
    parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:action==='swimming'?.65:0
@@ -748,6 +754,19 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.controls.update()
  }
  useEffect(()=>{
+  const e=engine.current;if(!e)return
+  const night=worldTime==='night',sunset=worldTime==='sunset'
+  const sky=night?0x071225:sunset?0x563d4a:0x8fc7e8
+  e.scene.background=new THREE.Color(sky)
+  if(e.scene.fog instanceof THREE.FogExp2){e.scene.fog.color.set(worldWeather==='mist'?0xaab9c5:sky);e.scene.fog.density=worldWeather==='mist'?.032:.012}
+  e.hemi.intensity=night?.42:sunset?1.15:2.1;e.hemi.color.set(night?0x526b9a:sunset?0xffb18a:0xbad9ff)
+  e.sun.intensity=night?.12:sunset?1.7:3.1;e.sun.color.set(night?0x7897d4:sunset?0xff9a62:0xffd5a1)
+  e.sun.position.set(sunset?18:-18,night?10:28,14)
+  e.rain.visible=worldWeather==='rain'
+  const stars=e.scene.getObjectByName('adeverse-starfield');if(stars)stars.visible=night
+ },[worldTime,worldWeather])
+
+ useEffect(()=>{
   const e=engine.current
   if(e){
    e.controls.enabled=!walkMode
@@ -785,6 +804,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <span className="vu-menu-toggle">{menuOpen?<ChevronDown size={19}/>:<ChevronUp size={19}/>}</span>
    </button>
    <div className="vu-menu-content">
+    <div className="vu-transport-panel"><strong>WORLD ENVIRONMENT</strong><div><button className={worldTime==='day'?'active':''} onClick={()=>setWorldTime('day')}>☀ Day</button><button className={worldTime==='sunset'?'active':''} onClick={()=>setWorldTime('sunset')}>🌇 Sunset</button><button className={worldTime==='night'?'active':''} onClick={()=>setWorldTime('night')}>☾ Night</button></div><div><button className={worldWeather==='clear'?'active':''} onClick={()=>setWorldWeather('clear')}>Clear</button><button className={worldWeather==='rain'?'active':''} onClick={()=>setWorldWeather('rain')}>Rain</button><button className={worldWeather==='mist'?'active':''} onClick={()=>setWorldWeather('mist')}>Mist</button></div><small>Change the lighting, sky, stars, rainfall and atmospheric fog across the island.</small></div>
     <div className="vu-transport-panel"><strong>TRANSPORT & TRAVEL</strong><div>{(['walk','car','motorcycle','airplane'] as const).map(mode=><button key={mode} className={transportMode===mode?'active':''} onClick={()=>{setTransportMode(mode);setWalkMode(true);if(mode==='airplane'){const e=engine.current;if(e){e.player.position.set(-18,0,20);e.player.userData.floorBaseY=0;e.camera.position.set(-11,6,28);e.controls.target.copy(e.player.position);e.controls.update()}}}}>{mode==='walk'?'Walk':mode==='car'?'Car':mode==='motorcycle'?'Motorcycle':'Airplane'}</button>)}</div><small>{transportMode==='walk'?'Walk: W/A/S/D or arrow keys.':transportMode==='airplane'?'Aircraft: W/S accelerate or reverse, A/D steer, Space climb, Shift descend.':'Driving: W/S accelerate or reverse, A/D steer. Arrow keys also work.'} Select Walk to leave the vehicle.</small></div>
    <div className="vu-world-interaction">{worldInteraction}</div>
    <div className="vu-avatar-panel">
