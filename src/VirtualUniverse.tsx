@@ -330,6 +330,7 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
   uae:{wall:0xe9ddc5,floor:0x9a805b,accent:0xc39a4b,dark:0x34485a,soft:0xb7a17b}
  };
  const style=styles[place.id]||styles.residence;
+ const roomSequence=roomsFor(place);const roomIndex=roomSequence.indexOf(roomName);
  const wall=new THREE.MeshStandardMaterial({color:style.wall,roughness:.9}),floor=new THREE.MeshStandardMaterial({color:style.floor,roughness:.85}),accent=new THREE.MeshStandardMaterial({color:style.accent,roughness:.55}),dark=new THREE.MeshStandardMaterial({color:style.dark,roughness:.65}),soft=new THREE.MeshStandardMaterial({color:style.soft,roughness:.92}),metal=new THREE.MeshStandardMaterial({color:0x8798a5,metalness:.65,roughness:.3});
  const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;room.add(o);return o};
  const mark=(object:THREE.Object3D,label:string,action:'standing'|'sitting'|'eating'|'sleeping'|'swimming'='standing')=>{object.userData.interaction={label,action};return object};
@@ -340,6 +341,10 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  add(new THREE.BoxGeometry(.2,2.8,.22),accent,-1.45,1.4,3.42);add(new THREE.BoxGeometry(.2,2.8,.22),accent,1.45,1.4,3.42);add(new THREE.BoxGeometry(3.1,.2,.22),accent,0,2.85,3.42);
  mark(add(new THREE.BoxGeometry(2.65,.08,.42),accent,0,.13,3.22),'Walk through the entrance to leave this room');
  add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
+ // Clickable room doors create a connected navigation route through the building.
+ const addRoomDoor=(side:-1|1,target:string,label:string)=>{const x=side*3.78;const frameMat=accent;const panel=add(new THREE.BoxGeometry(.12,2.35,1.35),dark,x,1.28,0);panel.userData.roomDoorTarget=target;panel.userData.roomDoorLabel=label;add(new THREE.BoxGeometry(.18,2.55,.12),frameMat,x-side*.08,1.3,-.74);add(new THREE.BoxGeometry(.18,2.55,.12),frameMat,x-side*.08,1.3,.74);add(new THREE.BoxGeometry(.18,.14,1.6),frameMat,x-side*.08,2.58,0);add(new THREE.SphereGeometry(.075,10,8),metal,x-side*.16,1.25,.48)};
+ if(roomIndex<roomSequence.length-1)addRoomDoor(1,roomSequence[roomIndex+1],'Continue to '+roomSequence[roomIndex+1]);
+ if(roomIndex>0)addRoomDoor(-1,roomSequence[roomIndex-1],'Return to '+roomSequence[roomIndex-1]);
  const glass=new THREE.MeshStandardMaterial({color:place.id==='creative'?0x8c67b8:place.id==='research'?0x79cbd0:0x8dc5db,emissive:place.id==='creative'?0x24143b:0x153b4b,roughness:.2});
  if(place.id==='research'||place.id==='creative'||place.id==='recreation'){
   for(const x of [-2.5,0,2.5]){add(new THREE.BoxGeometry(1.35,1.65,.08),glass,x,2.35,-3.36);add(new THREE.BoxGeometry(1.48,.09,.12),accent,x,1.48,-3.32);add(new THREE.BoxGeometry(1.48,.09,.12),accent,x,3.22,-3.32)}
@@ -447,6 +452,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [selected,setSelected]=useState<Place|null>(null)
  const [insidePlace,setInsidePlace]=useState<Place|null>(null)
  const [activeRoom,setActiveRoom]=useState('Living Room')
+ const [roomDoorRequest,setRoomDoorRequest]=useState<string|null>(null)
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
@@ -560,6 +566,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1)
    raycaster.setFromCamera(pointer,camera)
    const hits=raycaster.intersectObjects(scene.children,true)
+   const roomDoor=hits.find(h=>h.object.userData.roomDoorTarget)
+   if(roomDoor){const target=roomDoor.object.userData.roomDoorTarget as string;setRoomDoorRequest(target);setWorldInteraction('Opening the door to '+target+'.');return}
    const interactive=hits.find(h=>h.object.userData.interaction)
    if(interactive){
     const detail=interactive.object.userData.interaction as {label:string;action:'standing'|'sitting'|'eating'|'sleeping'|'swimming'}
@@ -684,6 +692,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.camera.position.set(insidePlace.position[0]+5,levelY+3.5,insidePlace.position[2]+6)
   e.controls.target.set(insidePlace.position[0],levelY+1.1,insidePlace.position[2]+.2);e.controls.update();setWalkMode(true)
  }
+ useEffect(()=>{if(roomDoorRequest){changeRoom(roomDoorRequest);setRoomDoorRequest(null)}},[roomDoorRequest])
  const exitInterior=()=>{
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
