@@ -13,6 +13,10 @@ const places:Place[] = [
  {id:'research',title:'Science & Research Lab',subtitle:'Explore the sciences',description:'A future laboratory and research complex for virtual experiments, microscopy, scientific learning and discovery.',position:[7,0,7],colour:0x9e91f4},
  {id:'creative',title:'Creative Studios',subtitle:'Make things that matter',description:'A creative campus for A&S Ifemide Creations, photo and video editing, music production and writing.',position:[0,0,13],colour:0xe58bb7},
  {id:'recreation',title:'Recreation Pavilion',subtitle:'Rest, play and recharge',description:'A future entertainment and recreation zone for games, puzzles, music, films and interactive experiences.',position:[0,0,-14],colour:0xe8a76d},
+ {id:'nigeria',title:'Lagos Social Garden',subtitle:'Nigeria · Social & Connection District',description:'A welcoming Nigerian-inspired outdoor meeting place with a shaded courtyard, garden seating, music corner and café terrace. A place to meet fictional Nigerian friends and, later, Nigerian AI companion characters.',position:[-14,0,-1],colour:0x48bd91},
+ {id:'uk',title:'London Riverside Café',subtitle:'United Kingdom · Social & Connection District',description:'A cosy riverside café and promenade inspired by London, with warm indoor seating, a waterside walk and conversation corners for fictional international friends and future companion characters.',position:[14,0,-1],colour:0x78aeea},
+ {id:'france',title:'Paris Arts Square',subtitle:'France · Social & Connection District',description:'An open European arts square with a small gallery café, public seating, flower planters and a relaxed place to meet fictional friends and future companion characters.',position:[-13,0,13],colour:0xd68fb5},
+ {id:'uae',title:'Dubai Marina Lounge',subtitle:'United Arab Emirates · Social & Connection District',description:'A contemporary marina-side lounge with terrace seating, reflective water and skyline-inspired architecture. A fourth international meeting destination for fictional friends and future companion characters.',position:[13,0,13],colour:0xe6b86b},
 ]
 
 function building(scene:THREE.Scene, place:Place, width:number, depth:number, height:number, roof:number) {
@@ -91,9 +95,9 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
 
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x1a3c3b,roughness:1}))
   ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground)
-  const island=new THREE.Mesh(new THREE.CylinderGeometry(22,23,1.15,64),new THREE.MeshStandardMaterial({color:0x315e55,roughness:.92}))
+  const island=new THREE.Mesh(new THREE.CylinderGeometry(29,30,1.15,64),new THREE.MeshStandardMaterial({color:0x315e55,roughness:.92}))
   island.position.y=-.62;island.receiveShadow=true;island.castShadow=true;scene.add(island)
-  const lawn=new THREE.Mesh(new THREE.CylinderGeometry(21.7,22,0.12,64),new THREE.MeshStandardMaterial({color:0x477d61,roughness:1}))
+  const lawn=new THREE.Mesh(new THREE.CylinderGeometry(28.7,29,0.12,64),new THREE.MeshStandardMaterial({color:0x477d61,roughness:1}))
   lawn.position.y=-.02; lawn.receiveShadow=true;scene.add(lawn)
   const pathMat=new THREE.MeshStandardMaterial({color:0xc8b99a,roughness:1})
   const mainPath=new THREE.Mesh(new THREE.BoxGeometry(2.4,.08,31),pathMat);mainPath.position.set(0,.08,0);scene.add(mainPath)
@@ -108,9 +112,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   building(scene,places[3],5.6,4.6,5.8,0)
   building(scene,places[4],7.2,4.3,4.2,1)
   building(scene,places[5],6,4.6,3.2,1)
+  building(scene,places[6],4.8,4.2,3.1,1)
+  building(scene,places[7],5.2,4.2,3.4,0)
+  building(scene,places[8],4.8,4.1,3.1,1)
+  building(scene,places[9],5.2,4.3,3.7,0)
   scene.traverse(o=>{const id=o.userData.placeId;if(id){const p=places.find(x=>x.id===id);if(p&&!map.has(id)){const g=new THREE.Group();g.position.set(...p.position);map.set(id,g)}}})
   for(let i=0;i<46;i++){
-   const a=i/46*Math.PI*2,r=17+(i%4)*.55
+   const a=i/46*Math.PI*2,r=25+(i%4)*.55
    tree(scene,Math.cos(a)*r,Math.sin(a)*r,.72+(i%3)*.12)
   }
   const lampMat=new THREE.MeshStandardMaterial({color:0xd3c6a8,emissive:0xffc86a,emissiveIntensity:1.8})
@@ -172,13 +180,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   <header className="vu-top"><button className="vu-back" onClick={onClose}><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="vu-brand"><span>✦</span><div><strong>ADEVERSE VIRTUAL UNIVERSE</strong><small>WORLD BUILDING · PHASE 01</small></div></div><div className="vu-top-actions"><button onClick={()=>setQuality(q=>q==='high'?'balanced':'high')}>{quality==='high'?'High detail':'Balanced'}</button><button aria-label={expanded?'Exit fullscreen':'Expand universe'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button><button aria-label="Close universe" onClick={onClose}><X size={17}/></button></div></header>
   <div className="vu-stage"><div className="vu-canvas-host" ref={host}/>
    <div className="vu-overlay-top"><span><i/> WORLD ONLINE</span><span>YOUR PRIVATE DIGITAL WORLD</span></div>
-   <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 6 LANDMARKS</small></div>
+   <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP A BUILDING TO EXPLORE'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>setSelected({...selected,description:selected.description+' Interior construction is scheduled for a later world-building phase.'})}>Explore this landmark <ArrowLeft size={14}/></button></aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
-  <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
+  <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
   <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>PHASE 01 · ISLAND FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
  </section>
 }
