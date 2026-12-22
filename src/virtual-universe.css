@@ -189,3 +189,70 @@
 .vu-interaction-prompt{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);z-index:24;display:flex;align-items:center;gap:12px;max-width:min(92%,520px);padding:10px 13px;border:1px solid rgba(255,255,255,.24);border-radius:14px;background:rgba(8,24,37,.9);color:#fff;box-shadow:0 10px 35px rgba(0,0,0,.28);font-size:12px}
 .vu-interaction-prompt button{white-space:nowrap;border:0;border-radius:9px;padding:8px 11px;background:#c59a55;color:#17212b;font-weight:700;font-size:11px}
 @media(max-width:640px){.vu-interaction-prompt{bottom:155px;width:calc(100% - 24px);justify-content:space-between;font-size:11px}.vu-interaction-prompt button{padding:7px 9px}}
+
+/* Reference-led immersive HUD: compact glass controls over a world-first viewport. */
+.vu-stage{position:relative;isolation:isolate;background:#070b14}
+.vu-reference-hud-top{position:absolute;z-index:6;top:12px;left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}
+.vu-reference-brand,.vu-reference-tools>*{pointer-events:auto}
+.vu-reference-brand{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid rgba(56,189,248,.2);border-radius:15px;background:rgba(8,15,29,.76);backdrop-filter:blur(14px);box-shadow:0 8px 28px #0005;min-width:0}
+.vu-reference-brand>span{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#f5c542,#b8791e);color:#111827;font-weight:900;font-size:17px}
+.vu-reference-brand>div{display:grid;gap:3px;min-width:0}
+.vu-reference-brand strong{font-size:12px;letter-spacing:1.8px;color:#f8fafc}
+.vu-reference-brand small{font-size:9px;color:#b8c9d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(45vw,280px)}
+.vu-reference-brand small i,.vu-world-mode i{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#34d399;box-shadow:0 0 9px #34d399}
+.vu-reference-tools{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap}
+.vu-weather-switch,.vu-world-mode,.vu-guide-button{min-height:36px;padding:4px;border:1px solid rgba(56,189,248,.2);border-radius:11px;background:rgba(8,15,29,.78);backdrop-filter:blur(14px);box-shadow:0 8px 25px #0004;color:#eaf3fb}
+.vu-weather-switch{display:flex;gap:2px}
+.vu-weather-switch button{width:30px;height:28px;border:0;border-radius:8px;background:transparent;color:#cbd5e1;font-size:14px}
+.vu-weather-switch button.active{background:rgba(56,189,248,.24);color:#7dd3fc}
+.vu-world-mode,.vu-guide-button{padding:0 10px;font-size:10px;font-weight:700}
+.vu-world-mode.perfect{color:#86efac}.vu-world-mode.imperfect{color:#fbbf24}.vu-world-mode.imperfect i{background:#f59e0b;box-shadow:0 0 9px #f59e0b}
+.vu-guide-button{color:#f5d58f}
+.vu-guide-card{position:absolute;z-index:12;top:62px;right:12px;width:min(330px,calc(100% - 24px));padding:16px;border:1px solid #38bdf844;border-radius:15px;background:rgba(7,15,28,.94);backdrop-filter:blur(18px);box-shadow:0 18px 50px #0009;color:#eaf3fb}
+.vu-guide-card>button{float:right;width:26px;height:26px;border:0;border-radius:8px;background:#ffffff12;color:#fff;font-size:18px}
+.vu-guide-card strong{font-size:10px;letter-spacing:1.5px;color:#f5c542}
+.vu-guide-card p{font-size:11px;line-height:1.65;color:#c2d1df}
+.vu-reference-actions{position:absolute;z-index:6;right:13px;bottom:15px;display:grid;grid-template-columns:repeat(2,54px);gap:7px;pointer-events:auto}
+.vu-reference-actions button{height:51px;border:1px solid rgba(56,189,248,.22);border-radius:14px;background:rgba(8,15,29,.78);backdrop-filter:blur(12px);color:#eaf5fc;font-size:17px;box-shadow:0 8px 22px #0005}
+.vu-reference-actions button.active{border-color:#f5c542;background:rgba(100,75,24,.72);color:#f5d58f}
+.vu-reference-actions button small{display:block;margin-top:2px;font-size:8px;font-weight:700;letter-spacing:.4px}
+.vu-camera-indicator{grid-column:1/-1;justify-self:end;padding:6px 9px;border:1px solid #38bdf833;border-radius:9px;background:rgba(8,15,29,.78);color:#7dd3fc;font-size:9px}
+.vu-joystick{left:14px;right:auto;bottom:20px;width:118px;height:118px;padding:10px;border:1.5px solid rgba(56,189,248,.4);border-radius:50%;background:rgba(8,15,29,.52);backdrop-filter:blur(10px);box-shadow:0 8px 25px #0005}
+.vu-joystick>button:first-child{width:36px;height:36px;border-radius:50%;background:linear-gradient(145deg,#38bdf8,#0369a1);color:white}
+.vu-joystick>div{display:flex;align-items:center;justify-content:center;gap:5px}
+.vu-joystick>div button{width:29px;height:27px;border-radius:9px;background:rgba(56,189,248,.16);border:1px solid #38bdf844;color:#e0f2fe}
+.vu-joystick>button:last-of-type{min-height:27px;min-width:48px;border-radius:9px;background:rgba(245,197,66,.18);border:1px solid #f5c54266;color:#f5d58f;font-size:8px}
+.vu-controls-hint{bottom:10px;left:50%;transform:translateX(-50%);max-width:42%;white-space:normal;text-align:center}
+.vu-overlay-top,.vu-map-label{z-index:2}
+@media(max-width:680px){
+ .vu-reference-hud-top{top:8px;left:8px;right:8px;gap:6px}
+ .vu-reference-brand{padding:6px 8px;gap:7px}.vu-reference-brand>span{width:28px;height:28px}.vu-reference-brand strong{font-size:10px}.vu-reference-brand small{font-size:8px;max-width:36vw}
+ .vu-reference-tools{gap:4px}.vu-weather-switch,.vu-world-mode,.vu-guide-button{min-height:32px}.vu-weather-switch button{width:25px;height:24px;font-size:12px}.vu-world-mode,.vu-guide-button{padding:0 7px;font-size:9px}.vu-guide-button span{display:none}
+ .vu-reference-actions{right:9px;bottom:12px;grid-template-columns:repeat(2,47px);gap:5px}.vu-reference-actions button{height:45px;border-radius:12px;font-size:15px}
+ .vu-joystick{left:9px;bottom:12px;width:104px;height:104px;padding:7px}.vu-joystick>button:first-child{width:31px;height:31px}.vu-joystick>div button{width:25px;height:23px}
+ .vu-controls-hint{display:none}
+}
+@media(max-width:390px){.vu-reference-brand small{max-width:30vw}.vu-world-mode{max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vu-reference-tools{max-width:56%}}
+@media(orientation:landscape) and (max-height:520px){
+ .vu-reference-hud-top{top:5px}.vu-reference-brand{padding:4px 7px}.vu-reference-brand>span{width:25px;height:25px}
+ .vu-reference-actions{right:9px;bottom:7px;grid-template-columns:repeat(4,43px)}.vu-reference-actions button{height:40px}
+ .vu-camera-indicator{grid-column:1/-1}.vu-joystick{width:88px;height:88px;bottom:7px}.vu-joystick>button:first-child{width:25px;height:25px}.vu-joystick>div button{width:21px;height:20px}
+}
+
+/* True analogue movement pad: thumb displacement controls direction and speed. */
+.vu-joystick{position:absolute;left:12px;right:auto;top:auto;bottom:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:126px;height:132px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;touch-action:none;user-select:none;-webkit-user-select:none;z-index:8}
+.vu-joystick>.vu-joystick-ring{position:relative;display:block;width:112px;height:112px;flex:0 0 112px;border:1.5px solid rgba(56,189,248,.48);border-radius:50%;background:radial-gradient(circle,rgba(18,46,68,.72),rgba(7,17,32,.58));box-shadow:inset 0 0 24px rgba(56,189,248,.1),0 8px 24px #0006;backdrop-filter:blur(9px);touch-action:none}
+.vu-joystick-ring:before,.vu-joystick-ring:after{content:"";position:absolute;pointer-events:none;background:rgba(125,211,252,.13)}
+.vu-joystick-ring:before{width:1px;height:76%;left:50%;top:12%}
+.vu-joystick-ring:after{height:1px;width:76%;top:50%;left:12%}
+.vu-joystick-knob{position:absolute;left:50%;top:50%;width:43px;height:43px;margin:-21.5px 0 0 -21.5px;border:2px solid rgba(255,255,255,.8);border-radius:50%;background:radial-gradient(circle at 30% 28%,#7dd3fc,#0284c7 72%);box-shadow:0 0 19px rgba(56,189,248,.6),0 3px 10px #0008;pointer-events:none;will-change:transform}
+.vu-joystick-direction{position:absolute;z-index:1;color:rgba(186,230,253,.48);font-size:9px;pointer-events:none}
+.vu-joystick-direction.north{top:7px;left:50%;transform:translateX(-50%)}
+.vu-joystick-direction.south{bottom:7px;left:50%;transform:translateX(-50%)}
+.vu-joystick-direction.west{left:7px;top:50%;transform:translateY(-50%)}
+.vu-joystick-direction.east{right:7px;top:50%;transform:translateY(-50%)}
+.vu-joystick-caption{position:absolute;bottom:0;color:#7dd3fc;font-size:7px;font-weight:800;letter-spacing:2px;text-shadow:0 1px 4px #000}
+.vu-joystick .vu-aircraft-touch{position:absolute;left:calc(100% + 8px);bottom:12px;display:flex;flex-direction:column;gap:5px}
+.vu-joystick .vu-aircraft-touch button{padding:6px 8px;border:1px solid #38bdf866;border-radius:8px;background:rgba(8,15,29,.86);color:#bae6fd;font-size:9px}
+@media(max-width:680px){.vu-joystick{left:7px;bottom:8px;width:112px;height:116px}.vu-joystick>.vu-joystick-ring{width:100px;height:100px;flex-basis:100px}.vu-joystick-knob{width:39px;height:39px;margin:-19.5px 0 0 -19.5px}}
+@media(orientation:landscape) and (max-height:520px){.vu-joystick{left:8px;bottom:5px;width:94px;height:98px}.vu-joystick>.vu-joystick-ring{width:84px;height:84px;flex-basis:84px}.vu-joystick-knob{width:33px;height:33px;margin:-16.5px 0 0 -16.5px}.vu-joystick-caption{font-size:6px}}

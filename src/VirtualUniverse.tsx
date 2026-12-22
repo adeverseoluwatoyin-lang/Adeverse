@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X, ChevronUp, ChevronDown } from 'lucide-react'
+import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, RotateCcw, Sparkles, X, ChevronUp, ChevronDown } from 'lucide-react'
 import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 
@@ -48,6 +48,32 @@ function building(scene:THREE.Scene, place:Place, width:number, depth:number, he
  }
  const door=new THREE.Mesh(new THREE.BoxGeometry(.85,1.7,.12),trim);door.position.set(0,1.2,depth/2+.09);group.add(door)
  const sign=new THREE.Mesh(new THREE.BoxGeometry(Math.min(width,4),.28,.18),trim);sign.position.set(0,height+.15,depth/2+.14);group.add(sign)
+ if(place.id==='residence'){
+  // Warm limestone facade, full-height glazing, cantilevered balcony and a visible garage bay.
+  wall.color.set(0xb9a68d);wall.roughness=.84
+  const stone=new THREE.MeshStandardMaterial({color:0xd0bea4,roughness:.9})
+  const darkFrame=new THREE.MeshStandardMaterial({color:0x263746,roughness:.36,metalness:.5})
+  const clearGlass=new THREE.MeshPhysicalMaterial({color:0x9fc9d8,roughness:.12,metalness:.18,transparent:true,opacity:.58,transmission:.18})
+  const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(width*.66,height*.58,.065),clearGlass)
+  frontGlass.position.set(0,height*.58+.35,depth/2+.055);group.add(frontGlass)
+  for(const x of [-width*.34,width*.34]){
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(.12,height*.62,.1),darkFrame);frame.position.set(x,height*.57+.35,depth/2+.11);group.add(frame)
+  }
+  const balcony=new THREE.Mesh(new THREE.BoxGeometry(width*.82,.2,1.05),stone)
+  balcony.position.set(0,height*.62+.25,depth/2+.52);balcony.castShadow=true;group.add(balcony)
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(width*.8,.72,.055),new THREE.MeshPhysicalMaterial({color:0xc6e0e8,transparent:true,opacity:.48,roughness:.12,metalness:.2}))
+  rail.position.set(0,height*.62+.72,depth/2+.98);group.add(rail)
+  for(const x of [-width*.37,width*.37]){
+   const column=new THREE.Mesh(new THREE.BoxGeometry(.28,height*.8,.28),stone);column.position.set(x,height*.4+.35,depth/2+.2);column.castShadow=true;group.add(column)
+  }
+  const garage=new THREE.Mesh(new THREE.BoxGeometry(width*.34,1.75,.09),darkFrame)
+  garage.position.set(width*.31,1.25,depth/2+.07);group.add(garage)
+  for(let i=0;i<5;i++){
+   const slat=new THREE.Mesh(new THREE.BoxGeometry(width*.31,.045,.11),new THREE.MeshStandardMaterial({color:0x9aabb2,metalness:.35,roughness:.55}))
+   slat.position.set(width*.31,.58+i*.27,depth/2+.13);group.add(slat)
+  }
+  const terrace=new THREE.Mesh(new THREE.BoxGeometry(width+2,.12,2.4),stone);terrace.position.set(0,.27,depth/2+1.35);group.add(terrace)
+ }
  group.traverse(o=>{if((o as THREE.Mesh).isMesh){o.userData.placeId=place.id}})
  scene.add(group)
  return group
@@ -105,6 +131,54 @@ function socialDistrict(scene:THREE.Scene){
  for(const [x,z] of [[-18,-5],[-10,-5],[10,-5],[18,-5],[-18,8],[-8,19],[8,19],[18,8]])lamp(x,z)
 }
 
+
+
+function residenceCourtyard(scene:THREE.Scene){
+ const material=(colour:number,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color:colour,roughness,metalness})
+ const add=(geometry:THREE.BufferGeometry,mat:THREE.Material,x:number,y:number,z:number,rotation=0)=>{
+  const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh
+ }
+ // A broad stone arrival path leads from the residence terrace into the garden.
+ add(new THREE.BoxGeometry(2.35,.12,8.8),material(0xb9aa94),-8,.08,4.15)
+ for(let z=.2;z<8.2;z+=1.35)add(new THREE.BoxGeometry(2.48,.025,.055),material(0x8f806d),-8,.15,z)
+ // Warm limestone driveway and discreet parking apron.
+ add(new THREE.BoxGeometry(5.8,.1,4.2),material(0x9f9b91),-3.5,.06,-1.8)
+ for(let x=-5.7;x<=-1.3;x+=4.4)add(new THREE.BoxGeometry(.08,.015,3.5),material(0xe5dfd3),x,.125,-1.8)
+ // Layered planting beds, low clipped hedges and flowering borders.
+ for(const side of [-1,1]){
+  const x=-8+side*4.25
+  add(new THREE.BoxGeometry(2.3,.24,7.2),material(0x746b58),x,.13,3.6)
+  add(new THREE.BoxGeometry(2.12,.13,6.95),material(0x435d43),x,.28,3.6)
+  for(let n=0;n<9;n++){
+   const z=.55+n*.76
+   add(new THREE.SphereGeometry(.43,12,10),material(n%2?0x477b50:0x5b8957),x+Math.sin(n*1.7)*.25,.72,z)
+   add(new THREE.SphereGeometry(.12,10,8),material(n%3?0xe6b6a1:0xe7c66f),x+Math.sin(n*1.7)*.25,.99,z+.18)
+  }
+  // Tall ornamental palms frame the courtyard without blocking the façade.
+  for(const z of [-.2,7.5]){
+   const px=x+side*.2
+   add(new THREE.CylinderGeometry(.16,.24,3.1,10),material(0x806044),px,1.55,z)
+   for(let leaf=0;leaf<7;leaf++){
+    const angle=leaf/7*Math.PI*2
+    const frond=add(new THREE.ConeGeometry(.18,1.55,7),material(0x39734c),px+Math.cos(angle)*.62,3.15+Math.sin(angle)*.12,z+Math.sin(angle)*.62,Math.PI/2-angle)
+    frond.scale.set(1,.45,1)
+   }
+  }
+ }
+ // Two sculptural stone planters and a calm seating nook.
+ for(const x of [-10.2,-5.8]){
+  add(new THREE.CylinderGeometry(.52,.42,.5,16),material(0xc8b69a),x,.32,-.1)
+  add(new THREE.SphereGeometry(.48,12,10),material(0x477b50),x,.82,-.1)
+ }
+ add(new THREE.BoxGeometry(2.1,.16,.55),material(0x795b43),-8,.58,9.1)
+ for(const x of [-8.75,-7.25])add(new THREE.BoxGeometry(.12,.55,.12),material(0x4c5354),x,.3,9.1)
+ // Low bollard lights define the path and add a warm evening arrival glow.
+ const glow=material(0xffd18a,.35,.15);glow.emissive=new THREE.Color(0xffb84d);glow.emissiveIntensity=1.1
+ for(const x of [-9.55,-6.45])for(const z of [1.1,3.9,6.7]){
+  add(new THREE.CylinderGeometry(.07,.09,.62,10),material(0x414b50,.4,.55),x,.31,z)
+  add(new THREE.SphereGeometry(.13,10,8),glow,x,.67,z)
+ }
+}
 
 function addWorldFeatures(scene:THREE.Scene){
  const mat=(colour:number,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color:colour,roughness,metalness})
@@ -456,7 +530,11 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [sprint,setSprint]=useState(false)
- const mobileMoveTimer=useRef<number|null>(null)
+ const joystickVector=useRef({x:0,y:0})
+ const joystickTick=useRef<number|null>(null)
+ const joystickPointer=useRef<number|null>(null)
+ const joystickKnob=useRef<HTMLDivElement|null>(null)
+ const joystickPad=useRef<HTMLDivElement|null>(null)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const [interactionPrompt,setInteractionPrompt]=useState<string|null>(null)
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
@@ -469,6 +547,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [showGlasses,setShowGlasses]=useState(false)
  const [avatarAccessory,setAvatarAccessory]=useState('none')
  const [outfitPresets,setOutfitPresets]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-outfit-presets')||'[]')}catch{return []}})
+ const avatarBuildToken=useRef(0)
  const [expanded,setExpanded]=useState(false)
  const [menuOpen,setMenuOpen]=useState(false)
  const [quality,setQuality]=useState<'balanced'|'high'>('balanced')
@@ -488,6 +567,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [cameraMode,setCameraMode]=useState<'third'|'first'>('third')
  const [worldTime,setWorldTime]=useState<'day'|'sunset'|'night'>('day')
  const [worldWeather,setWorldWeather]=useState<'clear'|'rain'|'mist'>('clear')
+ const [worldMode,setWorldMode]=useState<'perfect'|'imperfect'>('perfect')
+ const [guideOpen,setGuideOpen]=useState(false)
  const [worldInteraction,setWorldInteraction]=useState('Double-tap a vehicle, river or pool in the world to interact with it.')
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
  const [worldActivityLog,setWorldActivityLog]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-world-activity-log')||'[]')}catch{return []}})
@@ -548,6 +629,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   building(scene,places[8],4.8,4.1,3.1,1)
   building(scene,places[9],5.2,4.3,3.7,0)
   socialDistrict(scene)
+  residenceCourtyard(scene)
   const transportModels=addWorldFeatures(scene)
   scene.traverse(o=>{const id=o.userData.placeId;if(id){const p=places.find(x=>x.id===id);if(p&&!map.has(id)){const g=new THREE.Group();g.position.set(...p.position);map.set(id,g)}}})
   for(let i=0;i<46;i++){
@@ -571,6 +653,43 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const player=makeFounderAvatar();scene.add(player)
   const npcMeshes=characters.map(c=>makeCharacter(scene,c))
   engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes,transportModels,hemi,sun,rain}
+  // Replace primitive NPC stand-ins with realistic, rigged and expressive human characters.
+  const loadRealisticResidents=async()=>{
+   try{
+    const {createCharacter}=await import('ara3d')
+    const founderBuilt=await createCharacter({preset:'The Gentleman',newFace:88421,params:{name:'ADEVERSE Founder',gender:1,ageYears:25,african:1,asian:0,caucasian:0,skin:'young_african_male',hair:'crop_taper',hairColor:'#171216',facialHair:'short_beard',outfit:'set_street_tee_jeans',outfitTint:'#2f6f83',outfitPattern:'solid',shoes:'sneakers',faceShapes:true,speechShapes:true}},{animations:['idle','walk','run'],detail:'medium'})
+    player.children.forEach(child=>{child.visible=false})
+    player.add(founderBuilt.scene)
+    player.userData.araCharacter=founderBuilt
+    player.userData.araRoot=founderBuilt.scene
+    player.userData.araMixer=new THREE.AnimationMixer(founderBuilt.scene)
+    player.userData.araLocomotion=founderBuilt.locomotion(player.userData.araMixer)
+    const residents=[
+     {id:'amara',preset:'The Female Executive',face:1201,params:{name:'Amara',gender:0,ageYears:27,african:1,asian:0,caucasian:0,skin:'young_african_female',hair:'box_braids',hairColor:'#171216',facialHair:'none',outfit:'set_pantsuit',outfitTint:'#c9b99f',outfitPattern:'solid',shoes:'heels',faceShapes:true,speechShapes:true}},
+     {id:'zara',preset:'The Garden Party Guest',face:1202,params:{name:'Zara',gender:0,ageYears:24,african:1,asian:0,caucasian:0,skin:'young_african_female',hair:'braid01',hairColor:'#171216',facialHair:'none',outfit:'set_ankara_gown',outfitPattern:'as-made',shoes:'heels',faceShapes:true,speechShapes:true}},
+     {id:'oliver',preset:'The Gentleman',face:2201,params:{name:'Oliver',gender:1,ageYears:29,african:0,asian:0,caucasian:1,skin:'young_caucasian_male',hair:'short02',hairColor:'#34251f',facialHair:'stubble',outfit:'male_elegantsuit01',outfitTint:'#64748b',outfitPattern:'solid',shoes:'oxfords',faceShapes:true,speechShapes:true}},
+     {id:'celine',preset:'The Female Executive',face:2202,params:{name:'Céline',gender:0,ageYears:26,african:0,asian:0,caucasian:1,skin:'young_caucasian_female',hair:'bob01',hairColor:'#4a3026',facialHair:'none',outfit:'female_elegantsuit01',outfitTint:'#d9c8b3',outfitPattern:'solid',shoes:'heels',faceShapes:true,speechShapes:true}}
+    ]
+    for(const resident of residents){
+     const n=npcMeshes.find(item=>item.root.userData.characterId===resident.id)
+     if(!n)continue
+     const built=await createCharacter({preset:resident.preset,newFace:resident.face,params:resident.params},{animations:['idle','walk','run'],detail:'medium'})
+     const previous=n.root,position=previous.position.clone()
+     scene.remove(previous)
+     previous.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.geometry.dispose();const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];materials.forEach(m=>m.dispose())}})
+     n.root=built.scene
+     n.root.position.copy(position)
+     n.root.userData.characterId=resident.id
+     n.root.userData.araCharacter=built
+     n.root.userData.araMixer=new THREE.AnimationMixer(built.scene)
+     n.root.userData.araLocomotion=built.locomotion(n.root.userData.araMixer)
+     built.setExpression('neutral')
+     scene.add(n.root)
+    }
+    setWorldInteraction('Realistic, rigged residents are ready to explore the world.')
+   }catch(error){console.error('ADEVERSE realistic character loading failed:',error);setWorldInteraction('Character asset connection unavailable. The prototype residents remain as fallback.')}
+  }
+  void loadRealisticResidents()
 
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
   const onClick=(event:MouseEvent)=>{
@@ -612,22 +731,32 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const clock=new THREE.Clock()
   const wanderTargets=characters.map(c=>({x:c.position[0]+(Math.random()-.5)*1.8,z:c.position[2]+(Math.random()-.5)*1.8,next:0}))
   const lastPlayerPosition=player.position.clone()
-  const animate=()=>{frame=requestAnimationFrame(animate);const t=clock.getElapsedTime();if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
+  const animate=()=>{frame=requestAnimationFrame(animate);const delta=clock.getDelta(),t=clock.elapsedTime;if(rain.visible){const p=rain.geometry.attributes.position as THREE.BufferAttribute;for(let i=0;i<p.count;i++){const y=p.getY(i)-.34;p.setY(i,y<0?30:y)}p.needsUpdate=true}const moving=player.position.distanceTo(lastPlayerPosition)>.002;lastPlayerPosition.copy(player.position)
    const parts=player.userData.parts as {torso:THREE.Group;headGroup:THREE.Group;arms:THREE.Group[];legs:THREE.Group[];glasses:THREE.Group;watch:THREE.Mesh}
+   const playerAra=player.userData.araCharacter as any,playerAraMixer=player.userData.araMixer as THREE.AnimationMixer|undefined,playerLocomotion=player.userData.araLocomotion as {speed:number}|undefined
+   if(playerAra&&playerAraMixer&&playerLocomotion){playerLocomotion.speed=moving&&actionRef.current==='standing'?1.55:0;playerAraMixer.update(delta);playerAra.update(delta)}
    const action=actionRef.current
    parts.torso.rotation.x=action==='sleeping'?-Math.PI/2:action==='sitting'?.18:action==='swimming'?.65:0
    const floorBaseY=Number(player.userData.floorBaseY??player.position.y)
-   player.position.y=floorBaseY+(action==='sitting'?-.12:action==='sleeping'?-.72:action==='swimming'?-.28:0)+(moving&&action==='standing'?Math.abs(Math.sin(t*10))*.045:0)
+   const jumpStarted=Number(player.userData.jumpStarted??0);const jumpElapsed=jumpStarted?Math.max(0,(performance.now()-jumpStarted)/1000):2;const jumpOffset=jumpElapsed<.72?Math.sin((jumpElapsed/.72)*Math.PI)*.85:0;if(jumpElapsed>=.72)player.userData.jumpStarted=0
+   player.position.y=floorBaseY+(action==='sitting'?-.12:action==='sleeping'?-.72:action==='swimming'?-.28:0)+(moving&&action==='standing'?Math.abs(Math.sin(t*10))*.045:0)+jumpOffset
    parts.legs[0].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:moving?Math.sin(t*10)*.42:0
    parts.legs[1].rotation.x=action==='sitting'?-1.15:action==='sleeping'?0:moving?-Math.sin(t*10)*.42:0
    parts.arms[0].rotation.x=action==='eating'?-1.05:action==='sleeping'?-.15:action==='swimming'?Math.sin(t*5)*.5:moving?Math.sin(t*10)*.28:0
    parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:action==='swimming'?-Math.sin(t*5)*.5:moving?-Math.sin(t*10)*.28:0
    parts.headGroup.rotation.x=action==='sleeping'?.18:0
    npcMeshes.forEach((n,i)=>{const c=characters[i],target=wanderTargets[i];if(t>target.next){target.x=c.position[0]+(Math.random()-.5)*2.6;target.z=c.position[2]+(Math.random()-.5)*2.6;target.next=t+3+Math.random()*5}
-   const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=.42
+   const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.12,speed=1.15
    if(walking){n.root.position.x+=vx/dist*speed*.016;n.root.position.z+=vz/dist*speed*.016;n.root.rotation.y=Math.atan2(vx,vz)}
+   const mood=moodRef.current,ara=n.root.userData.araCharacter as any,araMixer=n.root.userData.araMixer as THREE.AnimationMixer|undefined,locomotion=n.root.userData.araLocomotion as {speed:number}|undefined
+   if(ara&&araMixer&&locomotion){
+    n.root.position.y=0;locomotion.speed=walking?speed:0;araMixer.update(delta);ara.update(delta)
+    if(n.root.userData.lastMood!==mood){ara.setExpression(mood==='Excited'?'happy':mood==='Empathetic'?'sad':mood==='Curious'?'surprised':'laughing');n.root.userData.lastMood=mood}
+    if(n.root.position.distanceTo(player.position)<5)ara.lookAt(player.position);else ara.lookAt(null)
+    return
+   }
    n.root.position.y=Math.sin(t*1.7+i)*.035
-   const mood=moodRef.current,gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
+   const gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
    n.armL.rotation.z=gesture-.12+(walking?Math.sin(t*8+i)*.13:0);n.armR.rotation.z=-gesture+.12-(walking?Math.sin(t*8+i)*.13:0)
    n.legs[0].rotation.x=walking?Math.sin(t*8+i)*.32:0;n.legs[1].rotation.x=walking?-Math.sin(t*8+i)*.32:0
    n.head.rotation.y=Math.sin(t*.8+i)*.09+(mood==='Curious'?.12:0);n.root.rotation.z=mood==='Excited'?Math.sin(t*3+i)*.035:0
@@ -658,6 +787,38 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   trousers.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x202d42:avatarOutfit==='sleepwear'?0x778ca8:avatarOutfit==='scrubs'?0x2b9b91:avatarOutfit==='winter'?0x394e68:avatarOutfit==='beach'?0xe4c58e:avatarOutfit==='uniform'?0x263f68:0x17243a)
   shoe.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='sports'?0xe8f0ff:0x17191d)
  },[avatarOutfit,wardrobeMode,avatarTop,avatarBottom,avatarFootwear,showGlasses,avatarAccessory])
+ useEffect(()=>{
+  const e=engine.current,player=e?.player
+  if(!player?.userData.araCharacter)return
+  const request=++avatarBuildToken.current
+  let cancelled=false
+  const rebuild=async()=>{
+   try{
+    const {createCharacter}=await import('ara3d')
+    const base:any={name:'ADEVERSE Founder',gender:1,ageYears:25,african:1,asian:0,caucasian:0,skin:'young_african_male',hair:'crop_taper',hairColor:'#171216',facialHair:'short_beard',faceShapes:true,speechShapes:true}
+    const outfitMap:Record<string,string>={casual:'set_street_tee_jeans',polo:'set_street_tee_jeans',denim:'set_street_tee_jeans','smart-casual':'male_casualsuit02',office:'male_elegantsuit01','business-casual':'male_casualsuit02',lab:'male_worksuit01',occasion:'male_elegantsuit01',traditional:'set_aso_ebi',sports:'set_street_tee_jeans',sleepwear:'male_casualsuit01',scrubs:'male_worksuit01',chef:'male_worksuit01',winter:'male_casualsuit03',beach:'set_street_tee_jeans',uniform:'male_worksuit01',tuxedo:'toigo_suit_with_dinner_jacket',wedding:'toigo_suit_with_jacket_and_bowtie',agbada:'set_aso_ebi',kaftan:'set_thobe','academic-gown':'male_elegantsuit01','lab-ppe':'male_worksuit01',swimwear:'set_street_tee_jeans'}
+    const tintMap:Record<string,string>={casual:'#2f6f83',polo:'#2b795f',denim:'#315578','smart-casual':'#536477',office:'#202a39','business-casual':'#637a8c',lab:'#f4f5f1',occasion:'#17191f',traditional:'#eee2c8',sports:'#1e5b9a',sleepwear:'#778ca8',scrubs:'#2b9b91',chef:'#f4f0e5',winter:'#394e68',beach:'#e4c58e',uniform:'#263f68',tuxedo:'#11151d',wedding:'#f2eee5',agbada:'#f0e4c8',kaftan:'#ddd2b9','academic-gown':'#202a39','lab-ppe':'#f5f6f2',swimwear:'#167e9a'}
+    let params:any={...base,outfit:wardrobeMode==='mix'?'none':(outfitMap[avatarOutfit]||'set_street_tee_jeans'),outfitTint:tintMap[avatarOutfit]||'#2f6f83',outfitPattern:avatarOutfit==='agbada'||avatarOutfit==='traditional'?'as-made':'solid',shoes:avatarFootwear==='formal shoes'?'oxfords':avatarFootwear==='boots'?'combat_boots':avatarFootwear==='sandals'?'sandals':'sneakers'}
+    if(wardrobeMode==='mix'){
+     const topMap:Record<string,string>={'t-shirt':'oversized_tee',polo:'camp_shirt','dress shirt':'suit_shirt_tie',hoodie:'techwear_jacket',blazer:'uniform_shirt'}
+     const bottomMap:Record<string,string>={jeans:'baggy_jeans','formal trousers':'suit_trousers',chinos:'trousers',joggers:'fatigue_pants',shorts:'cargo_shorts','scrub trousers':'uniform_trousers'}
+     params={...params,top:topMap[avatarTop]||'oversized_tee',bottom:bottomMap[avatarBottom]||'baggy_jeans'}
+     if(avatarTop==='blazer')params.jacket='suit_jacket'
+    }
+    const built=await createCharacter({preset:'The Gentleman',newFace:88421,params},{animations:['idle','walk','run'],detail:'medium'})
+    if(cancelled||request!==avatarBuildToken.current){built.dispose();return}
+    const oldCharacter=player.userData.araCharacter,oldRoot=player.userData.araRoot as THREE.Group|undefined
+    if(oldRoot)player.remove(oldRoot)
+    oldCharacter?.dispose?.()
+    player.add(built.scene)
+    player.userData.araCharacter=built;player.userData.araRoot=built.scene
+    player.userData.araMixer=new THREE.AnimationMixer(built.scene)
+    player.userData.araLocomotion=built.locomotion(player.userData.araMixer)
+   }catch(error){console.error('ADEVERSE wardrobe character rebuild failed:',error)}
+  }
+  void rebuild()
+  return()=>{cancelled=true}
+ },[avatarOutfit,wardrobeMode,avatarTop,avatarBottom,avatarFootwear])
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
   setChatMessages(m=>[...m,{from:'You',text:message}]);setChatDraft('')
@@ -740,11 +901,30 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   setMeetingPlace(place.id)
   try{localStorage.setItem('adeverse-social-meeting-place',place.id)}catch{}
  }
- const stopMobileMove=()=>{if(mobileMoveTimer.current!==null){window.clearInterval(mobileMoveTimer.current);mobileMoveTimer.current=null}}
- const startMobileMove=(dx:number,dz:number)=>{stopMobileMove();mobileMove(dx,dz);mobileMoveTimer.current=window.setInterval(()=>mobileMove(dx,dz),55)}
+ const updateJoystick=(event:PointerEvent<HTMLDivElement>)=>{
+  const pad=joystickPad.current;if(!pad)return
+  const rect=pad.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34
+  const rawX=event.clientX-(rect.left+rect.width/2),rawY=event.clientY-(rect.top+rect.height/2)
+  const length=Math.hypot(rawX,rawY),scale=length>radius?radius/length:1
+  const x=THREE.MathUtils.clamp(rawX*scale/radius,-1,1),y=THREE.MathUtils.clamp(rawY*scale/radius,-1,1)
+  joystickVector.current={x,y}
+  if(joystickKnob.current)joystickKnob.current.style.transform='translate('+x*radius+'px,'+y*radius+'px)'
+ }
+ const beginJoystick=(event:PointerEvent<HTMLDivElement>)=>{
+  event.preventDefault();joystickPointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);updateJoystick(event)
+  if(joystickTick.current!==null)window.clearInterval(joystickTick.current)
+  joystickTick.current=window.setInterval(()=>{const v=joystickVector.current;if(Math.abs(v.x)+Math.abs(v.y)>.08)mobileMove(v.x,v.y)},45)
+ }
+ const dragJoystick=(event:PointerEvent<HTMLDivElement>)=>{if(joystickPointer.current===event.pointerId)updateJoystick(event)}
+ const endJoystick=(event:PointerEvent<HTMLDivElement>)=>{
+  if(joystickPointer.current!==event.pointerId)return;joystickPointer.current=null;joystickVector.current={x:0,y:0}
+  if(joystickKnob.current)joystickKnob.current.style.transform='translate(0px,0px)'
+  if(joystickTick.current!==null){window.clearInterval(joystickTick.current);joystickTick.current=null}
+ }
+ useEffect(()=>()=>{if(joystickTick.current!==null)window.clearInterval(joystickTick.current)},[])
  const mobileMove=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
-  if(insidePlace||transportMode==='walk'){move(dx*(sprint?1.05:.55),dz*(sprint?1.05:.55));return}
+  if(insidePlace||transportMode==='walk'){const angle=Math.atan2(e.camera.position.x-e.player.position.x,e.camera.position.z-e.player.position.z),forward=-dz,right=dx;const worldX=Math.cos(angle)*right-Math.sin(angle)*forward,worldZ=-Math.sin(angle)*right-Math.cos(angle)*forward;move(worldX*(sprint?1.05:.55),worldZ*(sprint?1.05:.55));return}
   if(dx)e.player.rotation.y+=dx*.14
   if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-24,24);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-24,24)}
   const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:e.transportModels.plane
@@ -752,6 +932,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y
   e.controls.target.set(e.player.position.x,e.player.position.y+(cameraMode==='first'?1.58:1),e.player.position.z);if(cameraMode==='first')e.camera.position.set(e.player.position.x,e.player.position.y+1.58,e.player.position.z+.12);else e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.update()
  }
+ const jumpAvatar=()=>{const e=engine.current;if(!e||avatarAction!=='standing')return;e.player.userData.jumpStarted=performance.now();setWorldInteraction('Jump!')}
  const switchCameraMode=()=>{const e=engine.current;if(!e)return;const next=cameraMode==='third'?'first':'third';setCameraMode(next);e.controls.target.set(e.player.position.x,e.player.position.y+(next==='first'?1.58:1.05),e.player.position.z);if(next==='first'){e.camera.position.set(e.player.position.x,e.player.position.y+1.58,e.player.position.z+.12);e.controls.minDistance=.05;e.controls.maxDistance=.05;e.controls.enablePan=false}else{e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.minDistance=2.1;e.controls.maxDistance=54;e.controls.enablePan=true}e.controls.update()}
  const mobileAltitude=(direction:number)=>{const e=engine.current;if(!e||transportMode!=='airplane')return;e.player.position.y=THREE.MathUtils.clamp(e.player.position.y+direction*.65,0,18);e.player.userData.floorBaseY=e.player.position.y;e.transportModels.plane.position.y=e.player.position.y;e.controls.target.set(e.player.position.x,e.player.position.y+1,e.player.position.z);e.camera.position.set(e.player.position.x+5,e.player.position.y+3.5,e.player.position.z+6);e.controls.update()}
  const move=(dx:number,dz:number)=>{
@@ -793,6 +974,21 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  },[worldTime,worldWeather])
 
  useEffect(()=>{
+  const e=engine.current;if(!e)return
+  if(worldMode==='imperfect'){
+   e.scene.fog=new THREE.FogExp2(worldTime==='night'?0x111827:0x66534b,.019)
+   e.hemi.intensity=worldTime==='night'?.3:.92
+   e.sun.intensity=worldTime==='night'?.08:1.45
+  }else{
+   const sky=worldTime==='night'?0x071225:worldTime==='sunset'?0x563d4a:0x8fc7e8
+   e.scene.fog=new THREE.FogExp2(worldWeather==='mist'?0xaab9c5:sky,worldWeather==='mist'?.032:.012)
+   e.hemi.intensity=worldTime==='night'?.42:worldTime==='sunset'?1.15:2.1
+   e.sun.intensity=worldTime==='night'?.12:worldTime==='sunset'?1.7:3.1
+  }
+ },[worldMode,worldTime,worldWeather])
+
+
+ useEffect(()=>{
   const e=engine.current
   if(e){
    e.controls.enabled=true
@@ -818,13 +1014,22 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   <div className="vu-stage"><div className="vu-canvas-host" ref={host}/>
    <div className="vu-overlay-top"><span><i/> WORLD ONLINE</span><span>YOUR PRIVATE DIGITAL WORLD</span></div>
    <div className="vu-map-label"><Compass size={14}/> ADEVERSE ISLAND <small>· 10 LANDMARKS</small></div>
+   <div className="vu-reference-hud-top">
+    <div className="vu-reference-brand"><span>A</span><div><strong>ADEVERSE</strong><small><i/> {insidePlace?insidePlace.title+' · '+activeRoom:'Founder Residence · World View'}</small></div></div>
+    <div className="vu-reference-tools"><div className="vu-weather-switch" aria-label="World time and weather"><button className={worldTime==='day'?'active':''} onClick={()=>{setWorldTime('day');setWorldWeather('clear')}} title="Day">☀</button><button className={worldTime==='sunset'?'active':''} onClick={()=>setWorldTime('sunset')} title="Sunset">🌅</button><button className={worldTime==='night'?'active':''} onClick={()=>setWorldTime('night')} title="Night">☾</button><button className={worldWeather==='rain'?'active':''} onClick={()=>setWorldWeather(worldWeather==='rain'?'clear':'rain')} title="Rain">🌧</button></div>
+     <button className={'vu-world-mode '+(worldMode==='perfect'?'perfect':'imperfect')} onClick={()=>setWorldMode(v=>v==='perfect'?'imperfect':'perfect')}><i/>{worldMode==='perfect'?'Perfect World':'Imperfect World'}</button>
+     <button className="vu-guide-button" onClick={()=>setGuideOpen(v=>!v)}>ⓘ <span>Guide</span></button>
+    </div>
+   </div>
+   {guideOpen&&<aside className="vu-guide-card"><button onClick={()=>setGuideOpen(false)} aria-label="Close guide">×</button><strong>HOW TO EXPLORE</strong><p>Drag the world to rotate the camera. Pinch or scroll to zoom. Use the movement pad to walk, Run to sprint, Cam to switch perspective, Jump to hop and Use to interact with nearby objects.</p><p>Tap a building to inspect it, then choose Enter. Open World Menu for travel, wardrobe, rooms and activities.</p></aside>}
+   <div className="vu-reference-actions"><span className="vu-camera-indicator">◉ {cameraMode==='third'?'Third-person':'First-person'}</span><button onClick={()=>setSprint(v=>!v)} className={sprint?'active':''}>🏃 <small>{sprint?'Running':'Run'}</small></button><button onClick={switchCameraMode}>🎥 <small>Cam</small></button><button onClick={jumpAvatar}>⬆ <small>Jump</small></button><button onClick={()=>{if(selected)enterPlace(selected);else if(insidePlace)exitInterior();else setWorldInteraction('Tap a building or interactive object first, then use the action button.')}}>⚡ <small>Use</small></button></div>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={switchCameraMode}>{cameraMode==='third'?'First-person view':'Third-person view'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(17,14,19);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null);setCameraMode('third')}}><RotateCcw size={16}/> Reset view</button></div>
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
    {interactionPrompt&&<div className="vu-interaction-prompt"><span>{interactionPrompt}</span><button onClick={stopAvatarAction}>Stand up / Finish</button></div>}
    {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()} <small>WASD / ARROWS / JOYSTICK · WALK TO THE ENTRANCE TO EXIT</small></span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
-   <div className="vu-joystick" onContextMenu={e=>e.preventDefault()}><button aria-label="Move forward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,-1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}><Navigation size={17}/></button><div><button aria-label="Move left" onPointerDown={e=>{e.preventDefault();startMobileMove(-1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>‹</button><button aria-label="Move backward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>⌄</button><button aria-label="Move right" onPointerDown={e=>{e.preventDefault();startMobileMove(1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>›</button></div><button className={sprint?'active':''} onClick={()=>setSprint(v=>!v)}>{sprint?'RUNNING':'RUN'}</button>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>
+   <div className="vu-joystick" onPointerDown={beginJoystick} onPointerMove={dragJoystick} onPointerUp={endJoystick} onPointerCancel={endJoystick} onLostPointerCapture={endJoystick} onContextMenu={e=>e.preventDefault()} aria-label="Drag joystick to move and steer"><div className="vu-joystick-ring" ref={joystickPad}><span className="vu-joystick-direction north">▲</span><span className="vu-joystick-direction south">▼</span><span className="vu-joystick-direction west">◀</span><span className="vu-joystick-direction east">▶</span><div className="vu-joystick-knob" ref={joystickKnob}/></div><span className="vu-joystick-caption">MOVE</span>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>
   </div>
   <section className={menuOpen?'vu-menu-drawer open':'vu-menu-drawer'}>
    <button className="vu-menu-handle" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>
