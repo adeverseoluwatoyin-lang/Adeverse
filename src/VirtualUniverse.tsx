@@ -108,7 +108,7 @@ function tree(scene:THREE.Scene,x:number,z:number,scale=1){
 
 export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const host=useRef<HTMLDivElement>(null)
- const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>}|null>(null)
+ const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [expanded,setExpanded]=useState(false)
@@ -185,7 +185,18 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   for(let i=0;i<420;i++){positions[i*3]=(Math.random()-.5)*150;positions[i*3+1]=12+Math.random()*65;positions[i*3+2]=(Math.random()-.5)*150}
   stars.setAttribute('position',new THREE.BufferAttribute(positions,3))
   scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xbad8ff,size:.16,transparent:true,opacity:.75})))
-  engine.current={camera,controls,renderer,scene,places:map}
+  const player=new THREE.Group()
+  const skin=new THREE.MeshStandardMaterial({color:0xc99169,roughness:.82})
+  const outfit=new THREE.MeshStandardMaterial({color:0x2d7e8c,roughness:.72})
+  const trousers=new THREE.MeshStandardMaterial({color:0x24354b,roughness:.8})
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.82,4,8),outfit);torso.position.y=1.18;torso.castShadow=true;player.add(torso)
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),skin);head.position.y=1.95;head.castShadow=true;player.add(head)
+  const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.62,3,6),outfit);armL.position.set(-.48,1.2,0);armL.rotation.z=-.18;player.add(armL)
+  const armR=armL.clone();armR.position.x=.48;armR.rotation.z=.18;player.add(armR)
+  const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.62,3,6),trousers);legL.position.set(-.19,.48,0);player.add(legL)
+  const legR=legL.clone();legR.position.x=.19;player.add(legR)
+  player.position.set(0,0,3.5);player.traverse(o=>{if((o as THREE.Mesh).isMesh)(o as THREE.Mesh).castShadow=true});scene.add(player)
+  engine.current={camera,controls,renderer,scene,places:map,player}
 
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
   const onClick=(event:MouseEvent)=>{
