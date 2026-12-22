@@ -150,3 +150,32 @@
 .vu-activity-entries{grid-column:1/-1;display:grid;gap:5px}
 .vu-activity-entries p{margin:0;padding:7px 9px;border-radius:7px;background:#ffffff08;color:#a9bfd1;font-size:10px;line-height:1.5}
 @media(max-width:600px){.vu-life-heading{align-items:flex-start;flex-direction:column}.vu-life-badge{white-space:normal}.vu-activity-journal{grid-template-columns:1fr}.vu-activity-journal>button{justify-self:start}.vu-activity-entries{grid-column:1}}
+
+
+/* Immersive world viewport: give the 3D scene priority over surrounding panels. */
+.virtual-universe{height:100dvh;min-height:100dvh;overscroll-behavior:contain}
+.vu-stage{height:min(78vh,920px);min-height:520px;flex:1 1 auto}
+.vu-canvas-host,.vu-canvas-host canvas{touch-action:none}
+.vu-action-rail{z-index:3}
+.vu-joystick{z-index:3}
+.vu-place-card,.vu-chat-card{z-index:5}
+:root[data-orientation="landscape"] .virtual-universe{height:100dvh;min-height:100dvh}
+:root[data-orientation="landscape"] .vu-stage{height:calc(100dvh - 76px);min-height:300px;flex:1 1 auto}
+:root[data-orientation="portrait"] .vu-stage{height:72dvh;min-height:480px;flex:1 1 auto}
+@media(max-width:760px){
+ .vu-stage{height:72dvh;min-height:480px}
+ .virtual-universe.expanded .vu-stage{height:calc(100dvh - 62px);min-height:0}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .vu-top{height:50px;min-height:50px;flex-wrap:nowrap;padding:3px 8px}
+ .vu-brand strong{font-size:8px}
+ .vu-brand small{display:none}
+ .vu-top-actions{flex-wrap:nowrap;gap:4px}
+ .vu-top-actions button{padding:6px}
+ .vu-stage{height:calc(100dvh - 50px);min-height:250px}
+ .vu-controls-hint{bottom:8px}
+ .vu-landmarks{padding:10px 12px}
+}
+@media(max-width:480px) and (orientation:portrait){
+ .vu-stage{height:72dvh;min-height:500px}
+}
