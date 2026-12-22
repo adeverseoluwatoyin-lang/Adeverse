@@ -185,7 +185,8 @@ const officeRooms:Record<string,string[]>={
  creative:['Graphics Design Studio','Photography Studio','Video Production Suite','Music Production Room','Writing & Publishing Studio'],
  recreation:['Gaming Arena','PC & Console Lounge','Cinema Room','Chess & Brain Games Room','Mystery Investigation Room','Music & Comedy Lounge']
 };
-const roomsFor=(place:Place)=>place.id==='residence'?residenceRooms:(officeRooms[place.id]||['Main Hall','Work Room','Resource Room']);
+const socialRooms:Record<string,string[]>={nigeria:['Lagos Courtyard Cafe','Garden Gathering Pavilion'],uk:['Riverside Lounge','London Tea Room'],france:['Paris Art Gallery','Salon & Atelier'],uae:['Marina Sky Lounge','Desert Garden Terrace']};
+const roomsFor=(place:Place)=>place.id==='residence'?residenceRooms:(socialRooms[place.id]||officeRooms[place.id]||['Main Hall','Work Room','Resource Room']);
 function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  const room=new THREE.Group();room.userData.interior=true;room.position.set(...place.position);
  const styles:Record<string,{wall:number;floor:number;accent:number;dark:number;soft:number}> = {
@@ -235,6 +236,27 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  else if(roomName==='Wardrobe'){for(const x of [-2.4,-.8,.8,2.4]){add(new THREE.BoxGeometry(1.3,3,.45),dark,x,1.6,-2.9);add(new THREE.BoxGeometry(1.12,.08,.5),accent,x,2.2,-2.6);add(new THREE.BoxGeometry(1.12,.08,.5),accent,x,1.2,-2.6)}}
  else if(roomName==='Balcony'||roomName==='Garden Terrace'){add(new THREE.BoxGeometry(7,.12,.18),metal,0,1.05,-2.9);for(const x of [-3,-1.5,0,1.5,3])add(new THREE.BoxGeometry(.1,1.1,.1),metal,x,.55,-2.9);sofa()}
  else if(roomName==='Guest Reception'){sofa();add(new THREE.BoxGeometry(1.5,.12,1),accent,0,.55,.2);shelf()}
+ else if(roomName.includes('Lagos')||roomName.includes('Garden Gathering')){
+  add(new THREE.CylinderGeometry(1.1,1.1,.16,24),accent,-1.8,.82,-.8);
+  for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){const x=-1.8+Math.cos(a)*1.55,z=-.8+Math.sin(a)*1.25;add(new THREE.BoxGeometry(.62,.82,.62),soft,x,.45,z)}
+  for(const x of [-3,3]){add(new THREE.CylinderGeometry(.09,.09,2.6,10),accent,x,1.3,-2.8);add(new THREE.SphereGeometry(.55,12,10),soft,x,2.75,-2.8)}
+  add(new THREE.BoxGeometry(1.7,.12,.6),dark,1.8,.75,-1.5)
+ }
+ else if(roomName.includes('Riverside')||roomName.includes('Tea Room')){
+  add(new THREE.BoxGeometry(3.4,1.6,.08),glass,0,2.2,-3.35);
+  for(const x of [-2.2,0,2.2]){add(new THREE.CylinderGeometry(.48,.48,.12,20),accent,x,.8,-.7);for(const z of [-1.35,.0])add(new THREE.BoxGeometry(.48,.78,.48),soft,x+(z?-.75:.75),.42,z)}
+  add(new THREE.BoxGeometry(2.8,.9,.75),dark,0,.5,1.3)
+ }
+ else if(roomName.includes('Paris')||roomName.includes('Salon')){
+  for(const x of [-2.5,0,2.5]){add(new THREE.BoxGeometry(1.25,1.65,.08),accent,x,2.2,-3.3);add(new THREE.BoxGeometry(.95,1.3,.04),glass,x,2.2,-3.24)}
+  add(new THREE.BoxGeometry(2.3,.18,1.3),dark,0,.9,-.5);
+  add(new THREE.CylinderGeometry(.18,.18,1.2,12),accent,0,.3,-.5)
+ }
+ else if(roomName.includes('Marina')||roomName.includes('Desert')){
+  add(new THREE.BoxGeometry(3.8,1.8,.08),glass,0,2.1,-3.34);
+  sofa();add(new THREE.CylinderGeometry(.8,.8,.12,24),accent,0,.48,.25);
+  for(const x of [-3,3]){add(new THREE.CylinderGeometry(.12,.12,2.7,12),metal,x,1.35,-2.8);add(new THREE.SphereGeometry(.35,12,10),accent,x,2.9,-2.8)}
+ }
  else if(roomName.includes('Executive')||roomName.includes('Director Office')){desk();shelf();sofa();add(new THREE.BoxGeometry(2.8,.12,1.2),accent,1.2,.92,.65);for(const x of [.25,1.2,2.15])add(new THREE.BoxGeometry(.08,.65,.08),metal,x,.55,.65)}
  else if(roomName.includes('Planning')||roomName.includes('Tutorial')){add(new THREE.BoxGeometry(3.2,.16,1.5),accent,0,.95,-.7);for(const x of [-1.2,1.2])add(new THREE.BoxGeometry(.7,.9,.7),soft,x,.48,-1.7);for(let i=0;i<4;i++)add(new THREE.BoxGeometry(.5,.7,.06),dark,-2.7+i*.65,1.8,-3.12);shelf()}
  else if(roomName.includes('Correspondence')||roomName.includes('Writing')){desk();shelf();for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.65,.06,.85),soft,1.8+i*.72,.35,-1.4)}
@@ -277,6 +299,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [characterMood,setCharacterMood]=useState('Curious')
  const moodRef=useRef('Curious')
  const updateMood=(mood:string)=>{moodRef.current=mood;setCharacterMood(mood)}
+ const [guestToInvite,setGuestToInvite]=useState('amara')
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
 
  useEffect(()=>{
@@ -441,26 +464,41 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId===place.id)o.visible=false})
   const roomName=roomsFor(place)[0]
+  e.player.position.set(place.position[0],0,place.position[2]+1.55)
+  e.player.rotation.y=Math.PI
   interiorRef.current=createInterior(e.scene,place,roomName)
   setActiveRoom(roomName)
   e.controls.enabled=true;e.controls.target.set(place.position[0],1.8,place.position[2])
-  e.camera.position.set(place.position[0]+.3,2.1,place.position[2]+2.65);e.controls.minDistance=1;e.controls.maxDistance=7;e.controls.maxPolarAngle=Math.PI*.82;e.controls.update()
+  e.camera.position.set(place.position[0]+.2,3.1,place.position[2]+5.8);e.controls.minDistance=1;e.controls.maxDistance=7;e.controls.maxPolarAngle=Math.PI*.82;e.controls.update()
   setInsidePlace(place);setSelected(null);setWalkMode(false)
  }
  const changeRoom=(roomName:string)=>{
   const e=engine.current;if(!e||!insidePlace)return
   if(interiorRef.current)e.scene.remove(interiorRef.current)
   interiorRef.current=createInterior(e.scene,insidePlace,roomName);setActiveRoom(roomName)
-  e.camera.position.set(insidePlace.position[0]+.25,2.15,insidePlace.position[2]+2.7)
-  e.controls.target.set(insidePlace.position[0],1.7,insidePlace.position[2]-.2);e.controls.update()
+  e.camera.position.set(insidePlace.position[0]+.2,3.1,insidePlace.position[2]+5.8)
+  e.controls.target.set(insidePlace.position[0],1.2,insidePlace.position[2]+.5);e.controls.update()
  }
  const exitInterior=()=>{
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
+  e.player.position.set(0,0,3.5)
   e.controls.minDistance=2.1;e.controls.maxDistance=90;e.controls.maxPolarAngle=Math.PI*.48
   e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room')
  }
+ const inviteGuestInside=()=>{
+  const e=engine.current;if(!e||!insidePlace)return
+  const guest=e.characters.find(c=>c.root.userData.characterId===guestToInvite)
+  if(!guest)return
+  guest.root.visible=true
+  guest.root.position.set(e.player.position.x+1.35,0,e.player.position.z-.35)
+  guest.root.rotation.y=Math.PI/2
+  setActiveCharacter(characters.find(c=>c.id===guestToInvite)||null)
+  const chosen=characters.find(c=>c.id===guestToInvite)
+  if(chosen)setChatMessages([{from:chosen.name,text:'Thanks for inviting me in. This place is lovely!'}])
+  updateMood('Joyful')
+ };
  const visitSocial=(place:Place)=>{
   focus(place)
   setMeetingPlace(place.id)
@@ -499,8 +537,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null)}}><RotateCcw size={16}/> Reset view</button></div>
    {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
-   {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} {insidePlace.id==='residence' ? ' · ' + activeRoom.toUpperCase() : ''}</span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
-   {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p>{!['nigeria','uk','france','uae'].includes(selected.id)&&<button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter building <ArrowLeft size={14}/></button>}{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
+   {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()}</span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
+   {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
    <div className="vu-joystick"><button aria-label="Move forward" onClick={()=>move(0,-1)}><Navigation size={17}/></button><div><button aria-label="Move left" onClick={()=>move(-1,0)}>‹</button><button aria-label="Move backward" onClick={()=>move(0,1)}>⌄</button><button aria-label="Move right" onClick={()=>move(1,0)}>›</button></div></div>
   </div>
   <section className={menuOpen?'vu-menu-drawer open':'vu-menu-drawer'}>
@@ -522,6 +560,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
     <small>Avatar appearance and actions are an early 3D prototype. More clothing, accessories, furniture interactions and daily-life systems are planned.</small>
     </div>
+   <div className="vu-guest-invite"><strong>BRING SOMEONE INSIDE</strong><div><select value={guestToInvite} onChange={e=>setGuestToInvite(e.target.value)}>{characters.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button onClick={inviteGuestInside}>Invite resident</button></div><small>Moves the selected virtual resident into this room with you. Natural AI conversations will arrive in the later AI phase.</small></div>
    {insidePlace&&<div className="vu-room-dock"><strong>{insidePlace.id==='residence'?'YOUR HOUSE · EXPLORE ROOMS':insidePlace.title.toUpperCase()+' · EXPLORE SPACES'}</strong><div>{roomsFor(insidePlace).map(room=><button key={room} className={activeRoom===room?'active':''} onClick={()=>changeRoom(room)}>{room}</button>)}</div></div>}
    <div className="vu-landmarks"><div className="vu-landmarks-heading"><div><span>YOUR WORLD · SOCIAL & CONNECTION DISTRICT INCLUDED</span><h2>Explore the landmarks</h2></div><small>SELECT A PLACE TO FOCUS THE CAMERA</small></div><div className="vu-landmark-grid">{places.map(p=><button key={p.id} onClick={()=>focus(p)} className={selected?.id===p.id?'selected':''}><span style={{background:'#'+p.colour.toString(16).padStart(6,'0')}}/><div><strong>{p.title}</strong><small>{p.subtitle}</small></div><ArrowLeft size={14}/></button>)}</div></div>
 
