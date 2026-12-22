@@ -334,6 +334,9 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);
  // Each destination now has its own architectural character, not just different furniture.
  add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);
+ // Open-front entrance arch and visible threshold for physical avatar navigation.
+ add(new THREE.BoxGeometry(.2,2.8,.22),accent,-1.45,1.4,3.42);add(new THREE.BoxGeometry(.2,2.8,.22),accent,1.45,1.4,3.42);add(new THREE.BoxGeometry(3.1,.2,.22),accent,0,2.85,3.42);
+ const threshold=mark(add(new THREE.BoxGeometry(2.65,.08,.42),glass,0,.13,3.22),'Walk through the entrance to leave this room');threshold.material=(threshold.material as THREE.MeshStandardMaterial).clone();(threshold.material as THREE.MeshStandardMaterial).transparent=true;(threshold.material as THREE.MeshStandardMaterial).opacity=.28;
  add(new THREE.BoxGeometry(.18,4,7),wall,-4,2,0);add(new THREE.BoxGeometry(.18,4,7),wall,4,2,0);add(new THREE.BoxGeometry(8,.18,7),wall,0,4,0);
  const glass=new THREE.MeshStandardMaterial({color:place.id==='creative'?0x8c67b8:place.id==='research'?0x79cbd0:0x8dc5db,emissive:place.id==='creative'?0x24143b:0x153b4b,roughness:.2});
  if(place.id==='research'||place.id==='creative'||place.id==='recreation'){
@@ -651,24 +654,26 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   e.player.rotation.y=Math.PI
   interiorRef.current=createInterior(e.scene,place,roomName)
   setActiveRoom(roomName)
-  e.controls.enabled=true;e.controls.target.set(place.position[0],1.8,place.position[2])
-  e.camera.position.set(place.position[0]+.2,3.1,place.position[2]+5.8);e.controls.minDistance=1;e.controls.maxDistance=7;e.controls.maxPolarAngle=Math.PI*.82;e.controls.update()
-  setInsidePlace(place);setSelected(null);setWalkMode(false)
+  e.controls.enabled=false;e.controls.target.set(place.position[0],1.1,place.position[2]+.2)
+  e.camera.position.set(place.position[0]+5,3.5,place.position[2]+6);e.controls.minDistance=1;e.controls.maxDistance=7;e.controls.maxPolarAngle=Math.PI*.82;e.controls.update()
+  setInsidePlace(place);setSelected(null);setWalkMode(true)
  }
  const changeRoom=(roomName:string)=>{
   const e=engine.current;if(!e||!insidePlace)return
   if(interiorRef.current)e.scene.remove(interiorRef.current)
   interiorRef.current=createInterior(e.scene,insidePlace,roomName);setActiveRoom(roomName)
-  e.camera.position.set(insidePlace.position[0]+.2,3.1,insidePlace.position[2]+5.8)
-  e.controls.target.set(insidePlace.position[0],1.2,insidePlace.position[2]+.5);e.controls.update()
+  e.player.position.set(insidePlace.position[0],0,insidePlace.position[2]+1.55)
+  e.camera.position.set(insidePlace.position[0]+5,3.5,insidePlace.position[2]+6)
+  e.controls.target.set(insidePlace.position[0],1.1,insidePlace.position[2]+.2);e.controls.update();setWalkMode(true)
  }
  const exitInterior=()=>{
   const e=engine.current;if(!e)return
   if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}
   e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true})
-  e.player.position.set(0,0,3.5)
+  const doorwayZ=insidePlace?insidePlace.position[2]+5.2:3.5
+  e.player.position.set(insidePlace?.position[0]||0,0,doorwayZ)
   e.controls.minDistance=2.1;e.controls.maxDistance=90;e.controls.maxPolarAngle=Math.PI*.48
-  e.camera.position.set(23,21,27);e.controls.target.set(0,1,0);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room')
+  e.controls.enabled=false;e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8);e.controls.target.set(e.player.position.x,1,e.player.position.z);e.controls.update();setInsidePlace(null);setActiveRoom('Living Room');setWalkMode(true)
  }
  const inviteGuestInside=()=>{
   const e=engine.current;if(!e||!insidePlace)return
@@ -689,17 +694,26 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  }
  const move=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
-  if(walkMode){
-   e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-24,24)
-   e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-24,24)
+  if(walkMode||insidePlace){
+   if(insidePlace){
+    const localX=e.player.position.x-insidePlace.position[0],localZ=e.player.position.z-insidePlace.position[2]
+    e.player.position.x=insidePlace.position[0]+THREE.MathUtils.clamp(localX+dx,-3.35,3.35)
+    e.player.position.z=insidePlace.position[2]+THREE.MathUtils.clamp(localZ+dz,-3.25,3.05)
+    if(e.player.position.z>=insidePlace.position[2]+2.98){exitInterior();return}
+   }else{
+    e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+dx,-24,24)
+    e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-24,24)
+   }
    if(dx||dz)e.player.rotation.y=Math.atan2(dx,dz)
    const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:transportMode==='airplane'?e.transportModels.plane:null
    for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
    if(vehicle){vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y}
    e.controls.target.set(e.player.position.x,1,e.player.position.z)
-   e.camera.position.set(e.player.position.x+7,5,e.player.position.z+8)
+   e.camera.position.set(e.player.position.x+5,3.5,e.player.position.z+6)
+  }else{
+   e.camera.position.x+=dx;e.camera.position.z+=dz;e.controls.target.x+=dx;e.controls.target.z+=dz
   }
-  e.camera.position.x+=dx;e.camera.position.z+=dz;e.controls.target.x+=dx;e.controls.target.z+=dz;e.controls.update()
+  e.controls.update()
  }
  useEffect(()=>{
   const e=engine.current
