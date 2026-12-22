@@ -216,6 +216,12 @@ function makeFounderAvatar(){
  makeOutfit('traditional',0xeee2c8,0x16734d,'traditional')
  makeOutfit('sports',0x1e5b9a,0xe8f0ff,'sport')
  makeOutfit('sleepwear',0x778ca8,0xd8e2ef)
+ makeOutfit('business-casual',0x637a8c,0xf1eee4)
+ makeOutfit('scrubs',0x2b9b91,0xd9f2ee,'sport')
+ makeOutfit('chef',0xf4f0e5,0x252a31,'coat')
+ makeOutfit('winter',0x394e68,0xb6d1e7,'hoodie')
+ makeOutfit('beach',0xe4c58e,0x2c9da0)
+ makeOutfit('uniform',0x263f68,0xe0e7f1,'coat')
 
  const headGroup=new THREE.Group();headGroup.position.set(0,1.88,0);root.add(headGroup)
  add(new THREE.SphereGeometry(.255,24,18),skin,0,0,0,headGroup)
@@ -538,8 +544,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   parts.glasses.visible=showGlasses
   Object.entries(parts.wardrobe).forEach(([name,group])=>group.visible=name===avatarOutfit)
   const shirt=parts.shirt as THREE.MeshStandardMaterial,trousers=parts.trousers as THREE.MeshStandardMaterial,shoe=parts.shoe as THREE.MeshStandardMaterial
-  shirt.color.set(avatarOutfit==='casual'?0x2f6f83:avatarOutfit==='office'?0x202a39:avatarOutfit==='lab'?0xf4f5f1:avatarOutfit==='occasion'?0x17191f:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x1e5b9a:avatarOutfit==='sleepwear'?0x778ca8:0xf1eee4)
-  trousers.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x202d42:avatarOutfit==='sleepwear'?0x778ca8:0x17243a)
+  shirt.color.set(avatarOutfit==='casual'?0x2f6f83:avatarOutfit==='office'?0x202a39:avatarOutfit==='lab'?0xf4f5f1:avatarOutfit==='occasion'?0x17191f:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x1e5b9a:avatarOutfit==='sleepwear'?0x778ca8:avatarOutfit==='scrubs'?0x2b9b91:avatarOutfit==='chef'?0xf4f0e5:avatarOutfit==='winter'?0x394e68:avatarOutfit==='beach'?0xe4c58e:avatarOutfit==='uniform'?0x263f68:avatarOutfit==='business-casual'?0x637a8c:0xf1eee4)
+  trousers.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='traditional'?0xeee2c8:avatarOutfit==='sports'?0x202d42:avatarOutfit==='sleepwear'?0x778ca8:avatarOutfit==='scrubs'?0x2b9b91:avatarOutfit==='winter'?0x394e68:avatarOutfit==='beach'?0xe4c58e:avatarOutfit==='uniform'?0x263f68:0x17243a)
   shoe.color.set(avatarOutfit==='lab'?0x263b45:avatarOutfit==='sports'?0xe8f0ff:0x17191d)
  },[avatarOutfit,showGlasses])
  const sendMessage=(value:string)=>{
@@ -676,7 +682,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
      <button className={avatarAction==='sleeping'?'active':''} onClick={()=>{setAvatarAction('sleeping');setWalkMode(false)}}>Sleep</button>
      <button className={avatarAction==='swimming'?'active':''} onClick={()=>{setAvatarAction('swimming');setWorldInteraction('Swimming animation activated. Move your avatar into the pool area first.')}}>Swim</button>
     </div>
-    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="casual">Casual wear · hoodie</option><option value="office">Office wear · suit & tie</option><option value="lab">Laboratory wear · coat</option><option value="occasion">Occasion wear · formal</option><option value="traditional">Traditional wear</option><option value="sports">Sportswear</option><option value="sleepwear">Sleepwear</option></select></label>
+    <label className="vu-avatar-select">Clothing <select value={avatarOutfit} onChange={e=>setAvatarOutfit(e.target.value)}><option value="casual">Casual wear · hoodie</option><option value="office">Office wear · suit & tie</option><option value="lab">Laboratory wear · coat</option><option value="occasion">Occasion wear · formal</option><option value="traditional">Traditional wear</option><option value="sports">Sportswear</option><option value="sleepwear">Sleepwear</option><option value="business-casual">Business casual</option><option value="scrubs">Medical scrubs</option><option value="chef">Chef uniform</option><option value="winter">Winter clothing</option><option value="beach">Beachwear</option><option value="uniform">Uniform</option></select></label>
     <label className="vu-avatar-check"><input type="checkbox" checked={showGlasses} onChange={e=>setShowGlasses(e.target.checked)}/> Glasses</label>
     <small>Wardrobe prototype: clothing categories switch distinct 3D outfit layers. More cuts, textures, shoes, accessories and user-designed outfits will follow.</small>
     </div>
