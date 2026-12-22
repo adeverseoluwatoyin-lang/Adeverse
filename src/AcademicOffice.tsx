@@ -389,6 +389,9 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
   setNotice(templateOnly?'Blank team register template downloaded. You can open it in Excel or Google Sheets and send it to your team.':'Current Academic Team directory downloaded as CSV.')
  }
  const printTeamDirectory=()=>{
+  const columns=directoryTemplate==='contacts'?['No.','Full name','Official position','Contact number','Member ID']:directoryTemplate==='appointments'?['No.','Full name','Official position','Appointment date','Academic session','Status']:['No.','Full name','Official position','Responsibility / portfolio','Member ID','Academic session','Appointment date','Status']
+  const title=directoryTemplate==='contacts'?'ACADEMIC TEAM CONTACT DIRECTORY':directoryTemplate==='appointments'?'ACADEMIC TEAM APPOINTMENT ROSTER':'ACADEMIC TEAM OFFICIAL REGISTER'
+  const values=(m:TeamMember,i:number)=>directoryTemplate==='contacts'?[i+1,m.name,m.role,m.contact||'—',m.memberId]:directoryTemplate==='appointments'?[i+1,m.name,m.role,m.appointmentDate,m.academicSession,m.status]:[i+1,m.name,m.role,m.responsibility||'—',m.memberId,m.academicSession,m.appointmentDate,m.status]
   const escape=(v:unknown)=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string,string>)[ch]||ch)
   const rowsHtml=team.map((m,i)=>'<tr>'+values(m,i).map(v=>'<td>'+escape(v)+'</td>').join('')+'</tr>').join('')
   const win=window.open('','_blank','width=1100,height=800');if(!win){setNotice('Allow pop-ups to print the directory.');return}
