@@ -45,6 +45,10 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   const clearSignature = () => { const canvas=signatureCanvas.current;if(canvas){const ctx=canvas.getContext('2d');ctx?.clearRect(0,0,canvas.width,canvas.height)}setSignatureImage('') }
   const uploadSignature = (e:ChangeEvent<HTMLInputElement>) => { const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('image/')){setMessage('Please choose a signature image.');return}readFile(f,setSignatureImage) }
   const [templateSettings,setTemplateSettings] = useState<LetterTemplateSettings>(()=>{try{return {...defaultTemplateSettings,...JSON.parse(localStorage.getItem('adeverse-letter-template-settings')||'{}')}}catch{return defaultTemplateSettings}})
+  const [fontSettings,setFontSettings] = useState(()=>{try{return {bodySize:12,headingSize:14,bodyFont:'Georgia',headingFont:'Georgia',bodyStyle:'normal',...JSON.parse(localStorage.getItem('adeverse-letter-font-settings')||'{}')}}catch{return {bodySize:12,headingSize:14,bodyFont:'Georgia',headingFont:'Georgia',bodyStyle:'normal'}}})
+  useEffect(()=>{localStorage.setItem('adeverse-letter-font-settings',JSON.stringify(fontSettings))},[fontSettings])
+  const updateFont = (key:string,value:string|number)=>setFontSettings((old:any)=>({...old,[key]:value}))
+
   const [message,setMessage] = useState('')
   useEffect(()=>{localStorage.setItem('adeverse-academic-letter',JSON.stringify(letter))},[letter])
   useEffect(()=>{localStorage.setItem('adeverse-tutorial-rows',JSON.stringify(rows))},[rows])
@@ -93,6 +97,11 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
       <header className="academic-top"><button onClick={onClose} className="academic-back"><ArrowLeft size={17}/> Back to Academic Office</button><div className="academic-brand"><GraduationCap size={22}/><div><strong>ACADEMIC DIRECTOR'S OFFICE</strong><small>U25 MICROBIOLOGY · AHMADU BELLO UNIVERSITY, ZARIA</small></div></div><button className="academic-close" onClick={onClose}><X size={18}/></button></header>
       <div className="academic-intro"><span>ACADEMIC DOCUMENT STUDIO</span><h1>Write. Organise. <em>Lead.</em></h1><p>Prepare your own formal correspondence and tutorial timetable, then export them as PDF or PNG.</p></div>
       <div className="academic-tabs"><button className={tab==='letter'?'selected':''} onClick={()=>setTab('letter')}><FileText size={16}/> Formal letter</button><button className={tab==='timetable'?'selected':''} onClick={()=>setTab('timetable')}><GraduationCap size={16}/> Tutorial timetable</button></div>
+      <div className="academic-export-toolbar" role="group" aria-label="Download document">
+        <div><strong>{tab==='letter'?'Your formal letter':'Your tutorial timetable'}</strong><small>Export a copy to your device</small></div>
+        <button type="button" onClick={print}><FileText size={17}/> Download PDF</button>
+        <button type="button" onClick={exportImage}><FileImage size={17}/> Download image</button>
+      </div>
       <div className="academic-layout">
         <section className="academic-editor">
           <div className="academic-card-heading"><div><span>EDIT YOUR TEMPLATE</span><h2>{tab==='letter'?'Letter generator':'Tutorial timetable generator'}</h2></div><Save size={18}/></div>
@@ -102,6 +111,16 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
               {([{key:'university',label:'University name'},{key:'location',label:'University location'},{key:'department',label:'Department heading'},{key:'office',label:'Office banner text'},{key:'motto',label:'Motto / slogan'},{key:'footerTitle',label:'Footer heading'},{key:'footerName',label:'Footer name'},{key:'footerRole',label:'Footer designation'},{key:'footerTagline',label:'Footer tagline'}] as {key:keyof LetterTemplateSettings;label:string}[]).map(f=><label key={f.key}>{f.label}<input value={templateSettings[f.key]} onChange={e=>updateTemplate(f.key,e.target.value)}/></label>)}
             </div>
             <div className="template-colors"><label>Primary green<input type="color" value={templateSettings.primary} onChange={e=>updateTemplate('primary',e.target.value)}/></label><label>Footer green<input type="color" value={templateSettings.secondary} onChange={e=>updateTemplate('secondary',e.target.value)}/></label><label>Gold accent<input type="color" value={templateSettings.accent} onChange={e=>updateTemplate('accent',e.target.value)}/></label><label>Text colour<input type="color" value={templateSettings.text} onChange={e=>updateTemplate('text',e.target.value)}/></label></div>
+            <div className="letter-font-editor">
+              <div className="template-customizer-heading"><div><b>FONT & TYPOGRAPHY</b><small>Adjust the letter's appearance and see changes in the live preview.</small></div><button type="button" onClick={()=>setFontSettings({bodySize:12,headingSize:14,bodyFont:'Georgia',headingFont:'Georgia',bodyStyle:'normal'})}>Reset fonts</button></div>
+              <div className="letter-font-grid">
+                <label>Body font style<select value={fontSettings.bodyFont} onChange={e=>updateFont('bodyFont',e.target.value)}>{['Georgia','Cambria','Garamond','Arial','Verdana','Trebuchet MS'].map(f=><option key={f}>{f}</option>)}</select></label>
+                <label>Heading font style<select value={fontSettings.headingFont} onChange={e=>updateFont('headingFont',e.target.value)}>{['Georgia','Cambria','Garamond','Arial','Verdana','Trebuchet MS'].map(f=><option key={f}>{f}</option>)}</select></label>
+                <label>Body font size: {fontSettings.bodySize} pt<input type="range" min="9" max="18" step="1" value={fontSettings.bodySize} onChange={e=>updateFont('bodySize',Number(e.target.value))}/></label>
+                <label>Heading font size: {fontSettings.headingSize} pt<input type="range" min="10" max="24" step="1" value={fontSettings.headingSize} onChange={e=>updateFont('headingSize',Number(e.target.value))}/></label>
+                <label>Body text appearance<select value={fontSettings.bodyStyle} onChange={e=>updateFont('bodyStyle',e.target.value)}><option value="normal">Regular</option><option value="italic">Italic</option></select></label>
+              </div>
+            </div>
           </section>}
           <div className="logo-upload-grid">
             <label className="logo-upload">{u25Logo?<img src={u25Logo}/>:<span className="logo-placeholder">U25</span>}<span><b>U25 Microbiology logo</b><small>Upload the U25 department logo</small></span><Upload size={15}/><input type="file" accept="image/*" onChange={uploadLogo('u25')}/></label>
@@ -114,7 +133,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
           <div className="academic-actions"><button onClick={print}><Printer size={16}/> Download PDF</button><button onClick={exportImage}><FileImage size={16}/> Download PNG</button></div>
           {message&&<p className="academic-message">{message}</p>}
         </section>
-        <section className="academic-preview-wrap"><div className="preview-label">LIVE DOCUMENT PREVIEW</div><article id="academic-export-sheet" className="academic-paper" style={tab==='letter'?({'--letter-primary':templateSettings.primary,'--letter-secondary':templateSettings.secondary,'--letter-accent':templateSettings.accent,'--letter-text':templateSettings.text} as React.CSSProperties):undefined}>
+        <section className="academic-preview-wrap"><div className="preview-label">LIVE DOCUMENT PREVIEW</div><article id="academic-export-sheet" className="academic-paper" style={tab==='letter'?({'--letter-primary':templateSettings.primary,'--letter-secondary':templateSettings.secondary,'--letter-accent':templateSettings.accent,'--letter-text':templateSettings.text,'--letter-body-size':fontSettings.bodySize+'pt','--letter-heading-size':fontSettings.headingSize+'pt','--letter-body-font':fontSettings.bodyFont,'--letter-heading-font':fontSettings.headingFont,'--letter-body-style':fontSettings.bodyStyle} as React.CSSProperties):undefined}>
           {tab==='letter'?<div className="u25-letterhead">
             <div className="u25-letterhead-top">
               <div className="u25-crest logo-pair">{u25Logo?<img src={u25Logo} alt="Uploaded U25 Microbiology logo"/>:<span className="letter-logo-empty">U25<br/>LOGO</span>}{abuLogo?<img src={abuLogo} alt="Uploaded Ahmadu Bello University logo"/>:<span className="letter-logo-empty">ABU<br/>LOGO</span>}</div>
