@@ -23,7 +23,6 @@ async function callGemini(contents: Array<{ role: string; parts: Array<{ text: s
   }
   return payload;
 }
-const appUrl = Deno.env.get("APP_BASE_URL")?.replace(/\/+$/, "");
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -56,7 +55,6 @@ Deno.serve(async (req) => {
   if (!supabaseUrl || !anonKey || !serviceKey || !aiKey) {
     return json({ error: "ADEVERSE AI is not configured yet. Configure GEMINI_API_KEY in Supabase Edge Function secrets." }, 503);
   }
-  const origin = req.headers.get("Origin");
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
   const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
