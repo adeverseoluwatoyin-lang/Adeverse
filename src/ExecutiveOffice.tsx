@@ -203,7 +203,13 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           </div>}
           {tab === 'overview' && <section className="executive-agenda">
             <div className="executive-agenda-heading"><div><span className="eyebrow">STAY AHEAD</span><h3>Your upcoming agenda</h3><p>Appointments and open items with a date attached.</p></div><span className="agenda-count">{agenda.overdue.length} overdue</span></div>
-            {agenda.overdue.length > 0 && <div className="executive-overdue-note"><Clock3 size={15}/><span><strong>{agenda.overdue.length} item{agenda.overdue.length === 1 ? '' : 's'} need attention.</strong> Review the dates and update their status when appropriate.</span></div>}
+            {agenda.overdue.length > 0 && <div className="executive-overdue-note"><Clock3 size={15}/><span><strong>{agenda.overdue.length} overdue item{agenda.overdue.length === 1 ? '' : 's'} need attention.</strong> Review each item and update its date or status.</span></div>}
+            {agenda.overdue.length > 0 && <div className="executive-agenda-list executive-overdue-list">{agenda.overdue.slice(0,5).map(item => <article key={item.id}>
+              <span className="agenda-date agenda-date-overdue"><strong>{new Date(item.due_at!).toLocaleDateString(undefined,{day:'2-digit'})}</strong><small>{new Date(item.due_at!).toLocaleDateString(undefined,{month:'short'})}</small></span>
+              <div><strong>{item.title}</strong><small>{typeLabels[item.record_type]} · Was due {new Date(item.due_at!).toLocaleString()}</small></div>
+              <span className="record-status status-overdue">Overdue</span>
+              <button type="button" onClick={() => startEdit(item)}>Review</button>
+            </article>)}</div>}
             {agenda.upcoming.length === 0 ? <div className="executive-agenda-empty">No upcoming dated items. Your schedule is clear for now.</div> : <div className="executive-agenda-list">{agenda.upcoming.map(item => <article key={item.id}>
               <span className="agenda-date"><strong>{new Date(item.due_at!).toLocaleDateString(undefined,{day:'2-digit'})}</strong><small>{new Date(item.due_at!).toLocaleDateString(undefined,{month:'short'})}</small></span>
               <div><strong>{item.title}</strong><small>{typeLabels[item.record_type]} · {new Date(item.due_at!).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</small></div>
