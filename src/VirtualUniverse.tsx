@@ -6,7 +6,7 @@ import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 import VirtualSocietyPanel from './VirtualSocietyPanel'
 import VirtualEconomyPanel from './VirtualEconomyPanel'
-import {loadSociety,seededPeople} from './virtual-society'
+import {loadSociety} from './virtual-society'
 import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
@@ -23,6 +23,7 @@ const generatedResidents:VirtualCharacter[]=loadSociety().map((person,index)=>{
  return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',status:person.status,position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length],gender:person.gender,skin:[0x8a533d,0x9a6048,0xb97858,0xe0b28f,0x75432f,0xe4b99b][index%6],hair:[0x171216,0x21151a,0x34251f,0x4a3026][index%4]}
 })
 const characters:VirtualCharacter[]=[...coreCharacters,...generatedResidents]
+const savedSetting=(key:string,fallback:string)=>{try{return localStorage.getItem(key)||fallback}catch{return fallback}}
 
 const places:Place[] = [
  {id:'residence',title:'Founder Residence',subtitle:'Your private home',description:'The first personal landmark: a welcoming residence with a front terrace, garden, warm windows and a future interior you will be able to enter room by room.',position:[-8,0,-5],colour:0xe6b86b},
@@ -556,13 +557,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [interactionPrompt,setInteractionPrompt]=useState<string|null>(null)
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const [avatarCategory,setAvatarCategory]=useState('casual')
- const [avatarOutfit,setAvatarOutfit]=useState('casual')
- const [wardrobeMode,setWardrobeMode]=useState<'outfit'|'mix'>('outfit')
- const [avatarTop,setAvatarTop]=useState('t-shirt')
- const [avatarBottom,setAvatarBottom]=useState('jeans')
- const [avatarFootwear,setAvatarFootwear]=useState('sneakers')
- const [showGlasses,setShowGlasses]=useState(false)
- const [avatarAccessory,setAvatarAccessory]=useState('none')
+ const [avatarOutfit,setAvatarOutfit]=useState(()=>savedSetting('adeverse-avatar-outfit','casual'))
+ const [wardrobeMode,setWardrobeMode]=useState<'outfit'|'mix'>(()=>savedSetting('adeverse-wardrobe-mode','outfit')==='mix'?'mix':'outfit')
+ const [avatarTop,setAvatarTop]=useState(()=>savedSetting('adeverse-avatar-top','t-shirt'))
+ const [avatarBottom,setAvatarBottom]=useState(()=>savedSetting('adeverse-avatar-bottom','jeans'))
+ const [avatarFootwear,setAvatarFootwear]=useState(()=>savedSetting('adeverse-avatar-footwear','sneakers'))
+ const [showGlasses,setShowGlasses]=useState(()=>savedSetting('adeverse-avatar-glasses','false')==='true')
+ const [avatarAccessory,setAvatarAccessory]=useState(()=>savedSetting('adeverse-avatar-accessory','none'))
  const [outfitPresets,setOutfitPresets]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-outfit-presets')||'[]')}catch{return []}})
  const avatarBuildToken=useRef(0)
  const [expanded,setExpanded]=useState(false)
@@ -582,9 +583,9 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [labResult,setLabResult]=useState('Select a specimen and run a virtual test to see an educational result.')
  const [transportMode,setTransportMode]=useState<'walk'|'car'|'motorcycle'|'airplane'>('walk')
  const [cameraMode,setCameraMode]=useState<'third'|'first'>('third')
- const [worldTime,setWorldTime]=useState<'day'|'sunset'|'night'>('day')
- const [worldWeather,setWorldWeather]=useState<'clear'|'rain'|'mist'>('clear')
- const [worldMode,setWorldMode]=useState<'perfect'|'imperfect'>('perfect')
+ const [worldTime,setWorldTime]=useState<'day'|'sunset'|'night'>(()=>{const v=savedSetting('adeverse-world-time','day');return v==='sunset'||v==='night'?v:'day'})
+ const [worldWeather,setWorldWeather]=useState<'clear'|'rain'|'mist'>(()=>{const v=savedSetting('adeverse-world-weather','clear');return v==='rain'||v==='mist'?v:'clear'})
+ const [worldMode,setWorldMode]=useState<'perfect'|'imperfect'>(()=>savedSetting('adeverse-world-mode','perfect')==='imperfect'?'imperfect':'perfect')
  const [guideOpen,setGuideOpen]=useState(false)
  const [worldInteraction,setWorldInteraction]=useState('Double-tap a vehicle, river or pool in the world to interact with it.')
  const [meetingPlace,setMeetingPlace]=useState(()=>{try{return localStorage.getItem('adeverse-social-meeting-place')||''}catch{return ''}})
@@ -751,7 +752,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   // Residents follow a lightweight daily routine instead of wandering randomly.
   // One simulated hour passes every 90 real seconds.
   const routineTargets=characters.map((c,i)=>({x:c.position[0],z:c.position[2],next:0,phase:-1,step:0,index:i}))
-  const routineDestination=(c:VirtualCharacter,i:number,hour:number,step:number)=>{
+  const routineDestination=(c:VirtualCharacter,i:number,hour:number,step:number,status=c.status)=>{
    const role=c.role.toLowerCase()
    // Residents now commute across the connected geography, not only around the starter island.
    const islandWork=role.includes('microbi')||role.includes('research')||role.includes('doctor')||role.includes('engineer')?[7,0,7]
@@ -763,7 +764,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     :role.includes('engineer')||role.includes('software')||role.includes('architect')||role.includes('accountant')||role.includes('business')?WORLD_REGIONS[1]:WORLD_REGIONS[0]
    const work=workRegion.id==='island'?islandWork:[workRegion.spawn[0]+((i%5)-2)*3,0,workRegion.spawn[2]+((i%4)-1.5)*3]
    const socialRegion=WORLD_REGIONS[1+(i%3)]
-   const social=[socialRegion.spawn[0]+Math.cos(i*1.7)*12,0,socialRegion.spawn[2]+Math.sin(i*1.7)*12]
+   const social=status==='friend'||status==='family'?[-14+Math.cos(i*1.7)*4,0,4+Math.sin(i*1.7)*4]:[socialRegion.spawn[0]+Math.cos(i*1.7)*12,0,socialRegion.spawn[2]+Math.sin(i*1.7)*12]
    const home=[c.position[0],0,c.position[2]]
    const base=hour>=9&&hour<16?work:hour>=16&&hour<21?social:hour>=6&&hour<9?home:home
    const angle=(i*2.399+step*1.71)%(Math.PI*2),radius=1.2+(i%4)*.45
@@ -785,7 +786,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    parts.arms[1].rotation.x=action==='eating'?-1.05:action==='sleeping'?.15:action==='swimming'?-Math.sin(t*5)*.5:moving?-Math.sin(t*10)*.28:0
    parts.headGroup.rotation.x=action==='sleeping'?.18:0
    const worldHour=Math.floor(((t/90)+8)%24)
-   npcMeshes.forEach((n,i)=>{const c=characters[i],target=routineTargets[i];if(t>target.next||target.phase!==worldHour){const destination=routineDestination(c,i,worldHour,target.step);target.x=destination.x;target.z=destination.z;target.next=t+9+(i%5)*1.7;target.phase=worldHour;target.step++}
+   npcMeshes.forEach((n,i)=>{const c=characters[i],target=routineTargets[i];if(t>target.next||target.phase!==worldHour){const destination=routineDestination(c,i,worldHour,target.step,String(n.root.userData.societyStatus||c.status||'stranger'));target.x=destination.x;target.z=destination.z;target.next=t+9+(i%5)*1.7;target.phase=worldHour;target.step++}
    const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.18,speed=1.05
    if(walking){n.root.position.x+=vx/dist*speed*delta;n.root.position.z+=vz/dist*speed*delta;n.root.rotation.y=Math.atan2(vx,vz)}
    const mood=moodRef.current,ara=n.root.userData.araCharacter as any,araMixer=n.root.userData.araMixer as THREE.AnimationMixer|undefined,locomotion=n.root.userData.araLocomotion as {speed:number}|undefined
@@ -813,6 +814,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  },[quality])
 
  useEffect(()=>{actionRef.current=avatarAction},[avatarAction])
+ useEffect(()=>{try{localStorage.setItem('adeverse-avatar-outfit',avatarOutfit);localStorage.setItem('adeverse-wardrobe-mode',wardrobeMode);localStorage.setItem('adeverse-avatar-top',avatarTop);localStorage.setItem('adeverse-avatar-bottom',avatarBottom);localStorage.setItem('adeverse-avatar-footwear',avatarFootwear);localStorage.setItem('adeverse-avatar-glasses',String(showGlasses));localStorage.setItem('adeverse-avatar-accessory',avatarAccessory);localStorage.setItem('adeverse-world-time',worldTime);localStorage.setItem('adeverse-world-weather',worldWeather);localStorage.setItem('adeverse-world-mode',worldMode)}catch{}},[avatarOutfit,wardrobeMode,avatarTop,avatarBottom,avatarFootwear,showGlasses,avatarAccessory,worldTime,worldWeather,worldMode])
  useEffect(()=>{
   const e=engine.current;if(!e)return
   const parts=e.player.userData.parts as {glasses:THREE.Group;wardrobe:Record<string,THREE.Group>;accessories:Record<string,THREE.Group>;clothingPieces:{tops:Record<string,THREE.Group>;bottoms:Record<string,THREE.Group>;footwear:Record<string,THREE.Group>};shirt:THREE.Material;trousers:THREE.Material;shoe:THREE.Material;green:THREE.Material;red:THREE.Material}
@@ -1005,8 +1007,9 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  useEffect(()=>{
   const onWardrobeUnlock=(event:Event)=>{const detail=(event as CustomEvent<{outfit:string;item:string}>).detail;if(!detail?.outfit)return;setAvatarOutfit(detail.outfit);setWardrobeMode('outfit');setWorldInteraction(detail.item+' purchased and equipped. Open the Wardrobe to customise further.')};
   const onVehicleSelected=(event:Event)=>{const detail=(event as CustomEvent<{name:string;type:string}>).detail;if(!detail)return;const mode=detail.type==='Motorcycle'?'motorcycle':detail.type==='Aircraft'?'airplane':detail.type==='Car'||detail.type==='SUV'?'car':'walk';setTransportMode(mode);setWalkMode(true);setWorldInteraction(mode==='walk'?detail.name+' is owned, but this vehicle type is not yet drivable in the current world build.':detail.name+' selected. Use the driving controls to travel.')};
-  window.addEventListener('adeverse:wardrobe-unlock',onWardrobeUnlock);window.addEventListener('adeverse:vehicle-selected',onVehicleSelected);
-  return()=>{window.removeEventListener('adeverse:wardrobe-unlock',onWardrobeUnlock);window.removeEventListener('adeverse:vehicle-selected',onVehicleSelected)};
+  const onSocietyUpdated=(event:Event)=>{const detail=(event as CustomEvent<{people:{id:string;status:string}[]}>).detail;if(!detail?.people)return;const e=engine.current;if(e){for(const person of detail.people){const resident=e.characters.find(item=>item.root.userData.characterId===person.id);if(resident)resident.root.userData.societyStatus=person.status}}setWorldInteraction('Society changes saved. Resident routines will reflect updated friendships and family circles.')};
+  window.addEventListener('adeverse:wardrobe-unlock',onWardrobeUnlock);window.addEventListener('adeverse:vehicle-selected',onVehicleSelected);window.addEventListener('adeverse:society-updated',onSocietyUpdated);
+  return()=>{window.removeEventListener('adeverse:wardrobe-unlock',onWardrobeUnlock);window.removeEventListener('adeverse:vehicle-selected',onVehicleSelected);window.removeEventListener('adeverse:society-updated',onSocietyUpdated)};
  },[]);
  useEffect(()=>{
   const e=engine.current;if(!e)return
