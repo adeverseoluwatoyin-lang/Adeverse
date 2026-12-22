@@ -76,20 +76,63 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     setBusy(true); setNotice(''); setDraft('')
     const optimistic: Message = { id: crypto.randomUUID(), role: 'user', content: prompt, created_at: new Date().toISOString() }
     setMessages(old => [...old, optimistic])
-    const { data, error } = await supabase.functions.invoke('adeverse-ai', { body: { assistant_key: assistantKey, conversation_id: conversationId, companion_id: companionId || null, message: prompt } })
-    if (error || data?.error) {
-      let detail = data?.error ?? error?.message ?? 'AI request failed.'
-      const response = (error as any)?.context
-      if (!data?.error && response && typeof response.json === 'function') {
-        try { const payload = await response.json(); if (payload?.error) detail = payload.error } catch { /* keep the original invocation error */ }
-      }
-      setNotice(detail)
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+    const accessToken = sessionData.session?.access_token
+    if (sessionError || !accessToken) {
+      setNotice('Your session has expired. Sign in again and retry.')
       setBusy(false)
       return
     }
-    setConversationId(data.conversation_id)
-    setMessages(old => [...old, { id: crypto.randomUUID(), role: 'assistant', content: data.answer, created_at: new Date().toISOString() }])
-    await loadConversations()
+    const assistantMessageId = crypto.randomUUID()
+    setMessages(old => [...old, { id: assistantMessageId, role: 'assistant', content: '', created_at: new Date().toISOString() }])
+    try {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/adeverse-ai`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ assistant_key: assistantKey, conversation_id: conversationId, companion_id: companionId || null, message: prompt }),
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}))
+        throw new Error(payload?.error ?? `AI request failed (${response.status}).`)
+      }
+      if (!response.body) throw new Error('Your device could not open the AI response stream. Please retry.')
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let streamedAnswer = ''
+      let receivedDone = false
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() ?? ''
+        for (const line of lines) {
+          if (!line.trim()) continue
+          const packet = JSON.parse(line)
+          if (packet.type === 'start') setConversationId(packet.conversation_id)
+          if (packet.type === 'delta' && typeof packet.text === 'string') {
+            streamedAnswer += packet.text
+            setMessages(old => old.map(item => item.id === assistantMessageId ? { ...item, content: streamedAnswer } : item))
+          }
+          if (packet.type === 'error') throw new Error(packet.error ?? 'AI response failed.')
+          if (packet.type === 'done') {
+            receivedDone = true
+            if (typeof packet.answer === 'string') streamedAnswer = packet.answer
+          }
+        }
+      }
+      if (!receivedDone) throw new Error('The response stream ended unexpectedly. Please retry.')
+      setMessages(old => old.map(item => item.id === assistantMessageId ? { ...item, content: streamedAnswer } : item))
+      await loadConversations()
+    } catch (streamError) {
+      setMessages(old => old.filter(item => item.id !== assistantMessageId))
+      setNotice(streamError instanceof Error ? streamError.message : 'AI request failed.')
+    }
     setBusy(false)
   }
   async function deleteConversation(id: string) {
