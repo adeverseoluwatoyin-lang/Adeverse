@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowUp, Bot, BrainCircuit, Check, Clock3, LoaderCircle, MessageSquarePlus, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowUp, Bot, BrainCircuit, Clock3, LoaderCircle, MessageSquarePlus, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './adeverse-ai.css'
 
@@ -103,7 +103,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
         <div className="ai-assistant-list">{assistants.map(item => <button key={item.key} className={assistantKey===item.key?'selected':''} onClick={() => newConversation(item.key)}><span className="ai-assistant-icon"><Bot size={15}/></span><span><strong>{item.label}</strong><small>{item.description}</small></span></button>)}</div>
         <div className="ai-companion-picker">{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <><div className="ai-assistant-label">YOUR VIRTUAL COMPANIONS</div><select value={companionId} onChange={e=>{setCompanionId(e.target.value);setConversationId(null);setMessages([])}}><option value="">Choose companion</option>{companions.filter(c=>c.companion_type===(assistantKey==='virtual_friend'?'friend':'girlfriend')).map(c=><option key={c.id} value={c.id}>{c.display_name} · {c.relationship_stage.replaceAll('_',' ')}</option>)}</select><button onClick={()=>void createCompanion(assistantKey==='virtual_friend'?'friend':'girlfriend')}>+ Create {assistantKey==='virtual_friend'?'friend':'girlfriend'}</button></>}</div><div className="ai-history-head"><span>RECENT CONVERSATIONS</span><button onClick={() => void loadConversations()} aria-label="Refresh history"><Clock3 size={14}/></button></div>
         <label className="ai-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search chats"/></label>
-        <div className="ai-history">{filtered.map(item=><div className={conversationId===item.id?'ai-history-item active':'ai-history-item'} key={item.id}><button onClick={()=>void openConversation(item)}><strong>{item.title}</strong><small>{assistants.find(a=>a.key===item.assistant_key)?.label ?? item.assistant_key}</small></button><button onClick={()=>void deleteConversation(item.id)} aria-label="Delete conversation"><Trash2 size={13}/></button></div>)}</div>
+        <div className="ai-history">{loading && <div className="ai-loading-history">Loading…</div>}{filtered.map(item=><div className={conversationId===item.id?'ai-history-item active':'ai-history-item'} key={item.id}><button onClick={()=>void openConversation(item)}><strong>{item.title}</strong><small>{assistants.find(a=>a.key===item.assistant_key)?.label ?? item.assistant_key}</small></button><button onClick={()=>void deleteConversation(item.id)} aria-label="Delete conversation"><Trash2 size={13}/></button></div>)}</div>
         <div className="ai-private"><ShieldCheck size={14}/> Founder-only · private history</div>
       </aside>
       <main className="ai-main">
