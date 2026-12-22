@@ -98,7 +98,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
       c.textAlign='right';c.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),contentRight,y);c.textAlign='left';y+=68
       wrap('To: '+letter.recipient,contentRight-contentLeft,'21px '+fontSettings.bodyFont)
       wrap(letter.address,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=25
-      wrap(letter.subject,contentRight-contentLeft,'bold 25px '+fontSettings.headingFont,primary,'bold')
+      wrap(letter.subject,contentRight-contentLeft,'25px '+fontSettings.headingFont,primary,'bold')
       y+=22;wrap(letter.salutation,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=12
       wrap(letter.body,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=24
       wrap(letter.closing,contentRight-contentLeft,'21px '+fontSettings.bodyFont);y+=54
@@ -122,7 +122,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
       const drawWrap=(value:string,maxWidth:number,font:string,colour=ink,weight='normal')=>{out.font=weight+' '+font;out.fillStyle=colour;out.textAlign='left';for(const paragraph of String(value||'').split('\n')){const words=paragraph.split(/\s+/).filter(Boolean);let line='';if(!words.length){yy+=lineHeight*.65;continue}for(const word of words){const candidate=line?line+' '+word:word;if(line&&out.measureText(candidate).width>maxWidth){out.fillText(line,contentLeft,yy);yy+=lineHeight;line=word}else line=candidate}if(line){out.fillText(line,contentLeft,yy);yy+=lineHeight}}}
       out.fillStyle=ink;out.font=fontSettings.bodyStyle+' '+(Number(fontSettings.bodySize)||12)*2+'px '+fontSettings.bodyFont;out.textAlign='right';out.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),contentRight,yy);out.textAlign='left';yy+=68
       drawWrap('To: '+letter.recipient,contentRight-contentLeft,'21px '+fontSettings.bodyFont);drawWrap(letter.address,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=25
-      drawWrap(letter.subject,contentRight-contentLeft,'bold 25px '+fontSettings.headingFont,primary,'bold');yy+=22
+      drawWrap(letter.subject,contentRight-contentLeft,'25px '+fontSettings.headingFont,primary,'bold');yy+=22
       drawWrap(letter.salutation,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=12
       drawWrap(letter.body,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=24
       drawWrap(letter.closing,contentRight-contentLeft,'21px '+fontSettings.bodyFont);yy+=54
