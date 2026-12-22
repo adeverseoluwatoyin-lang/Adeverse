@@ -875,6 +875,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   recognition.start()
  }
  const travelToRegion=(regionId:string)=>{const e=engine.current;if(!e)return;const region=WORLD_REGIONS.find(r=>r.id===regionId);if(!region)return;if(interiorRef.current){e.scene.remove(interiorRef.current);interiorRef.current=null}e.scene.traverse(o=>{if(o.userData.placeId)o.visible=true});setInsidePlace(null);setSelected(null);setActiveRegion(region.id);e.player.position.set(...region.spawn);e.player.userData.floorBaseY=0;e.player.rotation.y=Math.PI/2;setTransportMode('walk');setWalkMode(true);setAvatarAction('standing');actionRef.current='standing';e.controls.enabled=true;e.controls.minDistance=4.5;e.controls.maxDistance=54;e.controls.maxPolarAngle=Math.PI*.49;e.controls.target.set(region.spawn[0],1,region.spawn[2]);e.camera.position.set(region.spawn[0]+10,8,region.spawn[2]+14);e.controls.update();setWorldInteraction('Travelled to '+region.name+'. '+region.description);logWorldActivity('Open-world travel',region.name)}
+ const syncActiveRegion=(x:number)=>{const nearest=WORLD_REGIONS.reduce((best,region)=>Math.abs(region.center[0]-x)<Math.abs(best.center[0]-x)?region:best,WORLD_REGIONS[0]);setActiveRegion(current=>current===nearest.id?current:nearest.id)}
  const focus=(place:Place)=>{
   setSelected(place)
   const e=engine.current;if(!e)return
@@ -960,6 +961,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   if(insidePlace||transportMode==='walk'){const angle=Math.atan2(e.camera.position.x-e.player.position.x,e.camera.position.z-e.player.position.z),forward=-dz,right=dx;const worldX=Math.cos(angle)*right-Math.sin(angle)*forward,worldZ=-Math.sin(angle)*right-Math.cos(angle)*forward;move(worldX*(sprint?1.05:.55),worldZ*(sprint?1.05:.55));return}
   if(dx)e.player.rotation.y+=dx*.14
   if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-35,475);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-82,82)}
+  syncActiveRegion(e.player.position.x)
   const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:e.transportModels.plane
   for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
   vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y
@@ -981,6 +983,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+dz,-82,82)
    }
    if(dx||dz)e.player.rotation.y=Math.atan2(dx,dz)
+   syncActiveRegion(e.player.position.x)
    const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:transportMode==='airplane'?e.transportModels.plane:null
    for(const model of [e.transportModels.car,e.transportModels.bike,e.transportModels.plane])model.visible=model===vehicle
    if(vehicle){vehicle.position.set(e.player.position.x,e.player.position.y,e.player.position.z);vehicle.rotation.y=e.player.rotation.y}
