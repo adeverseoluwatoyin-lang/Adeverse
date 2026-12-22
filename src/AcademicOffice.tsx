@@ -7,6 +7,9 @@ import TutorAllocation from './TutorAllocation'
 
 type Letter = { date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
+type LetterTemplateSettings = { university:string; location:string; department:string; office:string; motto:string; footerTitle:string; footerName:string; footerRole:string; footerTagline:string; primary:string; secondary:string; accent:string; text:string }
+const defaultTemplateSettings:LetterTemplateSettings = { university:'AHMADU BELLO UNIVERSITY', location:'ZARIA, NIGERIA', department:'U25 | MICROBIOLOGY', office:'OFFICE OF THE DIRECTOR • ACADEMIC TEAM', motto:'LEARN • COLLABORATE • INNOVATE • EXCEL', footerTitle:'U25 MICROBIOLOGY | ACADEMIC TEAM', footerName:'Abdulrahman Shuaib Adeshina', footerRole:'Director, Academic Team', footerTagline:'…Advancing Science, Building Knowledge', primary:'#075b43', secondary:'#034a39', accent:'#e6b83f', text:'#173b31' }
+
 const defaultLetter: Letter = {
   date: new Date().toISOString().slice(0,10), recipient: '[Recipient name / office]', address: '[Recipient address]', subject: '[LETTER SUBJECT]',
   salutation: 'Dear [Recipient],', body: 'Write your letter here. This is your private editable template; review the recipient, details and wording before exporting.', closing: 'Yours faithfully,', signer: '', designation: ''
@@ -28,9 +31,13 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   const [term,setTerm] = useState('2026/2027 Academic Session')
   const [u25Logo,setU25Logo] = useState(()=>localStorage.getItem('adeverse-u25-logo')||'')
   const [abuLogo,setAbuLogo] = useState(()=>localStorage.getItem('adeverse-abu-logo')||'')
+  const [templateSettings,setTemplateSettings] = useState<LetterTemplateSettings>(()=>{try{return {...defaultTemplateSettings,...JSON.parse(localStorage.getItem('adeverse-letter-template-settings')||'{}')}}catch{return defaultTemplateSettings}})
   const [message,setMessage] = useState('')
   useEffect(()=>{localStorage.setItem('adeverse-academic-letter',JSON.stringify(letter))},[letter])
   useEffect(()=>{localStorage.setItem('adeverse-tutorial-rows',JSON.stringify(rows))},[rows])
+  useEffect(()=>{localStorage.setItem('adeverse-letter-template-settings',JSON.stringify(templateSettings))},[templateSettings])
+  const updateTemplate = (key:keyof LetterTemplateSettings,value:string)=>setTemplateSettings(old=>({...old,[key]:value}))
+  const resetTemplate = ()=>setTemplateSettings(defaultTemplateSettings)
   const updateLetter = (key:keyof Letter,value:string)=>setLetter(old=>({...old,[key]:value}))
   const uploadLogo = (which:'u25'|'abu') => (e:ChangeEvent<HTMLInputElement>) => { const f=e.target.files?.[0]; if(!f)return; if(!f.type.startsWith('image/')){setMessage('Please choose an image file.');return} readFile(f,which==='u25'?setU25Logo:setAbuLogo) }
   useEffect(()=>{ if(u25Logo)localStorage.setItem('adeverse-u25-logo',u25Logo);else localStorage.removeItem('adeverse-u25-logo') },[u25Logo])
@@ -76,6 +83,13 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
       <div className="academic-layout">
         <section className="academic-editor">
           <div className="academic-card-heading"><div><span>EDIT YOUR TEMPLATE</span><h2>{tab==='letter'?'Letter generator':'Tutorial timetable generator'}</h2></div><Save size={18}/></div>
+          {tab==='letter'&&<section className="letter-template-customizer">
+            <div className="template-customizer-heading"><div><b>LETTERHEAD CUSTOMISATION</b><small>Change the printed wording and colours. Your choices are saved on this device.</small></div><button type="button" onClick={resetTemplate}>Reset design</button></div>
+            <div className="template-customizer-grid">
+              {([{key:'university',label:'University name'},{key:'location',label:'University location'},{key:'department',label:'Department heading'},{key:'office',label:'Office banner text'},{key:'motto',label:'Motto / slogan'},{key:'footerTitle',label:'Footer heading'},{key:'footerName',label:'Footer name'},{key:'footerRole',label:'Footer designation'},{key:'footerTagline',label:'Footer tagline'}] as {key:keyof LetterTemplateSettings;label:string}[]).map(f=><label key={f.key}>{f.label}<input value={templateSettings[f.key]} onChange={e=>updateTemplate(f.key,e.target.value)}/></label>)}
+            </div>
+            <div className="template-colors"><label>Primary green<input type="color" value={templateSettings.primary} onChange={e=>updateTemplate('primary',e.target.value)}/></label><label>Footer green<input type="color" value={templateSettings.secondary} onChange={e=>updateTemplate('secondary',e.target.value)}/></label><label>Gold accent<input type="color" value={templateSettings.accent} onChange={e=>updateTemplate('accent',e.target.value)}/></label><label>Text colour<input type="color" value={templateSettings.text} onChange={e=>updateTemplate('text',e.target.value)}/></label></div>
+          </section>}
           <div className="logo-upload-grid">
             <label className="logo-upload">{u25Logo?<img src={u25Logo}/>:<span className="logo-placeholder">U25</span>}<span><b>Microbiology sign</b><small>Upload official logo / sign</small></span><Upload size={15}/><input type="file" accept="image/*" onChange={uploadLogo('u25')}/></label>
             <label className="logo-upload">{abuLogo?<img src={abuLogo}/>:<span className="logo-placeholder abu">ABU</span>}<span><b>ABU sign</b><small>Upload official university mark</small></span><Upload size={15}/><input type="file" accept="image/*" onChange={uploadLogo('abu')}/></label>
@@ -87,20 +101,20 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
           <div className="academic-actions"><button onClick={print}><Printer size={16}/> Download PDF</button><button onClick={exportImage}><FileImage size={16}/> Download PNG</button></div>
           {message&&<p className="academic-message">{message}</p>}
         </section>
-        <section className="academic-preview-wrap"><div className="preview-label">LIVE DOCUMENT PREVIEW</div><article id="academic-export-sheet" className="academic-paper">
+        <section className="academic-preview-wrap"><div className="preview-label">LIVE DOCUMENT PREVIEW</div><article id="academic-export-sheet" className="academic-paper" style={tab==='letter'?({'--letter-primary':templateSettings.primary,'--letter-secondary':templateSettings.secondary,'--letter-accent':templateSettings.accent,'--letter-text':templateSettings.text} as React.CSSProperties):undefined}>
           {tab==='letter'?<div className="u25-letterhead">
             <div className="u25-letterhead-top">
               <div className="u25-crest"><img src="https://abu.edu.ng/images/logo.png" alt="Ahmadu Bello University emblem" onError={e=>{(e.currentTarget as HTMLImageElement).style.visibility='hidden'}}/></div>
-              <div className="u25-letterhead-title"><strong>AHMADU BELLO UNIVERSITY</strong><span>ZARIA, NIGERIA</span><i></i><b>U25 | MICROBIOLOGY</b></div>
+              <div className="u25-letterhead-title"><strong>{templateSettings.university}</strong><span>{templateSettings.location}</span><i></i><b>{templateSettings.department}</b></div>
               <div className="u25-microscope" aria-hidden="true"><svg viewBox="0 0 160 150"><g fill="none" stroke="#075b43" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"><path d="M78 14 105 27 88 61 61 48Z"/><path d="m93 57 18 12M61 49 48 73M48 73l27 17M75 90l-8 22M67 112H123M108 70l15 18M123 88v22M48 73l-9 24M35 97h42M85 113q4 20 26 20h15"/><path d="M31 133h103"/></g><circle cx="112" cy="68" r="7" fill="#d9b344"/><path d="M37 101q-8 9-5 22" stroke="#d9b344" strokeWidth="5" fill="none"/></svg><small>SCIENCE • DISCOVERY</small></div>
             </div>
-            <div className="u25-office-banner">OFFICE OF THE DIRECTOR • ACADEMIC TEAM</div>
-            <div className="u25-motto"><i></i><strong>LEARN • COLLABORATE • INNOVATE • EXCEL</strong><i></i></div>
+            <div className="u25-office-banner">{templateSettings.office}</div>
+            <div className="u25-motto"><i></i><strong>{templateSettings.motto}</strong><i></i></div>
           </div>:<div className="paper-header"><div className="paper-logo">{u25Logo?<img src={u25Logo}/>:<b>U25<br/>MICROBIOLOGY</b>}</div><div className="paper-heading"><strong>U25 MICROBIOLOGY</strong><b>ACADEMIC TEAM</b><span>AHMADU BELLO UNIVERSITY, ZARIA</span></div><div className="paper-logo">{abuLogo?<img src={abuLogo}/>:<b>ABU<br/>ZARIA</b>}</div></div>}
           {tab==='timetable'&&<div className="paper-rule"/>}
           {tab==='letter'?<div className="paper-letter"><div className="paper-date"><span>{previewDate}</span></div><p>To: {letter.recipient}<br/>{letter.address}</p><h2>{letter.subject}</h2><p>{letter.salutation}</p><div className="paper-body">{letter.body.split('\n').map((p,i)=><p key={i}>{p}</p>)}</div><p>{letter.closing}</p><div className="paper-signature-area"><div className="paper-signature-line"></div>{letter.signer&&<strong>{letter.signer}</strong>}{letter.designation&&<span>{letter.designation}</span>}</div></div>:<div className="paper-timetable"><h2>{week}</h2><p>{term}</p><table><thead><tr>{['Day','Time','Course','Topic','Tutor','Venue'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{[r.day,r.time,r.course,r.topic,r.tutor,r.venue].map((x,j)=><td key={j}>{x}</td>)}</tr>)}</tbody></table></div>}
-          {tab==='letter'?<div className="u25-letter-footer"><div className="u25-footer-art"><span>🧬</span></div><div className="u25-footer-copy"><strong>U25 MICROBIOLOGY | ACADEMIC TEAM</strong><i></i><b>Abdulrahman Shuaib Adeshina</b><em>Director, Academic Team</em></div><div className="u25-footer-science"><span>⚗</span><span>◉</span><span>🦠</span><small>…Advancing Science,<br/>Building Knowledge</small></div></div>:<div className="paper-footer"><div className="paper-footer-logos"><div>{u25Logo?<img src={u25Logo}/>:<b>U25</b>}</div><strong>U25 MICROBIOLOGY · ACADEMIC TEAM<br/><span>AHMADU BELLO UNIVERSITY, ZARIA</span></strong><div>{abuLogo?<img src={abuLogo}/>:<b>ABU</b>}</div></div></div>}
-        </article><p className="academic-preview-note">Formal letters use the ABU emblem and a microscope illustration. The signature area is left blank for handwriting; optional signatory details can be entered in the editor.</p></section>
+          {tab==='letter'?<div className="u25-letter-footer"><div className="u25-footer-art"><span>🧬</span></div><div className="u25-footer-copy"><strong>{templateSettings.footerTitle}</strong><i></i><b>{templateSettings.footerName}</b><em>{templateSettings.footerRole}</em></div><div className="u25-footer-science"><span>⚗</span><span>◉</span><span>🦠</span><small>{templateSettings.footerTagline}</small></div></div>:<div className="paper-footer"><div className="paper-footer-logos"><div>{u25Logo?<img src={u25Logo}/>:<b>U25</b>}</div><strong>U25 MICROBIOLOGY · ACADEMIC TEAM<br/><span>AHMADU BELLO UNIVERSITY, ZARIA</span></strong><div>{abuLogo?<img src={abuLogo}/>:<b>ABU</b>}</div></div></div>}
+        </article><p className="academic-preview-note">Formal letters use your editable letterhead wording, colour palette and signature area. Changes are saved automatically on this device.</p></section>
       </div>
     </div>
   </div>
