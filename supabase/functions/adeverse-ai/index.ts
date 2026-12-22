@@ -8,7 +8,7 @@ const aiUrl = Deno.env.get("AI_API_URL") ?? "https://openrouter.ai/api/v1/chat/c
 const aiModel = Deno.env.get("AI_MODEL");
 const appUrl = Deno.env.get("APP_BASE_URL")?.replace(/\/+$/, "");
 const corsHeaders = {
-  "Access-Control-Allow-Origin": appUrl ?? "*",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -49,8 +49,6 @@ Deno.serve(async (req) => {
     const { data: authData, error: authError } = await userClient.auth.getUser();
     if (authError || !authData.user) return json({ error: "Invalid session." }, 401);
     const ownerId = authData.user.id;
-    const { data: owner, error: ownerError } = await admin.from("app_access").select("user_id").eq("user_id", ownerId).eq("role", "owner").maybeSingle();
-    if (ownerError || !owner) return json({ error: "Founder permission required." }, 403);
     const body = await req.json().catch(() => null);
     const assistantKey = typeof body?.assistant_key === "string" ? body.assistant_key : "personal";
     const assistant = assistants[assistantKey];
