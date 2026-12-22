@@ -330,6 +330,7 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  const style=styles[place.id]||styles.residence;
  const wall=new THREE.MeshStandardMaterial({color:style.wall,roughness:.9}),floor=new THREE.MeshStandardMaterial({color:style.floor,roughness:.85}),accent=new THREE.MeshStandardMaterial({color:style.accent,roughness:.55}),dark=new THREE.MeshStandardMaterial({color:style.dark,roughness:.65}),soft=new THREE.MeshStandardMaterial({color:style.soft,roughness:.92}),metal=new THREE.MeshStandardMaterial({color:0x8798a5,metalness:.65,roughness:.3});
  const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;room.add(o);return o};
+ const mark=(object:THREE.Object3D,label:string,action:'standing'|'sitting'|'eating'|'sleeping'|'swimming'='standing')=>{object.userData.interaction={label,action};return object};
  add(new THREE.BoxGeometry(8,.18,7),floor,0,.05,0);
  // Each destination now has its own architectural character, not just different furniture.
  add(new THREE.BoxGeometry(8,4,.18),wall,0,2,-3.5);
@@ -346,11 +347,11 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
   add(new THREE.BoxGeometry(7.7,.12,.16),accent,0,3.72,-3.35);
   for(const x of [-3.3,3.3])add(new THREE.CylinderGeometry(.08,.08,3.3,10),accent,x,2,-3.22)
  }
- const bed=()=>{add(new THREE.BoxGeometry(2.3,.42,3),dark,0,.42,-1.2);add(new THREE.BoxGeometry(2.15,.18,1.15),soft,0,.72,-1.85);add(new THREE.BoxGeometry(2.35,.22,.2),accent,0,.88,-2.72);for(const x of [-.65,.65])add(new THREE.BoxGeometry(.7,.2,.55),wall,x,.85,-2.1)};
- const sofa=()=>{add(new THREE.BoxGeometry(2.9,.38,1),soft,0,.58,-1.65);add(new THREE.BoxGeometry(2.9,.65,.25),dark,0,.95,-2.05);for(const x of [-1.3,1.3])add(new THREE.BoxGeometry(.28,.65,1),accent,x,.85,-1.65);add(new THREE.BoxGeometry(1.1,.12,.65),dark,0,.38,-.25)};
- const desk=()=>{add(new THREE.BoxGeometry(2.5,.16,1),accent,-1.7,1.15,-2.2);for(const x of [-2.65,-.75])add(new THREE.BoxGeometry(.12,1.1,.12),dark,x,.58,-2.2);add(new THREE.BoxGeometry(1.25,.85,.08),dark,-1.7,1.8,-2.95);add(new THREE.BoxGeometry(.8,.08,.55),metal,-1.7,1.3,-2.1)};
- const shelf=()=>{add(new THREE.BoxGeometry(1.4,2.4,.35),dark,3.1,1.25,-2.8);for(let i=0;i<4;i++)add(new THREE.BoxGeometry(1.28,.08,.4),accent,3.1,.35+i*.55,-2.55);for(let i=0;i<8;i++)add(new THREE.BoxGeometry(.13,.34,.18),i%2?soft:accent,2.65+(i%4)*.28,.58+Math.floor(i/4)*.55,-2.52)};
- const tv=()=>{add(new THREE.BoxGeometry(2.3,1.3,.12),dark,0,1.8,-3.12);add(new THREE.BoxGeometry(2.7,.12,.65),accent,0,.55,-2.5)};
+ const bed=()=>{mark(add(new THREE.BoxGeometry(2.3,.42,3),dark,0,.42,-1.2),'Rest on the bed','sleeping');add(new THREE.BoxGeometry(2.15,.18,1.15),soft,0,.72,-1.85);add(new THREE.BoxGeometry(2.35,.22,.2),accent,0,.88,-2.72);for(const x of [-.65,.65])add(new THREE.BoxGeometry(.7,.2,.55),wall,x,.85,-2.1)};
+ const sofa=()=>{mark(add(new THREE.BoxGeometry(2.9,.38,1),soft,0,.58,-1.65),'Sit and relax on the sofa','sitting');add(new THREE.BoxGeometry(2.9,.65,.25),dark,0,.95,-2.05);for(const x of [-1.3,1.3])add(new THREE.BoxGeometry(.28,.65,1),accent,x,.85,-1.65);add(new THREE.BoxGeometry(1.1,.12,.65),dark,0,.38,-.25)};
+ const desk=()=>{mark(add(new THREE.BoxGeometry(2.5,.16,1),accent,-1.7,1.15,-2.2),'Work at the desk','sitting');for(const x of [-2.65,-.75])add(new THREE.BoxGeometry(.12,1.1,.12),dark,x,.58,-2.2);add(new THREE.BoxGeometry(1.25,.85,.08),dark,-1.7,1.8,-2.95);add(new THREE.BoxGeometry(.8,.08,.55),metal,-1.7,1.3,-2.1)};
+ const shelf=()=>{mark(add(new THREE.BoxGeometry(1.4,2.4,.35),dark,3.1,1.25,-2.8),'Browse the books and records');for(let i=0;i<4;i++)add(new THREE.BoxGeometry(1.28,.08,.4),accent,3.1,.35+i*.55,-2.55);for(let i=0;i<8;i++)add(new THREE.BoxGeometry(.13,.34,.18),i%2?soft:accent,2.65+(i%4)*.28,.58+Math.floor(i/4)*.55,-2.52)};
+ const tv=()=>{mark(add(new THREE.BoxGeometry(2.3,1.3,.12),dark,0,1.8,-3.12),'Watch the screen','sitting');add(new THREE.BoxGeometry(2.7,.12,.65),accent,0,.55,-2.5)};
  if(roomName==='Master Bedroom'){bed();add(new THREE.BoxGeometry(.8,.7,.8),accent,2.7,.42,-2.4)}
  else if(roomName==='Personal Study'){desk();shelf();add(new THREE.BoxGeometry(.8,.9,.8),soft,-1.7,.5,-.95)}
  else if(roomName==='Private Library'){shelf();add(new THREE.BoxGeometry(2.5,.16,1.2),accent,0,.85,-1.2);add(new THREE.BoxGeometry(1.2,.8,.9),soft,0,.45,.2)}
@@ -390,16 +391,17 @@ function createInterior(scene:THREE.Scene,place:Place,roomName='Living Room'){
  else if(roomName.includes('Graphics')||roomName.includes('Photography')){desk();for(const x of [-1.2,1.2]){add(new THREE.BoxGeometry(1,.72,.08),dark,x,1.8,-3.1);add(new THREE.BoxGeometry(.12,.12,.12),accent,x,1.35,-3)}}
  else if(roomName.includes('Video')||roomName.includes('Music')||roomName.includes('Gaming')||roomName.includes('PC & Console')){add(new THREE.BoxGeometry(3.3,1.55,.14),dark,0,1.9,-3.12);for(const x of [-2.2,0,2.2]){add(new THREE.BoxGeometry(1.1,.12,.7),accent,x,.92,-1.8);add(new THREE.BoxGeometry(.72,.9,.7),soft,x,.5,-1.15)}}
  else if(roomName.includes('Laboratory')||roomName.includes('Microscopy')||roomName.includes('Experiment')){
-  add(new THREE.BoxGeometry(3.8,.16,1.35),accent,0,1,-1.2)
+  mark(add(new THREE.BoxGeometry(3.8,.16,1.35),accent,0,1,-1.2),'Begin work at the laboratory bench')
   for(const x of [-1.35,0,1.35]){
    add(new THREE.CylinderGeometry(.12,.16,.8,12),metal,x,1.48,-1.2)
    add(new THREE.SphereGeometry(.23,12,10),dark,x,1.95,-1.2)
    add(new THREE.CylinderGeometry(.35,.35,.08,16),soft,x,.55,-1.2)
   }
   // Distinct educational lab stations: microscope, sample racks, reagent bottles and mixing station.
-  add(new THREE.BoxGeometry(.7,.18,.55),dark,-2.7,1.1,-1.2)
+  mark(add(new THREE.BoxGeometry(.7,.18,.55),dark,-2.7,1.1,-1.2),'Use the virtual microscope')
   add(new THREE.CylinderGeometry(.12,.12,.45,12),metal,-2.7,1.42,-1.2)
   add(new THREE.SphereGeometry(.2,12,10),dark,-2.7,1.72,-1.2)
+  mark(add(new THREE.BoxGeometry(1.05,.12,.48),dark,-2.52,.25,-2.5),'Inspect the specimen rack')
   for(let i=0;i<6;i++){add(new THREE.CylinderGeometry(.09,.09,.34,10),i%2?glass:soft,-2.8+(i%3)*.28,.42,-2.5+Math.floor(i/3)*.3)}
   add(new THREE.BoxGeometry(1.5,.14,.8),dark,2.35,.9,-1.5)
   for(let i=0;i<4;i++)add(new THREE.CylinderGeometry(.1,.1,.48,10),i%2?accent:glass,1.85+i*.32,1.2,-1.5)
