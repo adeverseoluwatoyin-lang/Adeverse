@@ -483,6 +483,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [walkMode,setWalkMode]=useState(false)
  const [sprint,setSprint]=useState(false)
  const mobileMoveTimer=useRef<number|null>(null)
+ const joystickVector=useRef({x:0,y:0})
+ const joystickTick=useRef<number|null>(null)
+ const joystickPointer=useRef<number|null>(null)
+ const joystickKnob=useRef<HTMLDivElement|null>(null)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const [interactionPrompt,setInteractionPrompt]=useState<string|null>(null)
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
@@ -771,6 +775,25 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  }
  const stopMobileMove=()=>{if(mobileMoveTimer.current!==null){window.clearInterval(mobileMoveTimer.current);mobileMoveTimer.current=null}}
  const startMobileMove=(dx:number,dz:number)=>{stopMobileMove();mobileMove(dx,dz);mobileMoveTimer.current=window.setInterval(()=>mobileMove(dx,dz),55)}
+ const updateJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{
+  const rect=event.currentTarget.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34
+  const rawX=event.clientX-(rect.left+rect.width/2),rawY=event.clientY-(rect.top+rect.height/2)
+  const length=Math.hypot(rawX,rawY),scale=length>radius?radius/length:1
+  const x=THREE.MathUtils.clamp(rawX*scale/radius,-1,1),y=THREE.MathUtils.clamp(rawY*scale/radius,-1,1)
+  joystickVector.current={x,y}
+  if(joystickKnob.current)joystickKnob.current.style.transform='translate('+x*radius+'px,'+y*radius+'px)'
+ }
+ const beginJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{
+  event.preventDefault();joystickPointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);updateJoystick(event)
+  if(joystickTick.current!==null)window.clearInterval(joystickTick.current)
+  joystickTick.current=window.setInterval(()=>{const v=joystickVector.current;if(Math.abs(v.x)+Math.abs(v.y)>.08)mobileMove(v.x,v.y)},45)
+ }
+ const dragJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{if(joystickPointer.current===event.pointerId)updateJoystick(event)}
+ const endJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{
+  if(joystickPointer.current!==event.pointerId)return;joystickPointer.current=null;joystickVector.current={x:0,y:0}
+  if(joystickKnob.current)joystickKnob.current.style.transform='translate(0px,0px)'
+  if(joystickTick.current!==null){window.clearInterval(joystickTick.current);joystickTick.current=null}
+ }
  const mobileMove=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
   if(insidePlace||transportMode==='walk'){move(dx*(sprint?1.05:.55),dz*(sprint?1.05:.55));return}
@@ -878,7 +901,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    {interactionPrompt&&<div className="vu-interaction-prompt"><span>{interactionPrompt}</span><button onClick={stopAvatarAction}>Stand up / Finish</button></div>}
    {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()} <small>WASD / ARROWS / JOYSTICK · WALK TO THE ENTRANCE TO EXIT</small></span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
-   <div className="vu-joystick" onContextMenu={e=>e.preventDefault()} aria-label="Movement controls"><button aria-label="Move forward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,-1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}><Navigation size={17}/></button><div><button aria-label="Move left" onPointerDown={e=>{e.preventDefault();startMobileMove(-1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>‹</button><button aria-label="Move backward" onPointerDown={e=>{e.preventDefault();startMobileMove(0,1)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>⌄</button><button aria-label="Move right" onPointerDown={e=>{e.preventDefault();startMobileMove(1,0)}} onPointerUp={stopMobileMove} onPointerCancel={stopMobileMove} onPointerLeave={stopMobileMove}>›</button></div><button className={sprint?'active':''} onClick={()=>setSprint(v=>!v)}>{sprint?'RUNNING':'RUN'}</button>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>
+   <div className="vu-joystick" onPointerDown={beginJoystick} onPointerMove={dragJoystick} onPointerUp={endJoystick} onPointerCancel={endJoystick} onLostPointerCapture={endJoystick} onContextMenu={e=>e.preventDefault()} aria-label="Drag joystick to move and steer"><div className="vu-joystick-ring"><span className="vu-joystick-direction north">▲</span><span className="vu-joystick-direction south">▼</span><span className="vu-joystick-direction west">◀</span><span className="vu-joystick-direction east">▶</span><div className="vu-joystick-knob" ref={joystickKnob}/></div><span className="vu-joystick-caption">MOVE</span>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>}</div>
   </div>
   <section className={menuOpen?'vu-menu-drawer open':'vu-menu-drawer'}>
    <button className="vu-menu-handle" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>
