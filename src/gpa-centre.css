@@ -4,3 +4,23 @@
 
 
 .gpa-quick-calculator{padding:19px;margin:0 0 17px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}.gpa-quick-form{display:grid;grid-template-columns:1.2fr .7fr .7fr auto;gap:9px;align-items:end}.gpa-quick-form label{display:grid;gap:5px;font-size:9px;color:var(--muted)}.gpa-quick-form input{width:100%;height:36px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}.gpa-quick-result{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:15px;padding:14px;border-radius:10px;background:linear-gradient(110deg,#287bff16,#36a9ff0b);border:1px solid #287bff33}.gpa-quick-result>div{display:grid;gap:4px}.gpa-quick-result small{font-size:8px;letter-spacing:1px;color:var(--muted);font-weight:800}.gpa-quick-result strong{font:800 27px Manrope}.gpa-quick-result strong em{font:600 11px sans-serif;color:var(--muted)}.gpa-quick-result span{font-size:8px;color:var(--muted)}.gpa-quick-result button,.gpa-quick-list button{border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);padding:7px 10px;font-size:8px}.gpa-quick-list{display:grid;gap:6px;margin-top:10px}.gpa-quick-list article{display:grid;grid-template-columns:1fr .6fr .6fr 1fr auto;gap:8px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:9px}.gpa-quick-list span{color:var(--muted)}.gpa-quick-list strong{color:var(--blue)}@media(max-width:700px){.gpa-quick-form{grid-template-columns:1fr 1fr}.gpa-quick-form label:first-child{grid-column:1/-1}.gpa-quick-form button{grid-column:1/-1}.gpa-quick-list article{grid-template-columns:1fr 1fr}.gpa-quick-result{align-items:flex-start;flex-direction:column}}
+
+
+.gpa-trend{margin:18px 0;padding:20px;border:1px solid var(--gpa-line,#dce4de);border-radius:14px;background:var(--gpa-panel,#fff)}
+.gpa-trend-list{display:grid;gap:13px;margin-top:12px}
+.gpa-trend-row{display:grid;grid-template-columns:minmax(110px,180px) minmax(60px,1fr) 44px;gap:12px;align-items:center}
+.gpa-trend-row>span{font-size:11px;font-weight:700;color:var(--gpa-ink,#20352b)}
+.gpa-trend-row>span small{display:block;font-size:9px;font-weight:400;color:var(--gpa-muted,#718078);margin-top:3px}
+.gpa-trend-row>div{height:10px;background:#e9eee9;border-radius:20px;overflow:hidden}
+.gpa-trend-row>div i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#0b6c55,#d2a44c);min-width:0}
+.gpa-trend-row>b{text-align:right;font-size:12px;color:var(--gpa-ink,#20352b)}
+@media(max-width:620px){.gpa-trend-row{grid-template-columns:92px minmax(40px,1fr) 38px;gap:7px}.gpa-trend-row>span{font-size:9px}.gpa-trend-row>b{font-size:10px}}
+@media print{
+ body{background:#fff!important}
+ .gpa-overlay{position:static!important;overflow:visible!important;background:#fff!important;color:#111!important}
+ .gpa-header,.gpa-intro-actions,.gpa-settings,.gpa-quick-calculator,.gpa-add,.gpa-delete-semester,.gpa-remove,.gpa-save,.gpa-back,.gpa-close,.gpa-semester-form,.gpa-planning button{display:none!important}
+ .gpa-main{max-width:none!important;padding:0!important}
+ .gpa-metrics,.gpa-trend,.gpa-workspace,.gpa-planning{break-inside:avoid}
+ .gpa-courses,.gpa-semesters,.gpa-plan-card,.gpa-trend{box-shadow:none!important}
+ .gpa-course input{border:0!important;padding:0!important}
+}
