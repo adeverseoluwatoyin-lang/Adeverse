@@ -538,6 +538,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1)
    raycaster.setFromCamera(pointer,camera)
    const hits=raycaster.intersectObjects(scene.children,true)
+   const interactive=hits.find(h=>h.object.userData.interaction)
+   if(interactive){
+    const detail=interactive.object.userData.interaction as {label:string;action:'standing'|'sitting'|'eating'|'sleeping'|'swimming'}
+    setAvatarAction(detail.action);actionRef.current=detail.action
+    setWorldInteraction(detail.label+' — your avatar is now interacting with this object.')
+    return
+   }
    const person=hits.find(h=>h.object.userData.characterId)
    if(person){const c=characters.find(x=>x.id===person.object.userData.characterId);if(c){setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null)}return}
    const feature=hits.find(h=>h.object.userData.worldFeature||h.object.userData.transport)
