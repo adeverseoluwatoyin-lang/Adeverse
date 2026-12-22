@@ -487,6 +487,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const joystickTick=useRef<number|null>(null)
  const joystickPointer=useRef<number|null>(null)
  const joystickKnob=useRef<HTMLDivElement|null>(null)
+ const joystickPad=useRef<HTMLDivElement|null>(null)
  const [avatarAction,setAvatarAction]=useState<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
  const [interactionPrompt,setInteractionPrompt]=useState<string|null>(null)
  const actionRef=useRef<'standing'|'sitting'|'eating'|'sleeping'|'swimming'>('standing')
@@ -776,7 +777,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const stopMobileMove=()=>{if(mobileMoveTimer.current!==null){window.clearInterval(mobileMoveTimer.current);mobileMoveTimer.current=null}}
  const startMobileMove=(dx:number,dz:number)=>{stopMobileMove();mobileMove(dx,dz);mobileMoveTimer.current=window.setInterval(()=>mobileMove(dx,dz),55)}
  const updateJoystick=(event:React.PointerEvent<HTMLDivElement>)=>{
-  const rect=event.currentTarget.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34
+  const pad=joystickPad.current;if(!pad)return
+  const rect=pad.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34
   const rawX=event.clientX-(rect.left+rect.width/2),rawY=event.clientY-(rect.top+rect.height/2)
   const length=Math.hypot(rawX,rawY),scale=length>radius?radius/length:1
   const x=THREE.MathUtils.clamp(rawX*scale/radius,-1,1),y=THREE.MathUtils.clamp(rawY*scale/radius,-1,1)
@@ -796,7 +798,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  }
  const mobileMove=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
-  if(insidePlace||transportMode==='walk'){move(dx*(sprint?1.05:.55),dz*(sprint?1.05:.55));return}
+  if(insidePlace||transportMode==='walk'){const angle=Math.atan2(e.camera.position.x-e.player.position.x,e.camera.position.z-e.player.position.z),forward=-dz,right=dx;const worldX=Math.cos(angle)*right-Math.sin(angle)*forward,worldZ=-Math.sin(angle)*right-Math.cos(angle)*forward;move(worldX*(sprint?1.05:.55),worldZ*(sprint?1.05:.55));return}
   if(dx)e.player.rotation.y+=dx*.14
   if(dz){const speed=transportMode==='car'?.72:transportMode==='motorcycle'?.9:.62,direction=dz<0?1:-1;e.player.position.x=THREE.MathUtils.clamp(e.player.position.x+Math.sin(e.player.rotation.y)*speed*direction,-24,24);e.player.position.z=THREE.MathUtils.clamp(e.player.position.z+Math.cos(e.player.rotation.y)*speed*direction,-24,24)}
   const vehicle=transportMode==='car'?e.transportModels.car:transportMode==='motorcycle'?e.transportModels.bike:e.transportModels.plane
@@ -901,7 +903,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    {interactionPrompt&&<div className="vu-interaction-prompt"><span>{interactionPrompt}</span><button onClick={stopAvatarAction}>Stand up / Finish</button></div>}
    {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()} <small>WASD / ARROWS / JOYSTICK · WALK TO THE ENTRANCE TO EXIT</small></span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
-   <div className="vu-joystick" onPointerDown={beginJoystick} onPointerMove={dragJoystick} onPointerUp={endJoystick} onPointerCancel={endJoystick} onLostPointerCapture={endJoystick} onContextMenu={e=>e.preventDefault()} aria-label="Drag joystick to move and steer"><div className="vu-joystick-ring"><span className="vu-joystick-direction north">▲</span><span className="vu-joystick-direction south">▼</span><span className="vu-joystick-direction west">◀</span><span className="vu-joystick-direction east">▶</span><div className="vu-joystick-knob" ref={joystickKnob}/></div><span className="vu-joystick-caption">MOVE</span>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>}</div>
+   <div className="vu-joystick" onPointerDown={beginJoystick} onPointerMove={dragJoystick} onPointerUp={endJoystick} onPointerCancel={endJoystick} onLostPointerCapture={endJoystick} onContextMenu={e=>e.preventDefault()} aria-label="Drag joystick to move and steer"><div className="vu-joystick-ring" ref={joystickPad}><span className="vu-joystick-direction north">▲</span><span className="vu-joystick-direction south">▼</span><span className="vu-joystick-direction west">◀</span><span className="vu-joystick-direction east">▶</span><div className="vu-joystick-knob" ref={joystickKnob}/></div><span className="vu-joystick-caption">MOVE</span>{transportMode==='airplane'&&<div className="vu-aircraft-touch"><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(1)}>＋ Climb</button><button onPointerDown={e=>e.stopPropagation()} onClick={()=>mobileAltitude(-1)}>－ Descend</button></div>}</div>}</div>
   </div>
   <section className={menuOpen?'vu-menu-drawer open':'vu-menu-drawer'}>
    <button className="vu-menu-handle" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}>
