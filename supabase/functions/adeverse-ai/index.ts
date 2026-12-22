@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     const { data: memories } = await admin.from("adeverse_ai_memories").select("memory").eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(12);
     const memoryContext = (memories ?? []).map((item) => item.memory).join("\n");
     const messages = [
-      { role: "system", content: assistant.instruction + "\nYou are part of ADEVERSE, a private founder-controlled personal digital environment. Keep personal information private. You may use only conversation context and explicit saved memories supplied here. Do not claim to control other departments or perform actions unless an authorised tool actually does so." + (memoryContext ? "\nFounder-approved saved memories:\n" + memoryContext : "") },
+      { role: "system", content: assistant.instruction + "\nYou are part of ADEVERSE, a private founder-controlled personal digital environment. Keep personal information private. You may use only conversation context and explicit saved memories supplied here. Do not claim to control other departments or perform actions unless an authorised tool actually does so." + (memoryContext ? "\nFounder-approved saved memories:\n" + memoryContext : "") + companionContext },
       ...(recent ?? []).reverse().map((item) => ({ role: item.role, content: item.content })),
       { role: "user", content: prompt },
     ];
