@@ -160,3 +160,58 @@
  .u25-footer-art{font-size:22pt}.u25-footer-science>span{width:7mm;height:7mm;font-size:10pt}
  .u25-footer-science>small{font-size:6pt}
 }
+
+
+/* Formal letter refinement: closer to the supplied U25 reference */
+.academic-paper:has(.u25-letterhead){width:210mm;min-height:297mm;height:297mm;padding:0;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.u25-letterhead{height:61mm;min-height:61mm;box-sizing:border-box;padding:8mm 7mm 0;background:#fff;position:relative;overflow:hidden}
+.u25-letterhead:before{content:"";position:absolute;z-index:0;right:-5mm;top:-20mm;width:68mm;height:51mm;background:linear-gradient(145deg,#087d5b,#034b39);border-left:3mm solid #e6b83f;transform:rotate(8deg);border-radius:0 0 0 35mm}
+.u25-letterhead:after{content:"";position:absolute;z-index:0;right:-3mm;top:-14mm;width:62mm;height:45mm;border:2mm solid #e6b83f;border-left:0;border-bottom:0;border-radius:0 0 0 35mm;transform:rotate(8deg)}
+.u25-letterhead-top{position:relative;z-index:1;display:grid;grid-template-columns:31mm 1fr 36mm;gap:4mm;align-items:center;min-height:30mm}
+.u25-crest{height:29mm;width:29mm;border-right:1px solid #087b59;display:flex;align-items:center;justify-content:center;padding-right:2mm}
+.u25-crest img{display:block;max-width:26mm;max-height:28mm;object-fit:contain}
+.u25-letterhead-title{align-items:flex-start;text-align:left;gap:1mm}
+.u25-letterhead-title>strong{font:bold 15pt Georgia,serif;letter-spacing:0;white-space:nowrap}
+.u25-letterhead-title>span{font:700 8pt Arial,sans-serif;letter-spacing:3px;margin-left:20mm}
+.u25-letterhead-title>i{width:100%;margin:1mm 0 2mm}
+.u25-letterhead-title>b{font:900 23pt Arial,sans-serif;letter-spacing:-.7px;white-space:nowrap}
+.u25-microscope{position:relative;z-index:2;height:32mm;background:transparent;color:#075b43}
+.u25-microscope svg{width:35mm;height:29mm;filter:drop-shadow(0 1px 1px #999)}
+.u25-microscope>small{font:bold 5.5pt Arial;letter-spacing:.7px}
+.u25-office-banner{position:relative;z-index:2;margin:1mm auto 0;width:79%;border-radius:20mm;padding:2mm 3mm;background:#075b43;color:#fff;text-align:center;font:bold 10pt Arial,sans-serif}
+.u25-motto{position:relative;z-index:2;margin:3mm 0 0;color:#087b59}
+.u25-letter-footer{height:38mm;min-height:38mm;grid-template-columns:23% 1fr 25%;padding:3mm 7mm;background:linear-gradient(170deg,#087d5b,#034a39 48%,#063c31)}
+.u25-footer-art{font-size:0}
+.u25-footer-art:before{content:"";display:block;width:40mm;height:30mm;background:radial-gradient(ellipse at 30% 70%,#12a878 0 10%,transparent 11%),repeating-linear-gradient(45deg,transparent 0 8px,#42c79b 9px 10px,transparent 11px 18px);opacity:.8;border-radius:50%}
+.u25-footer-science>span{font-size:0}
+.u25-footer-science>span:before{content:"";width:6mm;height:6mm;border:1px solid #fff;border-radius:50%;display:block}
+.u25-footer-science>span:nth-child(1):before{border-radius:2px;transform:rotate(45deg)}
+.u25-footer-science>span:nth-child(2):before{background:radial-gradient(circle,#fff 1px,transparent 2px);background-size:4px 4px}
+.u25-footer-science>span:nth-child(3):before{border-style:dotted}
+.paper-signature-area{margin-top:11mm;min-height:24mm;display:flex;flex-direction:column;align-items:flex-start;gap:1.5mm;page-break-inside:avoid}
+.paper-signature-line{width:58mm;border-top:1px solid #222;height:0;margin-bottom:2mm}
+.paper-signature-area strong{font:600 10pt Georgia,serif;color:#17212b}
+.paper-signature-area span{font:10pt Arial,sans-serif;color:#17212b}
+.signature-entry-section{grid-column:1/-1;margin-top:8px;padding:16px;border:1px solid #d5e5dd;border-radius:12px;background:#f7fbf9}
+.signature-entry-section h3{margin:0 0 5px;color:#075b43;font-size:15px}
+.signature-entry-section p{margin:0 0 12px;color:#64756d;font-size:12px;line-height:1.5}
+.signature-entry-section label{display:block;margin-top:10px;font-size:12px;font-weight:700;color:#25483d}
+.signature-entry-section input{display:block;width:100%;margin-top:5px}
+@media print{
+ .academic-paper:has(.u25-letterhead){width:210mm;height:297mm;min-height:297mm}
+ .u25-letterhead,.u25-letter-footer,.u25-office-banner,.u25-motto>i{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+@media(max-width:560px){
+ .academic-paper:has(.u25-letterhead){width:100%;min-height:297mm}
+ .u25-letterhead{height:48mm;min-height:48mm;padding:5mm 3mm 0}
+ .u25-letterhead-top{grid-template-columns:18mm 1fr 22mm;gap:2mm;min-height:25mm}
+ .u25-crest{width:17mm;height:22mm;padding-right:1mm}
+ .u25-crest img{max-width:15mm;max-height:20mm}
+ .u25-letterhead-title>strong{font-size:8pt}
+ .u25-letterhead-title>span{font-size:5pt;letter-spacing:1px;margin-left:8mm}
+ .u25-letterhead-title>b{font-size:13pt}
+ .u25-microscope svg{width:21mm;height:22mm}
+ .u25-office-banner{font-size:7pt;width:92%}
+ .u25-motto>strong{font-size:7pt}
+ .u25-letter-footer{height:30mm;min-height:30mm}
+}
