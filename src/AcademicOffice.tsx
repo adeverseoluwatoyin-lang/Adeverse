@@ -59,7 +59,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
     const ctx=canvas.getContext('2d'); if(!ctx)return
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height)
     const loadLogo=(src:string)=>new Promise<HTMLImageElement|undefined>(resolve=>{if(!src){resolve(undefined);return}const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(undefined);img.src=src})
-    const [u25Image,abuImage]=await Promise.all([loadLogo(u25Logo),loadLogo(abuLogo)])
+    const [u25Image,abuImage,signature]=await Promise.all([loadLogo(u25Logo),loadLogo(abuLogo),loadLogo(signatureImage)])
     if(u25Image){ctx.drawImage(u25Image,70,55,100,100);ctx.drawImage(u25Image,70,height-125,65,65)}
     if(abuImage){ctx.drawImage(abuImage,1030,55,100,100);ctx.drawImage(abuImage,1065,height-125,65,65)}
     ctx.fillStyle='#123b32';ctx.textAlign='center';ctx.font='bold 34px Georgia';ctx.fillText('U25 MICROBIOLOGY',600,83)
@@ -70,7 +70,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
     if(tab==='letter'){
       let y=245;const lines=(text:string,max=88)=>{const words=text.split(/\s+/);let line='';for(const w of words){if((line+' '+w).trim().length>max){ctx.fillText(line,100,y);y+=36;line=w}else line+=(line?' ':'')+w}if(line){ctx.fillText(line,100,y);y+=36}}
       ctx.font='21px Georgia';ctx.textAlign='right';ctx.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),1100,y);ctx.textAlign='left';y+=65
-      lines('To: '+letter.recipient);lines(letter.address);y+=35;ctx.font='bold 24px Georgia';lines(letter.subject,75);y+=30;ctx.font='21px Georgia';lines(letter.salutation);y+=24;lines(letter.body,88);y+=45;lines(letter.closing);y+=62;ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(88,y);ctx.lineTo(420,y);ctx.stroke();y+=28;if(letter.signer)lines(letter.signer);if(letter.designation)lines(letter.designation)
+      lines('To: '+letter.recipient);lines(letter.address);y+=35;ctx.font='bold 24px Georgia';lines(letter.subject,75);y+=30;ctx.font='21px Georgia';lines(letter.salutation);y+=24;lines(letter.body,88);y+=45;lines(letter.closing);y+=62;ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(88,y);ctx.lineTo(420,y);ctx.stroke();if(signature)ctx.drawImage(signature,88,y-70,220,60);y+=28;if(letter.signer)lines(letter.signer);if(letter.designation)lines(letter.designation)
     }else{
       ctx.textAlign='center';ctx.font='bold 28px Georgia';ctx.fillText(week,600,250);ctx.font='20px Georgia';ctx.fillText(term,600,292)
       const cols=[70,245,440,700,930,1090], headers=['DAY','TIME','COURSE','TOPIC','TUTOR','VENUE'];let y=350
