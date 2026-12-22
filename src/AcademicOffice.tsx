@@ -22,7 +22,7 @@ const readFile = (file: File, setter: (value:string)=>void) => { const reader = 
 
 function DocumentStudio({ onClose }: { onClose: () => void }) {
   const [tab,setTab] = useState<'letter'|'timetable'>('letter')
-  const [letter,setLetter] = useState<Letter>(()=>{ try { return {...defaultLetter,...JSON.parse(localStorage.getItem('adeverse-academic-letter')||'{}')} } catch { return defaultLetter } })
+  const [letter,setLetter] = useState<Letter>(()=>{ try { const saved=JSON.parse(localStorage.getItem('adeverse-academic-letter')||'{}'); return {...defaultLetter,...saved, signer:saved.signer==='Adeshina AbdulRahman Shuaib'?'':(saved.signer||''), designation:saved.designation==='Director, Academic Team · U25 Microbiology'?'':(saved.designation||'')} } catch { return defaultLetter } })
   const [rows,setRows] = useState<TutorialRow[]>(()=>{ try { return JSON.parse(localStorage.getItem('adeverse-tutorial-rows')||'null') || initialRows } catch { return initialRows } })
   const [week,setWeek] = useState('WEEKLY TUTORIAL TIMETABLE')
   const [term,setTerm] = useState('2026/2027 Academic Session')
@@ -53,7 +53,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
     if(tab==='letter'){
       let y=245;const lines=(text:string,max=88)=>{const words=text.split(/\s+/);let line='';for(const w of words){if((line+' '+w).trim().length>max){ctx.fillText(line,100,y);y+=36;line=w}else line+=(line?' ':'')+w}if(line){ctx.fillText(line,100,y);y+=36}}
       ctx.font='21px Georgia';ctx.textAlign='right';ctx.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),1100,y);ctx.textAlign='left';y+=65
-      lines('To: '+letter.recipient);lines(letter.address);y+=35;ctx.font='bold 24px Georgia';lines(letter.subject,75);y+=30;ctx.font='21px Georgia';lines(letter.salutation);y+=24;lines(letter.body,88);y+=45;lines(letter.closing);y+=70;ctx.font='bold 22px Georgia';lines(letter.signer);ctx.font='20px Georgia';lines(letter.designation)
+      lines('To: '+letter.recipient);lines(letter.address);y+=35;ctx.font='bold 24px Georgia';lines(letter.subject,75);y+=30;ctx.font='21px Georgia';lines(letter.salutation);y+=24;lines(letter.body,88);y+=45;lines(letter.closing);y+=62;ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(88,y);ctx.lineTo(420,y);ctx.stroke();y+=28;if(letter.signer)lines(letter.signer);if(letter.designation)lines(letter.designation)
     }else{
       ctx.textAlign='center';ctx.font='bold 28px Georgia';ctx.fillText(week,600,250);ctx.font='20px Georgia';ctx.fillText(term,600,292)
       const cols=[70,245,440,700,930,1090], headers=['DAY','TIME','COURSE','TOPIC','TUTOR','VENUE'];let y=350
