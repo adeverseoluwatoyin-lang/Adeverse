@@ -48,6 +48,32 @@ function building(scene:THREE.Scene, place:Place, width:number, depth:number, he
  }
  const door=new THREE.Mesh(new THREE.BoxGeometry(.85,1.7,.12),trim);door.position.set(0,1.2,depth/2+.09);group.add(door)
  const sign=new THREE.Mesh(new THREE.BoxGeometry(Math.min(width,4),.28,.18),trim);sign.position.set(0,height+.15,depth/2+.14);group.add(sign)
+ if(place.id==='residence'){
+  // Warm limestone facade, full-height glazing, cantilevered balcony and a visible garage bay.
+  wall.color.set(0xb9a68d);wall.roughness=.84
+  const stone=new THREE.MeshStandardMaterial({color:0xd0bea4,roughness:.9})
+  const darkFrame=new THREE.MeshStandardMaterial({color:0x263746,roughness:.36,metalness:.5})
+  const clearGlass=new THREE.MeshPhysicalMaterial({color:0x9fc9d8,roughness:.12,metalness:.18,transparent:true,opacity:.58,transmission:.18})
+  const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(width*.66,height*.58,.065),clearGlass)
+  frontGlass.position.set(0,height*.58+.35,depth/2+.055);group.add(frontGlass)
+  for(const x of [-width*.34,width*.34]){
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(.12,height*.62,.1),darkFrame);frame.position.set(x,height*.57+.35,depth/2+.11);group.add(frame)
+  }
+  const balcony=new THREE.Mesh(new THREE.BoxGeometry(width*.82,.2,1.05),stone)
+  balcony.position.set(0,height*.62+.25,depth/2+.52);balcony.castShadow=true;group.add(balcony)
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(width*.8,.72,.055),new THREE.MeshPhysicalMaterial({color:0xc6e0e8,transparent:true,opacity:.48,roughness:.12,metalness:.2}))
+  rail.position.set(0,height*.62+.72,depth/2+.98);group.add(rail)
+  for(const x of [-width*.37,width*.37]){
+   const column=new THREE.Mesh(new THREE.BoxGeometry(.28,height*.8,.28),stone);column.position.set(x,height*.4+.35,depth/2+.2);column.castShadow=true;group.add(column)
+  }
+  const garage=new THREE.Mesh(new THREE.BoxGeometry(width*.34,1.75,.09),darkFrame)
+  garage.position.set(width*.31,1.25,depth/2+.07);group.add(garage)
+  for(let i=0;i<5;i++){
+   const slat=new THREE.Mesh(new THREE.BoxGeometry(width*.31,.045,.11),new THREE.MeshStandardMaterial({color:0x9aabb2,metalness:.35,roughness:.55}))
+   slat.position.set(width*.31,.58+i*.27,depth/2+.13);group.add(slat)
+  }
+  const terrace=new THREE.Mesh(new THREE.BoxGeometry(width+2,.12,2.4),stone);terrace.position.set(0,.27,depth/2+1.35);group.add(terrace)
+ }
  group.traverse(o=>{if((o as THREE.Mesh).isMesh){o.userData.placeId=place.id}})
  scene.add(group)
  return group
