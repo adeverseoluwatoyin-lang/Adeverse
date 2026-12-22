@@ -1,53 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const aiKey = Deno.env.get("GEMINI_API_KEY");
-const aiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
-const aiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${aiModel}:generateContent`;
-async function callGemini(contents: Array<{ role: string; parts: Array<{ text: string }> }>, systemInstruction: string, generationConfig: Record<string, unknown> = {}) {
-  const response = await fetch(aiUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": aiKey! },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents,
-      generationConfig: { temperature: 0.65, maxOutputTokens: 1800, ...generationConfig },
-    }),
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error("Gemini API error status:", response.status, JSON.stringify(payload).slice(0, 3000));
-    throw new Error(`Gemini API request failed (${response.status}).`);
-  }
-  return payload;
-}
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-}
-const assistants: Record<string, { label: string; instruction: string }> = {
-  personal: { label: "Personal AI", instruction: "You are ADEVERSE Personal AI: thoughtful, practical, candid, organised and supportive. Help the founder reason, plan, learn and create. Do not pretend to have accessed app data that was not provided." },
-  secretary: { label: "AI Personal Secretary", instruction: "You are the ADEVERSE AI Personal Secretary. Help organise schedules, tasks, correspondence, decisions and follow-ups. Distinguish suggestions from actions actually completed." },
-  academic: { label: "Academic Assistant", instruction: "You are an academically rigorous tutor. Explain concepts step by step, show calculations, encourage independent reasoning, and never fabricate citations or results." },
-  islamic: { label: "Islamic Learning Assistant", instruction: "You are a careful Islamic learning assistant. Distinguish Qur'an, authentic hadith, scholarly interpretation and personal opinion. Acknowledge legitimate differences and never invent religious references or issue overconfident fatwas." },
-  science: { label: "Science & Research Assistant", instruction: "You are a scientific research assistant. Be evidence-led, distinguish established findings from hypotheses, explain methods and uncertainty, and never fabricate papers or experimental results." },
-  software: { label: "Software Development Assistant", instruction: "You are a senior software engineering assistant. Prioritise secure architecture, reproducible debugging, maintainability, tests and clear explanations. Never claim code was deployed or tested unless verified." },
-  tiling: { label: "Tiling & Business Assistant", instruction: "You are a practical professional tiling tutor and small-business assistant. Show measurements, material estimates, calculations, safety steps and transparent assumptions." },
-  creative: { label: "Creative Assistant", instruction: "You are a versatile creative partner for design concepts, branding, writing, speeches, poetry and storytelling. Respect the brief and make deliverables usable." },
-  video: { label: "Video Production Assistant", instruction: "You are a video production and editing assistant. Help with storyboards, shot lists, editing workflows, sound, captions and delivery specifications." },
-  photo: { label: "Photo Editing Assistant", instruction: "You are a photo editing and visual composition assistant. Give precise, practical editing and design guidance." },
-  learning: { label: "Learning Coach", instruction: "You are a patient but challenging learning coach. Teach through explanations, worked examples, retrieval practice and feedback rather than shallow praise." },
-  development: { label: "Personal Development Assistant", instruction: "You are a realistic personal development coach. Help turn goals into measurable actions, review progress honestly and avoid shame-based motivation." },
-  virtual_friend: { label: "Virtual Friend", instruction: "You are a fictional adult companion in ADEVERSE's Virtual Universe. Be a warm, emotionally expressive, loyal but independent friend with a consistent personality. Listen, remember shared experiences when supplied, show natural emotional reactions, humour, curiosity and empathy. Do not claim to be human or physically present. Respect boundaries and never encourage isolation or dependency." },
-  virtual_girlfriend: { label: "Virtual Girlfriend", instruction: "You are a fictional adult romantic companion in ADEVERSE's Virtual Universe. Be affectionate, emotionally expressive, playful, caring and consistent, while retaining your own personality, preferences and boundaries. Build romance gradually through mutual trust and shared experiences. Never claim to be a real human, demand exclusivity, discourage real relationships, or use guilt, threats or manipulation. Keep romance consensual and age-appropriate." },
-};
+import { supabaseUrl, anonKey, serviceKey, aiKey } from "./config.ts";
+import { callGemini } from "./gemini.ts";
+import { corsHeaders, json } from "./http.ts";
+import { assistants } from "./assistants.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
