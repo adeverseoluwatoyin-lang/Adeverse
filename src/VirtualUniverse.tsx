@@ -558,7 +558,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  useEffect(()=>{actionRef.current=avatarAction},[avatarAction])
  useEffect(()=>{
   const e=engine.current;if(!e)return
-  const parts=e.player.userData.parts as {glasses:THREE.Group;wardrobe:Record<string,THREE.Group>;shirt:THREE.Material;trousers:THREE.Material;shoe:THREE.Material;green:THREE.Material;red:THREE.Material}
+  const parts=e.player.userData.parts as {glasses:THREE.Group;wardrobe:Record<string,THREE.Group>;accessories:Record<string,THREE.Group>;shirt:THREE.Material;trousers:THREE.Material;shoe:THREE.Material;green:THREE.Material;red:THREE.Material}
   parts.glasses.visible=showGlasses
   Object.entries(parts.accessories||{}).forEach(([name,group])=>group.visible=name===avatarAccessory)
   Object.entries(parts.wardrobe).forEach(([name,group])=>group.visible=name===avatarOutfit)
