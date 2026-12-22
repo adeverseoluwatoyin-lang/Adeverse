@@ -261,3 +261,13 @@
 .u25-footer-copy{position:relative;z-index:5;color:#fff}.u25-footer-copy>strong,.u25-footer-copy>b,.u25-footer-copy>em,.u25-footer-science small{color:#fff!important;text-shadow:0 1px 2px #002b20}
 .signature-tools{display:grid;gap:9px}.signature-tools>label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:700;color:#315247}.signature-tools input[type=range]{width:100%;accent-color:#087a43}.signature-pad-actions button.active{background:#087a43;color:#fff}.signature-pad{background-color:#fff;touch-action:none}
 @media print{.academic-paper:has(.u25-letterhead){height:297mm;min-height:297mm;overflow:hidden}.academic-paper:has(.u25-letterhead) .paper-letter{min-height:0!important;flex:1 1 auto}.academic-paper:has(.u25-letterhead) .u25-letter-footer{flex-basis:34mm;height:34mm;min-height:34mm}}
+
+
+/* Show both independently uploaded logos together in the formal letter header */
+.academic-paper:has(.u25-letterhead) .u25-letterhead-top{grid-template-columns:38mm minmax(0,1fr) 25mm;column-gap:3mm}
+.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair{width:38mm;height:27mm;display:flex;align-items:center;justify-content:flex-start;gap:2mm;padding:0;box-sizing:border-box}
+.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair img{display:block;flex:0 1 17mm;width:17mm;max-width:17mm;height:24mm;max-height:24mm;object-fit:contain;min-width:0}
+.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair .letter-logo-empty{display:flex;flex:0 1 17mm;width:17mm;height:22mm;align-items:center;justify-content:center;border:1px dashed #9ab9a8;border-radius:3px;font-size:7pt;box-sizing:border-box}
+.academic-paper:has(.u25-letterhead) .u25-letterhead-title{min-width:0;text-align:center}
+@media(max-width:560px){.academic-paper:has(.u25-letterhead) .u25-letterhead-top{grid-template-columns:1fr;justify-items:center}.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair{width:auto;justify-content:center}.academic-paper:has(.u25-letterhead) .u25-letterhead-title{width:100%}}
+@media print{.academic-paper:has(.u25-letterhead) .u25-letterhead-top{grid-template-columns:38mm minmax(0,1fr) 25mm}.academic-paper:has(.u25-letterhead) .u25-crest.logo-pair{width:38mm}}
