@@ -114,9 +114,11 @@ function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.055,.012,6,14,Math.PI),new THREE.MeshStandardMaterial({color:0x6b3436}));mouth.position.set(0,1.69,.225);mouth.rotation.z=Math.PI;root.add(mouth)
  const armL=new THREE.Group();armL.position.set(-.36,1.32,0);const armMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,3,6),outfit);armMesh.position.y=-.25;armL.add(armMesh);root.add(armL)
  const armR=armL.clone();armR.position.x=.36;root.add(armR)
- for(const x of [-.13,.13]){const legs:THREE.Mesh[]=[];for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),dark);leg.position.set(x,.37,0);root.add(leg);legs.push(leg)}
+ const legs:THREE.Mesh[]=[]
+ for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),dark);leg.position.set(x,.37,0);root.add(leg);legs.push(leg)}
  root.traverse(o=>{if((o as THREE.Mesh).isMesh){o.castShadow=true;o.userData.characterId=c.id}})
- scene.add(root);return {root,armL,armR,head,legs}
+ scene.add(root)
+ return {root,armL,armR,head,legs}
 }
 function tree(scene:THREE.Scene,x:number,z:number,scale=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.19*scale,1.15*scale,7),new THREE.MeshStandardMaterial({color:0x79543c}))
