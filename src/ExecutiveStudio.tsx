@@ -5,7 +5,7 @@ import './executive-studio.css'
 type StudioKind = 'invitation' | 'certificate' | 'poster'
 
 const today = () => new Date().toISOString().slice(0, 10)
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] ?? char))
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => { const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }; return entities[char] ?? char })
 
 export default function ExecutiveStudio() {
   const [kind, setKind] = useState<StudioKind>('invitation')
