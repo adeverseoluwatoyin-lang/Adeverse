@@ -271,7 +271,7 @@ function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
   add(new THREE.BoxGeometry(.52,.12,.035),accent,0,-.23,.275,torso)
  }
  const headGroup=new THREE.Group();headGroup.position.y=1.78;root.add(headGroup)
- add(new THREE.SphereGeometry(.245,20,16),skin,0,0,0,headGroup)
+ const head=add(new THREE.SphereGeometry(.245,20,16),skin,0,0,0,headGroup)
  // Ears, nose, brows and eyes give each face more readable structure.
  for(const side of [-1,1])add(new THREE.SphereGeometry(.055,10,8),skin,side*.235,-.015,0,headGroup)
  add(new THREE.ConeGeometry(.045,.13,8),skin,0,-.015,.235,headGroup)
@@ -313,7 +313,7 @@ function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  }
  root.traverse(o=>{if((o as THREE.Mesh).isMesh){o.userData.characterId=c.id}})
  scene.add(root)
- return {root,armL,armR,head:headGroup,legs}
+ return {root,armL,armR,head,legs}
 }
 
 function makeFounderAvatar(){
