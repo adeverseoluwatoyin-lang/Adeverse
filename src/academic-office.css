@@ -356,3 +356,23 @@
  .academic-paper:has(.u25-letterhead) .u25-letterhead-top{grid-template-columns:37mm minmax(0,1fr) 21mm}
  .academic-paper:has(.u25-letterhead) .u25-letter-footer{flex-basis:27mm;height:27mm;min-height:27mm}
 }
+
+
+/* Letter typography controls and always-visible document export actions */
+.letter-font-editor{margin-top:14px;padding:14px;border:1px solid #dce8e1;border-radius:13px;background:#f8fbf9}
+.letter-font-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.letter-font-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#244b3d}
+.letter-font-grid select{width:100%;min-height:40px;padding:8px 10px;border:1px solid #cbd9d0;border-radius:8px;background:#fff;color:#203b30;font:inherit}
+.letter-font-grid input[type=range]{width:100%;accent-color:#087d5b}
+.academic-export-toolbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:12px 0 16px;padding:12px 14px;border:1px solid #cbded2;border-radius:14px;background:rgba(250,253,251,.97);box-shadow:0 8px 24px rgba(20,65,46,.12);backdrop-filter:blur(12px)}
+.academic-export-toolbar>div{display:flex;flex-direction:column;gap:3px;margin-right:auto;color:#174b38}
+.academic-export-toolbar>div strong{font-size:13px}
+.academic-export-toolbar>div small{font-size:11px;color:#62776c}
+.academic-export-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 13px;border:0;border-radius:9px;background:#075b43;color:white;font-size:12px;font-weight:800;cursor:pointer}
+.academic-export-toolbar button:last-child{background:#d9a72f;color:#183d2d}
+.academic-export-toolbar button:active{transform:translateY(1px)}
+.academic-paper:has(.u25-letterhead) .paper-letter{font-family:var(--letter-body-font,Georgia),serif;font-size:var(--letter-body-size,12pt);font-style:var(--letter-body-style,normal)}
+.academic-paper:has(.u25-letterhead) .paper-letter p,.academic-paper:has(.u25-letterhead) .paper-body p{font-size:inherit;line-height:1.55}
+.academic-paper:has(.u25-letterhead) .paper-letter h2{font-family:var(--letter-heading-font,Georgia),serif;font-size:var(--letter-heading-size,14pt);line-height:1.25}
+@media(max-width:600px){.letter-font-grid{grid-template-columns:1fr}.academic-export-toolbar{justify-content:stretch;gap:8px}.academic-export-toolbar>div{flex-basis:100%}.academic-export-toolbar button{flex:1;padding:9px 8px;font-size:11px}}
+@media print{.academic-export-toolbar{display:none!important}}
