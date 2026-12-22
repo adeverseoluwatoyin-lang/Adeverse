@@ -109,8 +109,42 @@ Deno.serve(async (req) => {
     if (answerSaveError) return json({ error: "The response arrived but could not be saved to history." }, 500);
     await admin.from("adeverse_ai_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId).eq("owner_id", ownerId);
     if (companionId) {
+      // A small second model pass lets the companion's emotional state and relationship evolve.
+      // If this optional pass fails, the conversation still succeeds and the previous state remains intact.
+      try {
+        const stateResponse = await fetch(aiUrl, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl, "X-Title": "ADEVERSE Companion Emotion Engine" },
+          body: JSON.stringify({
+            model: aiModel,
+            temperature: 0.2,
+            max_tokens: 280,
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: "You are an emotion and continuity evaluator for a fictional adult AI companion. Assess the interaction without pretending the character is human. Return only JSON with keys: mood (one of joyful, calm, curious, affectionate, thoughtful, concerned, sad, frustrated, excited), energy (integer 0-100), trust (integer 0-100), affection (integer 0-100), stress (integer 0-100), relationship_stage (one of new_acquaintance, acquaintance, friend, close_friend, developing_romance, committed_romance), memory (a concise durable shared fact or empty string). Update values gradually; never reward coercion, jealousy, isolation or manipulation. Relationship stage must be gradual and based on repeated mutual interactions, not one message." },
+              { role: "user", content: JSON.stringify({ current_state: companionContext, user_message: prompt, character_reply: answer.trim() }) },
+            ],
+          }),
+        });
+        if (stateResponse.ok) {
+          const statePayload = await stateResponse.json();
+          const rawState = statePayload?.choices?.[0]?.message?.content;
+          const state = typeof rawState === "string" ? JSON.parse(rawState) : null;
+          const moods = ["joyful","calm","curious","affectionate","thoughtful","concerned","sad","frustrated","excited"];
+          const stages = ["new_acquaintance","acquaintance","friend","close_friend","developing_romance","committed_romance"];
+          if (state && moods.includes(state.mood) && stages.includes(state.relationship_stage)) {
+            const bounded = (value: unknown) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+            const emotionalState = { mood: state.mood, energy: bounded(state.energy), trust: bounded(state.trust), affection: bounded(state.affection), stress: bounded(state.stress) };
+            await admin.from("adeverse_ai_companions").update({ emotional_state: emotionalState, relationship_stage: state.relationship_stage, updated_at: new Date().toISOString() }).eq("id", companionId).eq("owner_id", ownerId);
+            if (typeof state.memory === "string" && state.memory.trim().length > 8) {
+              await admin.from("adeverse_ai_companion_memories").insert({ owner_id: ownerId, companion_id: companionId, memory: state.memory.trim().slice(0, 3000), memory_type: "shared_experience", importance: 3 });
+            }
+          }
+        }
+      } catch (emotionError) {
+        console.warn("Companion emotion update skipped:", emotionError);
+      }
       await admin.from("adeverse_ai_companion_events").insert({ owner_id: ownerId, companion_id: companionId, event_type: "conversation_turn", event_data: { conversation_id: conversationId, user_message: prompt.slice(0, 500), assistant_response: answer.trim().slice(0, 500) } });
-      await admin.from("adeverse_ai_companions").update({ updated_at: new Date().toISOString() }).eq("id", companionId).eq("owner_id", ownerId);
     }
     return json({ conversation_id: conversationId, assistant: assistant.label, answer: answer.trim() });
   } catch (error) {
