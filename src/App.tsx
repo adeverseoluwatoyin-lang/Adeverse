@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import BackendOperations from './BackendOperations'
@@ -77,6 +77,29 @@ function App() {
     try { return localStorage.getItem('adeverse-theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
   })
   const [now, setNow] = useState(new Date())
+  const navigationRef = useRef({ aiOpen: false, universeOpen: false, backendOpen: false, executiveOpen: false, academicOpen: false, gpaOpen: false, islamicOpen: false, guestOpen: false })
+  navigationRef.current = { aiOpen, universeOpen, backendOpen, executiveOpen, academicOpen, gpaOpen, islamicOpen, guestOpen }
+
+  useEffect(() => {
+    // Keep one in-app history entry so Android's Back key never exits ADEVERSE unexpectedly.
+    if (window.history.state?.adeverseHome !== true) window.history.pushState({ adeverseHome: true }, '', window.location.pathname + window.location.search)
+    const handleBack = () => {
+      const open = navigationRef.current
+      if (open.aiOpen) setAiOpen(false)
+      else if (open.universeOpen) setUniverseOpen(false)
+      else if (open.backendOpen) setBackendOpen(false)
+      else if (open.executiveOpen) setExecutiveOpen(false)
+      else if (open.academicOpen) setAcademicOpen(false)
+      else if (open.gpaOpen) setGpaOpen(false)
+      else if (open.islamicOpen) setIslamicOpen(false)
+      else if (open.guestOpen) setGuestOpen(false)
+      else { setActive('Overview'); setNotice('') }
+      window.history.pushState({ adeverseHome: true }, '', window.location.pathname + window.location.search)
+    }
+    window.addEventListener('popstate', handleBack)
+    return () => window.removeEventListener('popstate', handleBack)
+  }, [])
+
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -99,7 +122,7 @@ function App() {
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
-    if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
+    if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); window.history.pushState({ adeverseWorkspace: 'ai' }, '', window.location.pathname + window.location.search); return }
     if (name === 'Guest Network') { setNotice('Guest Network activation is intentionally paused until the core ADEVERSE departments are complete.'); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
@@ -210,7 +233,7 @@ function App() {
       </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {[[Home,'Home','Overview'],[Compass,'Universe','My Universe'],[Grid2X2,'Spaces','Departments'],[Activity,'Progress','Progress'],[Settings2,'More','More']].map(([Icon,label,target])=>{const NavIcon=Icon as typeof Home;return <button key={label as string} className={active===target?'active':''} onClick={()=>{setActive(target as string);if(target==='Universe')setUniverseOpen(true);if(target==='More')setNotice('Account settings and additional controls will be added in a later phase.')}}><NavIcon size={18}/><span>{label as string}</span></button>})}
+        {[[Home,'Home','Overview'],[Compass,'Universe','My Universe'],[Grid2X2,'Spaces','Departments'],[Activity,'Progress','Progress'],[Settings2,'More','More']].map(([Icon,label,target])=>{const NavIcon=Icon as typeof Home;return <button key={label as string} className={active===target?'active':''} onClick={()=>{setActive(target as string);if(target==='Universe'){setUniverseOpen(true);window.history.pushState({adeverseWorkspace:'universe'},'',window.location.pathname+window.location.search)};if(target==='More')setNotice('Account settings and additional controls will be added in a later phase.')}}><NavIcon size={18}/><span>{label as string}</span></button>})}
       </nav>
       {guestOpen && <div className="guest-overlay" role="dialog" aria-modal="true" aria-labelledby="guest-title"><section className="guest-panel">
         <div className="guest-head"><div><span className="eyebrow">FOUNDER CONTROL · INVITATION MANAGEMENT</span><h2 id="guest-title"><Users size={22}/> Guest Network</h2><p>Welcome people into selected ADEVERSE spaces without exposing your private universe.</p></div><button className="backend-close" onClick={()=>setGuestOpen(false)} aria-label="Close"><X size={18}/></button></div>
