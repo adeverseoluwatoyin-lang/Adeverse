@@ -35,20 +35,34 @@ export default function OrientationControl() {
       try { orientation.unlock?.() } catch { /* Device/browser may not expose orientation unlock. */ }
       return
     }
-    try {
-      const result = orientation.lock?.(mode)
-      result?.catch(() => {
-        // CSS layout preference remains active when browser-level rotation is restricted.
-      })
-    } catch {
-      // CSS layout preference remains active when browser-level rotation is restricted.
+    // Browser orientation locking is generally permitted only in an installed app or
+    // after entering fullscreen. The CSS layout preference still applies if denied.
+    const lock = () => {
+      try { orientation.lock?.(mode)?.catch(() => undefined) } catch { /* CSS layout remains active. */ }
     }
+    lock()
+    return () => undefined
   }, [mode])
 
-  const choose = (next: OrientationMode) => {
+  const choose = async (next: OrientationMode) => {
     setMode(next)
     try { localStorage.setItem(STORAGE_KEY, next) } catch { /* Keep the control usable without storage. */ }
+    document.documentElement.dataset.orientation = next
     window.dispatchEvent(new Event(EVENT_NAME))
+    if (next !== 'auto') {
+      // A user gesture can unlock native orientation control in supported browsers.
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen()
+        }
+      } catch { /* Keep the CSS portrait/landscape layout even if fullscreen is blocked. */ }
+      try {
+        const orientation = screen.orientation as ScreenOrientation & { lock?: (value: string) => Promise<void> }
+        await orientation.lock?.(next)
+      } catch { /* Device rotation settings or browser policy may prevent a native lock. */ }
+    } else {
+      try { (screen.orientation as ScreenOrientation & { unlock?: () => void }).unlock?.() } catch { /* Ignore unsupported unlock. */ }
+    }
   }
 
   return <div className="orientation-control" role="group" aria-label="Screen orientation">
