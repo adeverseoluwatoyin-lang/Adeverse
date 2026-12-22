@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, Navigation, RotateCcw, Sparkles, X, ChevronUp, ChevronDown } from 'lucide-react'
+import { ArrowLeft, Compass, MapPin, Maximize2, Minimize2, Move3D, RotateCcw, Sparkles, X, ChevronUp, ChevronDown } from 'lucide-react'
 import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 
@@ -482,7 +482,6 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const interiorRef=useRef<THREE.Group|null>(null)
  const [walkMode,setWalkMode]=useState(false)
  const [sprint,setSprint]=useState(false)
- const mobileMoveTimer=useRef<number|null>(null)
  const joystickVector=useRef({x:0,y:0})
  const joystickTick=useRef<number|null>(null)
  const joystickPointer=useRef<number|null>(null)
@@ -853,8 +852,6 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   setMeetingPlace(place.id)
   try{localStorage.setItem('adeverse-social-meeting-place',place.id)}catch{}
  }
- const stopMobileMove=()=>{if(mobileMoveTimer.current!==null){window.clearInterval(mobileMoveTimer.current);mobileMoveTimer.current=null}}
- const startMobileMove=(dx:number,dz:number)=>{stopMobileMove();mobileMove(dx,dz);mobileMoveTimer.current=window.setInterval(()=>mobileMove(dx,dz),55)}
  const updateJoystick=(event:PointerEvent<HTMLDivElement>)=>{
   const pad=joystickPad.current;if(!pad)return
   const rect=pad.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34
@@ -875,7 +872,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   if(joystickKnob.current)joystickKnob.current.style.transform='translate(0px,0px)'
   if(joystickTick.current!==null){window.clearInterval(joystickTick.current);joystickTick.current=null}
  }
- useEffect(()=>()=>{if(joystickTick.current!==null)window.clearInterval(joystickTick.current);if(mobileMoveTimer.current!==null)window.clearInterval(mobileMoveTimer.current)},[])
+ useEffect(()=>()=>{if(joystickTick.current!==null)window.clearInterval(joystickTick.current)},[])
  const mobileMove=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
   if(insidePlace||transportMode==='walk'){const angle=Math.atan2(e.camera.position.x-e.player.position.x,e.camera.position.z-e.player.position.z),forward=-dz,right=dx;const worldX=Math.cos(angle)*right-Math.sin(angle)*forward,worldZ=-Math.sin(angle)*right-Math.cos(angle)*forward;move(worldX*(sprint?1.05:.55),worldZ*(sprint?1.05:.55));return}
