@@ -189,6 +189,12 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
     await persistSemester({ ...activeSemester,courses:activeSemester.courses.filter(c=>c.id!==id) })
   }
   async function saveSettings() {
+    const thresholds = scale.map(b => Number(b.min))
+    const pointsValid = scale.every(b => Number.isFinite(Number(b.points)) && Number(b.points) >= 0 && Number(b.points) <= 5)
+    if (scale.length < 2 || new Set(thresholds).size !== thresholds.length || !thresholds.includes(0) || thresholds.some(n => !Number.isFinite(n) || n < 0 || n > 100) || !pointsValid) {
+      setMessage('Please use unique score thresholds from 0–100, include a 0-point starting band, and keep grade points between 0 and 5.')
+      return
+    }
     setSaving(true); setMessage('')
     if (supabase) {
       const { data: auth } = await supabase.auth.getUser()
@@ -235,7 +241,7 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
       </section></section>
       <section className="gpa-planning"><article className="gpa-plan-card"><span className="gpa-eyebrow"><Target size={13}/> TARGET PLANNER</span><h3>What GPA do you need next?</h3><p>Estimate the average GPA required across your next credit units to reach your chosen CGPA target.</p><div className="gpa-plan-inputs"><label>Next credit units<input type="number" min="1" max="60" value={requiredUnits} onChange={e=>setRequiredUnits(safeNumber(Number(e.target.value),1,60))}/></label><div><small>REQUIRED GPA</small><strong className={targetRequired>5?'over-limit':''}>{format(targetRequired)}</strong><span>{targetRequired>5?'Above the 5.00 scale — target not reachable in that unit count':targetRequired<0?'Target already secured mathematically':'Out of 5.00'}</span></div></div></article>
       <article className="gpa-plan-card"><span className="gpa-eyebrow"><TrendingUp size={13}/> WHAT-IF SIMULATOR</span><h3>Try a different result</h3><p>Change a course score temporarily and see how the overall CGPA could move. Your saved marks are not changed.</p>{activeSemester?.courses.length ? <div className="gpa-whatif-list">{activeSemester.courses.map(c=><label key={c.id}><span>{c.code}</span><input type="range" min="0" max="100" value={whatIf[c.id]??c.score} onChange={e=>setWhatIf(v=>({...v,[c.id]:Number(e.target.value)}))}/><b>{whatIf[c.id]??c.score}</b></label>)}<div className="gpa-projection"><span>Projected CGPA</span><strong>{format(projected)}</strong><button onClick={()=>setWhatIf({})}>Reset</button></div></div> : <div className="gpa-empty compact">Select a semester with courses to run a what-if simulation.</div>}</article></section>
-      <div className="gpa-footer-note"><ShieldCheckIcon/> Personal records only · No student roster or other-person result tracking · {saving?'Saving…':'Your changes are saved'} </div>
+      <div className="gpa-footer-note"><ShieldCheckIcon/> Personal records only · No student roster or other-person result tracking · {saving?'Saving…':supabase?'Device backup active · cloud status shown above':'Saved on this device'} </div>
     </main>
   </div>
 }
