@@ -797,6 +797,21 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  },[worldTime,worldWeather])
 
  useEffect(()=>{
+  const e=engine.current;if(!e)return
+  if(worldMode==='imperfect'){
+   e.scene.fog=new THREE.FogExp2(worldTime==='night'?0x111827:0x66534b,.019)
+   e.hemi.intensity=worldTime==='night'?.3:.92
+   e.sun.intensity=worldTime==='night'?.08:1.45
+  }else{
+   const sky=worldTime==='night'?0x071225:worldTime==='sunset'?0x563d4a:0x8fc7e8
+   e.scene.fog=new THREE.FogExp2(worldWeather==='mist'?0xaab9c5:sky,worldWeather==='mist'?.032:.012)
+   e.hemi.intensity=worldTime==='night'?.42:worldTime==='sunset'?1.15:2.1
+   e.sun.intensity=worldTime==='night'?.12:worldTime==='sunset'?1.7:3.1
+  }
+ },[worldMode,worldTime,worldWeather])
+
+
+ useEffect(()=>{
   const e=engine.current
   if(e){
    e.controls.enabled=true
