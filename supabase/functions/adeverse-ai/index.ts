@@ -3,9 +3,26 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const aiKey = Deno.env.get("AI_API_KEY");
-const aiUrl = Deno.env.get("AI_API_URL") ?? "https://openrouter.ai/api/v1/chat/completions";
-const aiModel = Deno.env.get("AI_MODEL");
+const aiKey = Deno.env.get("GEMINI_API_KEY");
+const aiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash";
+const aiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${aiModel}:generateContent`;
+async function callGemini(contents: Array<{ role: string; parts: Array<{ text: string }> }>, systemInstruction: string, generationConfig: Record<string, unknown> = {}) {
+  const response = await fetch(aiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": aiKey! },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: { temperature: 0.65, maxOutputTokens: 1800, ...generationConfig },
+    }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Gemini API error status:", response.status, JSON.stringify(payload).slice(0, 3000));
+    throw new Error(`Gemini API request failed (${response.status}).`);
+  }
+  return payload;
+}
 const appUrl = Deno.env.get("APP_BASE_URL")?.replace(/\/+$/, "");
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,8 +53,8 @@ const assistants: Record<string, { label: string; instruction: string }> = {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!supabaseUrl || !anonKey || !serviceKey || !aiKey || !aiModel) {
-    return json({ error: "ADEVERSE AI is not configured yet. Configure AI_API_KEY and AI_MODEL in Supabase Edge Function secrets." }, 503);
+  if (!supabaseUrl || !anonKey || !serviceKey || !aiKey) {
+    return json({ error: "ADEVERSE AI is not configured yet. Configure GEMINI_API_KEY in Supabase Edge Function secrets." }, 503);
   }
   const origin = req.headers.get("Origin");
   const authHeader = req.headers.get("Authorization");
@@ -85,23 +102,40 @@ Deno.serve(async (req) => {
     ];
     const { error: userSaveError } = await admin.from("adeverse_ai_messages").insert({ conversation_id: conversationId, owner_id: ownerId, role: "user", content: prompt });
     if (userSaveError) return json({ error: "Could not save your message." }, 500);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 55000);
-    let providerResponse: Response;
+    const systemInstruction = messages.find((item) => item.role === "system")?.content ?? assistant.instruction;
+    const geminiContents = messages.filter((item) => item.role !== "system").map((item) => ({
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [{ text: item.content }],
+    }));
+    let payload: any;
     try {
-      providerResponse = await fetch(aiUrl, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl ?? origin ?? "https://adeverse.app", "X-Title": "ADEVERSE" },
-        body: JSON.stringify({ model: aiModel, messages, temperature: 0.65, max_tokens: 1800 }),
-        signal: controller.signal,
-      });
-    } finally { clearTimeout(timeout); }
-    if (!providerResponse.ok) {
-      console.error("AI provider error status:", providerResponse.status, await providerResponse.text());
-      return json({ error: "The AI provider could not complete the request. Your message was saved; please retry." }, 502);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 55000);
+      try {
+        // Keep the provider call bounded by the Edge Function timeout.
+        const response = await fetch(aiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": aiKey! },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: geminiContents,
+            generationConfig: { temperature: 0.65, maxOutputTokens: 1800 },
+          }),
+          signal: controller.signal,
+        });
+        payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          console.error("Gemini API error status:", response.status, JSON.stringify(payload).slice(0, 3000));
+          return json({ error: "Gemini could not complete the request. Your message was saved; please retry." }, 502);
+        }
+      } finally { clearTimeout(timeout); }
+    } catch (providerError) {
+      if (providerError instanceof Error && providerError.name === "AbortError") {
+        return json({ error: "The Gemini request timed out. Please retry." }, 504);
+      }
+      throw providerError;
     }
-    const payload = await providerResponse.json();
-    const answer = payload?.choices?.[0]?.message?.content;
+    const answer = payload?.candidates?.[0]?.content?.parts?.map((part: any) => part.text ?? "").join("");
     if (typeof answer !== "string" || !answer.trim()) return json({ error: "The AI provider returned an empty response. Please retry." }, 502);
     const { error: answerSaveError } = await admin.from("adeverse_ai_messages").insert({ conversation_id: conversationId, owner_id: ownerId, role: "assistant", content: answer.trim() });
     if (answerSaveError) return json({ error: "The response arrived but could not be saved to history." }, 500);
@@ -110,23 +144,13 @@ Deno.serve(async (req) => {
       // A small second model pass lets the companion's emotional state and relationship evolve.
       // If this optional pass fails, the conversation still succeeds and the previous state remains intact.
       try {
-        const stateResponse = await fetch(aiUrl, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json", "HTTP-Referer": appUrl ?? origin ?? "https://adeverse.app", "X-Title": "ADEVERSE Companion Emotion Engine" },
-          body: JSON.stringify({
-            model: aiModel,
-            temperature: 0.2,
-            max_tokens: 280,
-            response_format: { type: "json_object" },
-            messages: [
-              { role: "system", content: "You are an emotion and continuity evaluator for a fictional adult AI companion. Assess the interaction without pretending the character is human. Return only JSON with keys: mood (one of joyful, calm, curious, affectionate, thoughtful, concerned, sad, frustrated, excited), energy (integer 0-100), trust (integer 0-100), affection (integer 0-100), stress (integer 0-100), relationship_stage (one of new_acquaintance, acquaintance, friend, close_friend, developing_romance, committed_romance), memory (a concise durable shared fact or empty string). Update values gradually; never reward coercion, jealousy, isolation or manipulation. Relationship stage must be gradual and based on repeated mutual interactions, not one message." },
-              { role: "user", content: JSON.stringify({ current_state: companionContext, user_message: prompt, character_reply: answer.trim() }) },
-            ],
-          }),
-        });
-        if (stateResponse.ok) {
-          const statePayload = await stateResponse.json();
-          const rawState = statePayload?.choices?.[0]?.message?.content;
+        const statePayload = await callGemini(
+          [{ role: "user", parts: [{ text: JSON.stringify({ current_state: companionContext, user_message: prompt, character_reply: answer.trim() }) }] }],
+          "You are an emotion and continuity evaluator for a fictional adult AI companion. Assess the interaction without pretending the character is human. Return only JSON with keys: mood (one of joyful, calm, curious, affectionate, thoughtful, concerned, sad, frustrated, excited), energy (integer 0-100), trust (integer 0-100), affection (integer 0-100), stress (integer 0-100), relationship_stage (one of new_acquaintance, acquaintance, friend, close_friend, developing_romance, committed_romance), memory (a concise durable shared fact or empty string). Update values gradually; never reward coercion, jealousy, isolation or manipulation. Relationship stage must be gradual and based on repeated mutual interactions, not one message.",
+          { temperature: 0.2, maxOutputTokens: 280, responseMimeType: "application/json" },
+        );
+        {
+          const rawState = statePayload?.candidates?.[0]?.content?.parts?.map((part: any) => part.text ?? "").join("");
           const state = typeof rawState === "string" ? JSON.parse(rawState) : null;
           const moods = ["joyful","calm","curious","affectionate","thoughtful","concerned","sad","frustrated","excited"];
           const stages = ["new_acquaintance","acquaintance","friend","close_friend","developing_romance","committed_romance"];
