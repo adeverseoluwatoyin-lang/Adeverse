@@ -2,14 +2,14 @@
 
 ## What this phase establishes
 - One central ADEVERSE AI workspace with a shared provider gateway.
-- Twelve specialised assistant profiles: Personal AI, Personal Secretary, Academic, Islamic Learning, Science & Research, Software Development, Tiling & Business, Creative, Video Production, Photo Editing, Learning Coach and Personal Development.
+- Fourteen specialised assistant profiles: Personal AI, Personal Secretary, Academic, Islamic Learning, Science & Research, Software Development, Tiling & Business, Creative, Video Production, Photo Editing, Learning Coach and Personal Development.
 - Founder-only authentication enforced by the Edge Function against `app_access.role = owner`; client-side visibility is not treated as security.
 - Private, owner-scoped conversations, messages and saved-memory records protected by Supabase RLS.
 - Searchable recent conversation list, conversation loading and deletion.
 - Server-side AI credentials. No provider key is placed in browser code or committed to Git.
 
 ## Provider configuration
-The provider was deliberately kept model/API compatible because no provider or model has yet been selected. The Edge Function defaults to the OpenRouter-compatible chat-completions endpoint, but accepts a different compatible endpoint.
+OpenRouter is the selected AI provider. The Edge Function uses the OpenRouter chat-completions endpoint by default; the exact model remains configurable.
 
 Configure these Supabase Edge Function secrets:
 - `AI_API_KEY` — provider API key.
@@ -28,6 +28,6 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE
 
 ## Current boundaries
 - AI is not yet connected to departmental records or able to perform actions in departments. This is intentional: department integrations come only after the shared engine and access boundaries are validated.
-- The first UI release is text-chat focused. Voice, file/image input, richer memory controls, and department-specific tool permissions remain subsequent integration work.
+- Virtual Friend and Virtual Girlfriend are fictional adult companion profiles. The companion foundation stores character persona, emotional-state data, relationship stage, memories and interaction events. The AI gateway loads the selected companion's profile and shared memories to shape its replies. A complete 3D character embodiment, animation/emotion expression, world interactions, relationship progression rules and robust memory curation are later Virtual Universe implementation work.\n- The first UI release is text-chat focused. Voice, file/image input, richer memory controls, and department-specific tool permissions remain subsequent integration work.
 - The assistant does not automatically ingest all ADEVERSE records. Only conversation history and explicitly saved memory records are supplied to the model.
 - Do not use the Islamic assistant as a replacement for qualified scholarship or the science assistant as a substitute for validated research.
