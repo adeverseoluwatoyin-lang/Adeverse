@@ -624,7 +624,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     for(const resident of residents){
      const n=npcMeshes.find(item=>item.root.userData.characterId===resident.id)
      if(!n)continue
-     const built=await createCharacter({preset:resident.preset,newFace:resident.face,params:resident.params},{animations:['idle','walk','run'],detail:'low'})
+     const built=await createCharacter({preset:resident.preset,newFace:resident.face,params:resident.params},{animations:['idle','walk','run'],detail:'medium'})
      const previous=n.root,position=previous.position.clone()
      scene.remove(previous)
      previous.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.geometry.dispose();const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];materials.forEach(m=>m.dispose())}})
