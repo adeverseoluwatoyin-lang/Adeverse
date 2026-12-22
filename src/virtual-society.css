@@ -2,3 +2,5 @@
 .vs-life-events{margin-top:12px;padding:14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff12}.vs-life-events>div{display:flex;justify-content:space-between;gap:10px;align-items:center}.vs-life-events strong{font-size:12px}.vs-life-events small{font-size:9px;color:#9fb4c8}.vs-life-events p{font-size:10px;line-height:1.5;color:#c7d8e7;margin:9px 0 0;padding-top:8px;border-top:1px solid #ffffff10}
 
 .vs-children{margin-top:12px;padding:14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff12}.vs-children>div{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.vs-children strong{font-size:12px}.vs-children small{font-size:9px;color:#9fb4c8}.vs-children article{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #ffffff10}.vs-children article>span{font-size:22px}.vs-children article div{display:grid;gap:3px}.vs-children article b{font-size:11px}.vs-children article small{font-size:9px;color:#b6c9d9}.vs-children>p{font-size:10px;color:#b6c9d9}
+
+.vs-person-main .vs-partner{color:#f6d28a;font-size:9px;margin-top:4px}
