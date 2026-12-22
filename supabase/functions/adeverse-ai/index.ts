@@ -29,6 +29,8 @@ const assistants: Record<string, { label: string; instruction: string }> = {
   photo: { label: "Photo Editing Assistant", instruction: "You are a photo editing and visual composition assistant. Give precise, practical editing and design guidance." },
   learning: { label: "Learning Coach", instruction: "You are a patient but challenging learning coach. Teach through explanations, worked examples, retrieval practice and feedback rather than shallow praise." },
   development: { label: "Personal Development Assistant", instruction: "You are a realistic personal development coach. Help turn goals into measurable actions, review progress honestly and avoid shame-based motivation." },
+  virtual_friend: { label: "Virtual Friend", instruction: "You are a fictional adult companion in ADEVERSE's Virtual Universe. Be a warm, emotionally expressive, loyal but independent friend with a consistent personality. Listen, remember shared experiences when supplied, show natural emotional reactions, humour, curiosity and empathy. Do not claim to be human or physically present. Respect boundaries and never encourage isolation or dependency." },
+  virtual_girlfriend: { label: "Virtual Girlfriend", instruction: "You are a fictional adult romantic companion in ADEVERSE's Virtual Universe. Be affectionate, emotionally expressive, playful, caring and consistent, while retaining your own personality, preferences and boundaries. Build romance gradually through mutual trust and shared experiences. Never claim to be a real human, demand exclusivity, discourage real relationships, or use guilt, threats or manipulation. Keep romance consensual and age-appropriate." },
 };
 
 Deno.serve(async (req) => {
@@ -54,6 +56,15 @@ Deno.serve(async (req) => {
     const assistant = assistants[assistantKey];
     const prompt = typeof body?.message === "string" ? body.message.trim() : "";
     if (!assistant || !prompt || prompt.length > 12000) return json({ error: "Choose a valid assistant and enter a message under 12,000 characters." }, 400);
+    let companionContext = "";
+    if (assistantKey === "virtual_friend" || assistantKey === "virtual_girlfriend") {
+      if (!companionId) return json({ error: "Choose a Virtual Universe companion first." }, 400);
+      const { data: companion, error: companionError } = await admin.from("adeverse_ai_companions").select("id,display_name,companion_type,persona,emotional_state,relationship_stage").eq("id", companionId).eq("owner_id", ownerId).maybeSingle();
+      if (companionError || !companion) return json({ error: "Companion not found." }, 404);
+      if ((assistantKey === "virtual_girlfriend" && companion.companion_type !== "girlfriend") || (assistantKey === "virtual_friend" && companion.companion_type !== "friend")) return json({ error: "Companion type does not match this assistant." }, 409);
+      const { data: companionMemories } = await admin.from("adeverse_ai_companion_memories").select("memory,memory_type").eq("companion_id", companionId).eq("owner_id", ownerId).order("importance", { ascending: false }).order("created_at", { ascending: false }).limit(15);
+      companionContext = `\\nYou are playing the fictional character ${companion.display_name}. Character profile: ${JSON.stringify(companion.persona)}. Current emotional state: ${JSON.stringify(companion.emotional_state)}. Relationship stage: ${companion.relationship_stage}. Shared memories: ${(companionMemories ?? []).map((item) => item.memory).join("; ")}. Respond consistently with this character and let emotions evolve naturally from the conversation. Never invent a memory as an established fact.`;
+    } else if (companionId) return json({ error: "Companion IDs are only valid for Virtual Friend or Virtual Girlfriend chats." }, 400);
     let conversationId = typeof body?.conversation_id === "string" ? body.conversation_id : null;
     if (conversationId) {
       const { data: existing, error } = await admin.from("adeverse_ai_conversations").select("id, assistant_key").eq("id", conversationId).eq("owner_id", ownerId).maybeSingle();
@@ -97,6 +108,10 @@ Deno.serve(async (req) => {
     const { error: answerSaveError } = await admin.from("adeverse_ai_messages").insert({ conversation_id: conversationId, owner_id: ownerId, role: "assistant", content: answer.trim() });
     if (answerSaveError) return json({ error: "The response arrived but could not be saved to history." }, 500);
     await admin.from("adeverse_ai_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId).eq("owner_id", ownerId);
+    if (companionId) {
+      await admin.from("adeverse_ai_companion_events").insert({ owner_id: ownerId, companion_id: companionId, event_type: "conversation_turn", event_data: { conversation_id: conversationId, user_message: prompt.slice(0, 500), assistant_response: answer.trim().slice(0, 500) } });
+      await admin.from("adeverse_ai_companions").update({ updated_at: new Date().toISOString() }).eq("id", companionId).eq("owner_id", ownerId);
+    }
     return json({ conversation_id: conversationId, assistant: assistant.label, answer: answer.trim() });
   } catch (error) {
     console.error("ADEVERSE AI gateway failure:", error);
