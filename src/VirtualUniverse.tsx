@@ -796,6 +796,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   if(joystickKnob.current)joystickKnob.current.style.transform='translate(0px,0px)'
   if(joystickTick.current!==null){window.clearInterval(joystickTick.current);joystickTick.current=null}
  }
+ useEffect(()=>()=>{if(joystickTick.current!==null)window.clearInterval(joystickTick.current);if(mobileMoveTimer.current!==null)window.clearInterval(mobileMoveTimer.current)},[])
  const mobileMove=(dx:number,dz:number)=>{
   const e=engine.current;if(!e)return
   if(insidePlace||transportMode==='walk'){const angle=Math.atan2(e.camera.position.x-e.player.position.x,e.camera.position.z-e.player.position.z),forward=-dz,right=dx;const worldX=Math.cos(angle)*right-Math.sin(angle)*forward,worldZ=-Math.sin(angle)*right-Math.cos(angle)*forward;move(worldX*(sprint?1.05:.55),worldZ*(sprint?1.05:.55));return}
