@@ -8,16 +8,17 @@ export type WorldRegion = {
   center: [number, number]
   spawn: [number, number, number]
   travel: string
+  icon: string
 }
 
 export const WORLD_REGIONS: WorldRegion[] = [
-  {id:'island',name:'ADEVERSE Island',subtitle:'Your starting home',description:'The founder residence, personal offices, learning spaces and first social district.',center:[0,0],spawn:[0,0,7],travel:'Home base'},
-  {id:'coastal-city',name:'Coastal City',subtitle:'Mainland · urban district',description:'A growing waterfront city with a skyline, roads, public square, marina and city life.',center:[130,0],spawn:[130,0,18],travel:'Road · car · motorcycle · flight'},
-  {id:'rural-valley',name:'Rural Valley',subtitle:'Countryside · farms & villages',description:'Open countryside with village homes, farmland, a river crossing and rolling green hills.',center:[270,0],spawn:[270,0,18],travel:'Road · car · motorcycle'},
-  {id:'forest-highlands',name:'Forest Highlands',subtitle:'Nature · forest & mountains',description:'A forest reserve with woodland trails, rocky highlands, a lake and mountain viewpoints.',center:[410,0],spawn:[410,0,18],travel:'Road · car · motorcycle · flight'},
-  {id:'mountain-metropolis',name:'Mountain Metropolis',subtitle:'Global city · culture & commerce',description:'A dense modern city district with a civic boulevard, transit plaza, towers, parks and public gathering spaces.',center:[540,0],spawn:[540,0,18],travel:'Road · car · motorcycle · flight'},
-  {id:'desert-capital',name:'Desert Capital',subtitle:'Desert · heritage & innovation',description:'A warm desert city with sandstone architecture, shaded courtyards, a date-palm oasis and open dunes.',center:[670,0],spawn:[670,0,18],travel:'Road · car · motorcycle · flight'},
-  {id:'tropical-archipelago',name:'Tropical Archipelago',subtitle:'Islands · beaches & marine life',description:'A coastal island destination with beaches, a harbour, palms, marine viewpoints and island paths.',center:[800,0],spawn:[800,0,18],travel:'Road · car · motorcycle · boat · flight'}
+  {icon:'🏝️',id:'island',name:'ADEVERSE Island',subtitle:'Your starting home',description:'The founder residence, personal offices, learning spaces and first social district.',center:[0,0],spawn:[0,0,7],travel:'Home base'},
+  {icon:'🌆',id:'coastal-city',name:'Coastal City',subtitle:'Mainland · urban district',description:'A growing waterfront city with a skyline, roads, public square, marina and city life.',center:[130,0],spawn:[130,0,18],travel:'Road · car · motorcycle · flight'},
+  {icon:'🌾',id:'rural-valley',name:'Rural Valley',subtitle:'Countryside · farms & villages',description:'Open countryside with village homes, farmland, a river crossing and rolling green hills.',center:[270,0],spawn:[270,0,18],travel:'Road · car · motorcycle'},
+  {icon:'🌲',id:'forest-highlands',name:'Forest Highlands',subtitle:'Nature · forest & mountains',description:'A forest reserve with woodland trails, rocky highlands, a lake and mountain viewpoints.',center:[410,0],spawn:[410,0,18],travel:'Road · car · motorcycle · flight'},
+  {icon:'🏙️',id:'mountain-metropolis',name:'Mountain Metropolis',subtitle:'Global city · culture & commerce',description:'A dense modern city district with a civic boulevard, transit plaza, towers, parks and public gathering spaces.',center:[540,0],spawn:[540,0,18],travel:'Road · car · motorcycle · flight'},
+  {icon:'🏜️',id:'desert-capital',name:'Desert Capital',subtitle:'Desert · heritage & innovation',description:'A warm desert city with sandstone architecture, shaded courtyards, a date-palm oasis and open dunes.',center:[670,0],spawn:[670,0,18],travel:'Road · car · motorcycle · flight'},
+  {icon:'🌴',id:'tropical-archipelago',name:'Tropical Archipelago',subtitle:'Islands · beaches & marine life',description:'A coastal island destination with beaches, a harbour, palms, marine viewpoints and island paths.',center:[800,0],spawn:[800,0,18],travel:'Road · car · motorcycle · boat · flight'}
 ]
 
 export function buildOpenWorldRegions(scene: THREE.Scene) {
