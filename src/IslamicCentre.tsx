@@ -86,6 +86,7 @@ export default function IslamicCentre({onClose}:{onClose:()=>void}){
     if(row.record_type==='bookmarks')setBookmarks(d.items||[])
     if(row.record_type==='sermon_drafts')setSermons(d.items||[])
     if(row.record_type==='reading_progress')setLastRead(d.lastRead||1)
+    if(row.record_type==='ramadan_tracker')setRamadan(d.items||{})
    }
    if(alive){setCloudStatus('Private cloud sync connected');setCloudReady(true)}
   }
@@ -99,12 +100,12 @@ export default function IslamicCentre({onClose}:{onClose:()=>void}){
   void (async()=>{
    const {data:{user}}=await supabase.auth.getUser()
    if(!user||cancelled)return
-   const rows=[['journal',{items:reflections}],['goals',{items:goals}],['prayer_checkins',{items:prayers}],['bookmarks',{items:bookmarks}],['sermon_drafts',{items:sermons}],['reading_progress',{lastRead}]] as const
+   const rows=[['journal',{items:reflections}],['goals',{items:goals}],['prayer_checkins',{items:prayers}],['bookmarks',{items:bookmarks}],['sermon_drafts',{items:sermons}],['reading_progress',{lastRead}],['ramadan_tracker',{items:ramadan}]] as const
    const results=await Promise.all(rows.map(([record_type,record_data])=>supabase!.from('islamic_centre_records').upsert({owner_id:user.id,record_type,record_data},{onConflict:'owner_id,record_type'})))
    if(!cancelled){if(results.some(x=>x.error))setCloudStatus('Cloud sync needs attention');else setCloudStatus('Private cloud sync connected')}
   })()
   return()=>{cancelled=true}
- },[cloudReady,reflections,goals,prayers,bookmarks,sermons,lastRead])
+ },[cloudReady,reflections,goals,prayers,bookmarks,sermons,lastRead,ramadan])
  async function openChapter(id:number){
   setLoadingQuran(true);setQuranError('');setVerses([])
   try{
