@@ -104,6 +104,56 @@ function socialDistrict(scene:THREE.Scene){
  for(const [x,z] of [[-18,-5],[-10,-5],[10,-5],[18,-5],[-18,8],[-8,19],[8,19],[18,8]])lamp(x,z)
 }
 
+
+function addWorldFeatures(scene:THREE.Scene){
+ const mat=(colour:number,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color:colour,roughness,metalness})
+ const add=(g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number,rot=0)=>{
+  const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=rot;o.castShadow=true;o.receiveShadow=true;scene.add(o);return o
+ }
+ // Curving river channel along the island's eastern edge with banks and animated-looking water surface.
+ const waterMat=mat(0x168eaf,.18,.28);waterMat.transparent=true;waterMat.opacity=.88
+ const river=add(new THREE.BoxGeometry(5,.09,39),waterMat,22,-.015,0)
+ river.rotation.y=.14;river.userData.worldFeature='river'
+ for(const z of [-17,-9,0,9,17])add(new THREE.BoxGeometry(6,.24,1.1),mat(0x9b886b),22,.02,z,.14)
+ // Swimming pool and tiled deck near recreation district.
+ add(new THREE.BoxGeometry(10,.3,7),mat(0xd8d4c7),-19,.12,-13)
+ const pool=add(new THREE.BoxGeometry(8.9,.12,5.9),mat(0x159ec2,.16,.3),-19,.18,-13)
+ pool.userData.worldFeature='swimming-pool'
+ for(const x of [-23.6,-14.4])for(const z of [-15.8,-10.2])add(new THREE.CylinderGeometry(.12,.12,.65,10),mat(0xeee7d8),x,.48,z)
+ // Road loop and connecting lanes; dark asphalt with light edge lines.
+ const roadMat=mat(0x303b49,.95),lineMat=mat(0xe4d6aa,.7)
+ add(new THREE.BoxGeometry(2.8,.07,48),roadMat,-23,.03,0)
+ add(new THREE.BoxGeometry(48,.07,2.8),roadMat,0,.03,23)
+ add(new THREE.BoxGeometry(2.8,.07,48),roadMat,23,.03,0)
+ add(new THREE.BoxGeometry(48,.07,2.8),roadMat,0,.03,-23)
+ for(let z=-20;z<=20;z+=4)add(new THREE.BoxGeometry(.08,.012,1.5),lineMat,-23,.075,z)
+ for(let x=-20;x<=20;x+=4)add(new THREE.BoxGeometry(1.5,.012,.08),lineMat,x,.075,23)
+ // Transport hub, parking, helipad and a small airstrip.
+ add(new THREE.BoxGeometry(10,.22,7),mat(0x66717b),-18,.14,18)
+ add(new THREE.CylinderGeometry(4.2,4.2,.18,32),mat(0x394a5d),17,.12,-18)
+ add(new THREE.BoxGeometry(2.1,.08,8),mat(0x26313e),17,.23,-18)
+ const h=add(new THREE.CylinderGeometry(2.7,2.7,.12,32),mat(0x303b4b),17,.28,-18);h.userData.worldFeature='helipad'
+ add(new THREE.BoxGeometry(8,.04,24),mat(0x4a5968),-18,.06,18)
+ // Distinct parked transport models: compact car, motorcycle and passenger aircraft.
+ const car=new THREE.Group();car.userData.transport='car';car.position.set(-18,.3,16)
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.8,.65,1.35),mat(0x236eaa,.35,.45));body.position.y=.45;car.add(body)
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.35,.62,1.12),mat(0x91c9df,.2,.4));cabin.position.set(-.15,.98,0);car.add(cabin)
+ for(const x of [-.9,.9])for(const z of [-.72,.72]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,16),mat(0x14191e));w.rotation.x=Math.PI/2;w.position.set(x,.28,z);car.add(w)}
+ scene.add(car)
+ const bike=new THREE.Group();bike.userData.transport='motorcycle';bike.position.set(-14,.2,16)
+ const frame=mat(0xc84c36,.35,.45),rubber=mat(0x11161c)
+ for(const x of [-.72,.72]){const w=new THREE.Mesh(new THREE.TorusGeometry(.31,.07,8,18),rubber);w.position.set(x,.35,0);bike.add(w)}
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(.95,.16,.38),frame);seat.position.y=.82;bike.add(seat)
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(.72,.08,.08),mat(0xadb7bf,.35,.65));handle.position.set(-.65,1.02,0);bike.add(handle);scene.add(bike)
+ const plane=new THREE.Group();plane.userData.transport='airplane';plane.position.set(-18,.2,21)
+ const fuselage=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,5.2,12),mat(0xe7e9ed,.4,.3));fuselage.rotation.x=Math.PI/2;plane.add(fuselage)
+ const wings=new THREE.Mesh(new THREE.BoxGeometry(8,.12,1.05),mat(0x8ba6ba,.45,.3));plane.add(wings)
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(2.2,.1,.65),mat(0x8ba6ba));tail.position.z=2;plane.add(tail);scene.add(plane)
+ // Trees and deck details around the waterside.
+ for(const [x,z] of [[-24,-16],[-14,-17],[20,-12],[24,12]]){add(new THREE.CylinderGeometry(.13,.2,2.2,8),mat(0x76543a),x,1,z);add(new THREE.SphereGeometry(1.05,12,10),mat(0x387c58),x,2.45,z)}
+ return {car,bike,plane}
+}
+
 function makeCharacter(scene:THREE.Scene,c:VirtualCharacter){
  const root=new THREE.Group();root.position.set(...c.position);root.userData.characterId=c.id
  const skin=new THREE.MeshStandardMaterial({color:0xb97858,roughness:.8}),outfit=new THREE.MeshStandardMaterial({color:c.outfit,roughness:.72}),dark=new THREE.MeshStandardMaterial({color:0x273449}),hair=new THREE.MeshStandardMaterial({color:0x211c22})
@@ -280,7 +330,7 @@ function tree(scene:THREE.Scene,x:number,z:number,scale=1){
 
 export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const host=useRef<HTMLDivElement>(null)
- const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
+ const engine=useRef<{camera:THREE.PerspectiveCamera;controls:OrbitControls;renderer:THREE.WebGLRenderer;scene:THREE.Scene;places:Map<string,THREE.Group>;player:THREE.Group;transportModels:{car:THREE.Group;bike:THREE.Group;plane:THREE.Group};characters:{root:THREE.Group;armL:THREE.Group;armR:THREE.Group;head:THREE.Mesh;legs:THREE.Mesh[]}[]}|null>(null)
  const [selected,setSelected]=useState<Place|null>(null)
  const [insidePlace,setInsidePlace]=useState<Place|null>(null)
  const [activeRoom,setActiveRoom]=useState('Living Room')
@@ -357,6 +407,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   building(scene,places[8],4.8,4.1,3.1,1)
   building(scene,places[9],5.2,4.3,3.7,0)
   socialDistrict(scene)
+  const transportModels=addWorldFeatures(scene)
   scene.traverse(o=>{const id=o.userData.placeId;if(id){const p=places.find(x=>x.id===id);if(p&&!map.has(id)){const g=new THREE.Group();g.position.set(...p.position);map.set(id,g)}}})
   for(let i=0;i<46;i++){
    const a=i/46*Math.PI*2,r=25+(i%4)*.55
@@ -374,7 +425,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xbad8ff,size:.16,transparent:true,opacity:.75})))
   const player=makeFounderAvatar();scene.add(player)
   const npcMeshes=characters.map(c=>makeCharacter(scene,c))
-  engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes}
+  engine.current={camera,controls,renderer,scene,places:map,player,characters:npcMeshes,transportModels}
 
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2()
   const onClick=(event:MouseEvent)=>{
