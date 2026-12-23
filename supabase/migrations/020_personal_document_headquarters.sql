@@ -29,3 +29,5 @@ begin new.updated_at = now(); return new; end; $$;
 drop trigger if exists personal_documents_updated_at on public.personal_documents;
 create trigger personal_documents_updated_at before update on public.personal_documents
 for each row execute function public.set_personal_documents_updated_at();
+
+alter table public.personal_documents add column if not exists design_settings jsonb not null default '{"accent":"#245b99","font":"Georgia","fontSize":"12","pageSize":"A4","layout":"classic","showQr":false,"qrValue":""}'::jsonb;
