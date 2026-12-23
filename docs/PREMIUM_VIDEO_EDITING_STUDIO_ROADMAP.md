@@ -131,5 +131,16 @@ These are product-design goals, not claims that no other editor has ever attempt
 7. Test on Android phones as well as desktop browsers; the interface must adapt to touch and smaller screens.
 8. Release in verified phases. A feature is not complete until it works end-to-end, survives reload, handles errors and passes build/runtime checks.
 
+## Newly implemented prototype tools (still require verification)
+The editor branch now includes initial working UI and persistence paths for:
+- Story Atlas: derives scene cards from saved timeline clips and jumps the playhead to a selected scene.
+- Rhythm Forge: downloads a selected audio asset through a short-lived signed URL, performs browser-local energy-peak analysis, and stores candidate beat markers. Detection is heuristic, not guaranteed beat transcription.
+- Time Machine: saves timeline snapshots and can restore their clip state after explicit confirmation.
+- Edit DNA: stores a reusable project-format/track-layout recipe and applies supported project settings without changing existing clips.
+- FramePilot: creates persistent alternate aspect-ratio delivery-variant records. Per-variant crop/keyframe editing and rendering are not implemented yet.
+- Export Doctor: persists a basic timeline preflight report for missing media references, invalid trims, large gaps and absent audio/video tracks. It is not yet a codec, loudness, safe-area or final-render validator.
+
+These tools require migrations 024 and 025. They have been committed to the feature branch but are not yet production released. The branch must pass a fresh CI build and runtime checks before merge.
+
 ## Current status
 The current implementation is the foundation only. The render engine, full effects/transitions, advanced timeline operations, AI assistant and AI generation are future phases and must not be represented as already available.
