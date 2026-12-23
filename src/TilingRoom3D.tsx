@@ -155,7 +155,7 @@ export default function TilingRoom3D(props: Props) {
     const addTile = (x: number, y: number, z: number, w: number, h: number, rotation = 0, plane: 'floor' | 'wall' = 'floor') => {
       const current = propsRef.current
       const geometry = plane === 'floor' ? new THREE.BoxGeometry(w, tileDepth, h) : new THREE.BoxGeometry(w, h, tileDepth)
-      const sideWall = plane === 'wall' && Math.abs(x) > roomW * .35
+      const sideWall = plane === 'wall' && Math.abs(rotation) > .1
       const col = Math.max(0, Math.min(9, Math.floor((sideWall ? (z + roomD / 2) / roomD : (x + roomW / 2) / roomW) * 10)))
       const row = plane === 'floor' ? Math.max(0, Math.min(9, Math.floor(((z + roomD / 2) / roomD) * 10))) : Math.max(0, Math.min(9, Math.floor((y / roomH) * 10)))
       const cellIndex = row * 10 + col
@@ -180,6 +180,7 @@ export default function TilingRoom3D(props: Props) {
       mesh.userData.tileTexture = texture
       mesh.userData.tileRoughness = roughness
       mesh.userData.plane = plane
+      mesh.userData.sideWall = sideWall
       mesh.userData.installed = installed
       mesh.userData.grouted = grouted
       mesh.userData.cut = cut
@@ -315,7 +316,10 @@ export default function TilingRoom3D(props: Props) {
       mesh.userData.grouted = grouted
       mesh.userData.cut = cut
       mesh.scale.x = cut ? Math.max(.08, Math.min(1, Number(props.cutWidths[cell] ?? props.cutWidthCm) / tileWidthCm)) : 1
-      if (mesh.userData.plane === 'floor') mesh.rotation.y = Number(mesh.userData.baseRotation ?? 0) + ((props.tileRotations[cell] ?? 0) * Math.PI) / 180
+      const extraRotation = ((props.tileRotations[cell] ?? 0) * Math.PI) / 180
+      if (mesh.userData.plane === 'floor') mesh.rotation.y = Number(mesh.userData.baseRotation ?? 0) + extraRotation
+      else if (mesh.userData.sideWall) mesh.rotation.x = extraRotation
+      else mesh.rotation.z = extraRotation
     }
   }, [props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.cutWidths, props.cutWidthCm, props.tileRotations, props.colour, props.groutColour, props.finish, props.tileSize])
 
