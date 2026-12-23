@@ -62,6 +62,8 @@ export default function TilingRoom3D(props: Props) {
   const [tileCount, setTileCount] = useState(0)
   const [view, setView] = useState<'room' | 'floor' | 'walls'>('room')
   const [resetKey, setResetKey] = useState(0)
+  const propsRef = useRef(props)
+  propsRef.current = props
 
   useEffect(() => {
     const element = host.current
@@ -146,30 +148,28 @@ export default function TilingRoom3D(props: Props) {
 
     const texture = makeTileTexture(props.material)
     const roughness = props.finish === 'Polished' || props.finish === 'Gloss' ? .18 : props.finish === 'Satin' ? .38 : props.finish === 'Textured' ? .88 : .62
-    const tileMaterial = new THREE.MeshStandardMaterial({
-      color: props.colour, map: texture, bumpMap: texture, bumpScale: props.finish === 'Textured' ? .035 : .012,
-      roughness, metalness: 0, envMapIntensity: .65
-    })
     const tileMeshes: THREE.Mesh[] = []
     const addTile = (x: number, y: number, z: number, w: number, h: number, rotation = 0, plane: 'floor' | 'wall' = 'floor') => {
+      const current = propsRef.current
       const geometry = plane === 'floor' ? new THREE.BoxGeometry(w, tileDepth, h) : new THREE.BoxGeometry(w, h, tileDepth)
-      const col = Math.max(0, Math.min(9, Math.floor(((x + roomW / 2) / roomW) * 10)))
-      const row = plane === 'floor'
-        ? Math.max(0, Math.min(9, Math.floor(((z + roomD / 2) / roomD) * 10)))
-        : Math.max(0, Math.min(9, Math.floor((y / roomH) * 10)))
+      const sideWall = plane === 'wall' && Math.abs(x) > roomW * .35
+      const col = Math.max(0, Math.min(9, Math.floor((sideWall ? (z + roomD / 2) / roomD : (x + roomW / 2) / roomW) * 10)))
+      const row = plane === 'floor' ? Math.max(0, Math.min(9, Math.floor(((z + roomD / 2) / roomD) * 10))) : Math.max(0, Math.min(9, Math.floor((y / roomH) * 10)))
       const cellIndex = row * 10 + col
-      const installed = props.installedTiles.includes(cellIndex)
-      const prepared = props.preparedCells.includes(cellIndex)
-      const adhesive = props.adhesiveCells.includes(cellIndex)
-      const grouted = props.groutedCells.includes(cellIndex)
-      const cut = props.cutTiles.includes(cellIndex)
-      const stateColour = installed ? props.colour : adhesive ? '#bd965b' : prepared ? '#9b8b70' : '#77766f'
+      const installed = current.installedTiles.includes(cellIndex)
+      const prepared = current.preparedCells.includes(cellIndex)
+      const adhesive = current.adhesiveCells.includes(cellIndex)
+      const grouted = current.groutedCells.includes(cellIndex)
+      const cut = current.cutTiles.includes(cellIndex)
+      const stateColour = installed ? current.colour : adhesive ? '#bd965b' : prepared ? '#9b8b70' : '#77766f'
       const stateMaterial = new THREE.MeshStandardMaterial({
         color: stateColour, map: installed ? texture : null,
         roughness: installed ? roughness : .92,
         metalness: 0,
         bumpMap: installed ? texture : null,
-        bumpScale: installed ? (props.finish === 'Textured' ? .035 : .012) : 0
+        bumpScale: installed ? (current.finish === 'Textured' ? .035 : .012) : 0,
+        emissive: grouted ? new THREE.Color(current.groutColour) : new THREE.Color('#000000'),
+        emissiveIntensity: grouted ? .055 : 0
       })
       const mesh = new THREE.Mesh(geometry, stateMaterial)
       mesh.castShadow = true; mesh.receiveShadow = true
@@ -177,9 +177,8 @@ export default function TilingRoom3D(props: Props) {
       mesh.userData.installed = installed
       mesh.userData.grouted = grouted
       mesh.userData.cut = cut
-      if (plane === 'floor' && props.tileRotations[cellIndex]) mesh.rotation.y = (props.tileRotations[cellIndex] * Math.PI) / 180
+      if (plane === 'floor' && current.tileRotations[cellIndex]) mesh.rotation.y = (current.tileRotations[cellIndex] * Math.PI) / 180
       if (cut) mesh.scale.set(.82, 1, 1)
-      if (grouted) mesh.material = new THREE.MeshStandardMaterial({ color: props.colour, map: texture, roughness: Math.max(.3, roughness), bumpMap: texture, bumpScale: .01, emissive: new THREE.Color(props.groutColour), emissiveIntensity: .055 })
       if (plane === 'floor') {
         mesh.position.set(x, .012, z)
         mesh.rotation.y = rotation
@@ -239,7 +238,7 @@ export default function TilingRoom3D(props: Props) {
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
       raycaster.setFromCamera(pointer, camera)
       const hit = raycaster.intersectObjects(tileMeshes, false)[0]
-      if (hit) { setSelected('Section ' + (Number(hit.object.userData.cellIndex) + 1) + ' · ' + (hit.object.userData.installed ? 'Tile installed' : 'Training surface')); props.onCellSelect(Number(hit.object.userData.cellIndex)) } else setSelected('No tile selected')
+      if (hit) { const current = propsRef.current; setSelected('Section ' + (Number(hit.object.userData.cellIndex) + 1) + ' · ' + (hit.object.userData.installed ? 'Tile installed' : 'Training surface')); current.onCellSelect(Number(hit.object.userData.cellIndex)) } else setSelected('No tile selected')
     }
     renderer.domElement.addEventListener('pointerdown', onPointer)
 
@@ -275,14 +274,14 @@ export default function TilingRoom3D(props: Props) {
       controls.dispose()
       tileMeshes.forEach(mesh => { mesh.geometry.dispose(); const material = mesh.material; if (Array.isArray(material)) material.forEach(m => m.dispose()); else material.dispose() })
       texture.dispose()
-      tileMaterial.dispose(); grout.dispose(); substrate.dispose(); trim.dispose()
+      grout.dispose(); substrate.dispose(); trim.dispose()
       scene.traverse(object => {
         if (object instanceof THREE.Mesh && object.geometry) object.geometry.dispose()
       })
       renderer.dispose()
       if (renderer.domElement.parentElement === element) element.removeChild(renderer.domElement)
     }
-  }, [props.length, props.width, props.height, props.tileSize, props.colour, props.groutColour, props.material, props.finish, props.pattern, props.surface, props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.tileRotations, props.onCellSelect, view, resetKey])
+  }, [props.length, props.width, props.height, props.tileSize, props.colour, props.groutColour, props.material, props.finish, props.pattern, props.surface, view, resetKey])
 
   return <section className="tiling-3d-panel">
     <div className="tiling-3d-heading"><div><span>REAL 3D SITE VIEW · MEASURED GEOMETRY</span><strong>Room installation environment</strong></div><div className="tiling-3d-actions"><button type="button" onClick={() => setView('room')} className={view === 'room' ? 'active' : ''}>Full room</button><button type="button" onClick={() => setView('floor')} className={view === 'floor' ? 'active' : ''}>Floor</button><button type="button" onClick={() => setView('walls')} className={view === 'walls' ? 'active' : ''}>Walls</button></div></div>
