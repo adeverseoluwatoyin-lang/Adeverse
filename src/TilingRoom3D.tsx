@@ -244,7 +244,8 @@ export default function TilingRoom3D(props: Props) {
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
       raycaster.setFromCamera(pointer, camera)
-      const hit = raycaster.intersectObjects(tileMeshes, false)[0]
+      const activePlane = propsRef.current.surface === 'Floor' ? 'floor' : 'wall'
+      const hit = raycaster.intersectObjects(tileMeshes.filter(mesh => mesh.userData.plane === activePlane), false)[0]
       if (hit) { const current = propsRef.current; setSelected('Section ' + (Number(hit.object.userData.cellIndex) + 1) + ' · ' + (hit.object.userData.installed ? 'Tile installed' : 'Training surface')); current.onCellSelect(Number(hit.object.userData.cellIndex)) } else setSelected('No tile selected')
     }
     renderer.domElement.addEventListener('pointerdown', onPointer)
