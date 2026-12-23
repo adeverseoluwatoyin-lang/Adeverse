@@ -158,7 +158,7 @@ function App() {
     setGuestBusy(false)
   }
 
-  const guestSpaceOptions = ['Personal Executive Office','Academic Director’s Office','GPA & CGPA Centre','Islamic Centre','Personal Gallery','ADEVERSE AI Intelligence','Learning Academy','Science & Research Centre','A&S Creations HQ','Tiling Workshop','Entertainment Complex']
+  const guestSpaceOptions = ['Personal Executive Office','Academic Director’s Office','GPA & CGPA Centre','Islamic Centre','Personal Gallery','ADEVERSE AI Intelligence','Learning Academy','Science & Research Centre','A&S Creations HQ','Tiling Simulator & Virtual Tiling Career','Entertainment Complex']
   const dateLabel = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const timeLabel = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
