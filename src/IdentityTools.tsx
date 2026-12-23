@@ -9,7 +9,7 @@ export function NinReferenceCard() {
   const [name, setName] = useState('')
   const [show, setShow] = useState(false)
   const [notice, setNotice] = useState('')
-  const valid = /^\\d{11}$/.test(nin)
+  const valid = /^\d{11}$/.test(nin)
   function printCard() {
     if (!valid || !name.trim()) { setNotice('Enter your full name and a valid 11-digit NIN.'); return }
     const masked = '••••••' + nin.slice(-5)
@@ -23,7 +23,7 @@ export function NinReferenceCard() {
     <div className="identity-tool-intro"><ShieldCheck size={25}/><div><span className="eyebrow">PRIVATE PERSONAL REFERENCE</span><h3>NIN reference card</h3><p>Prepare a simple reference copy for your own records. Your NIN stays in this page's temporary form state and is not saved to ADEVERSE.</p></div></div>
     <div className="identity-form">
       <label>Full name<input value={name} maxLength={100} onChange={e=>setName(e.target.value)} placeholder="Name as shown on your record"/></label>
-      <label>11-digit NIN<div className="nin-input"><input inputMode="numeric" autoComplete="off" maxLength={11} value={nin} onChange={e=>setNin(e.target.value.replace(/\\D/g,'').slice(0,11))} placeholder="Enter NIN locally"/><button type="button" onClick={()=>setShow(v=>!v)} aria-label={show?'Mask NIN':'Reveal NIN'}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
+      <label>11-digit NIN<div className="nin-input"><input inputMode="numeric" autoComplete="off" maxLength={11} value={nin} onChange={e=>setNin(e.target.value.replace(/\D/g,'').slice(0,11))} placeholder="Enter NIN locally"/><button type="button" onClick={()=>setShow(v=>!v)} aria-label={show?'Mask NIN':'Reveal NIN'}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
       <div className="identity-privacy"><ShieldCheck size={16}/> {nin.length}/11 digits · {valid?'Number format valid':'Enter exactly 11 digits'} · Never share this card publicly.</div>
       {notice && <p role="status">{notice}</p>}
       <button className="executive-create" type="button" disabled={!valid || !name.trim()} onClick={printCard}><Printer size={16}/> Print / Save reference card</button>
