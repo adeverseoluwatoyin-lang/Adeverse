@@ -46,7 +46,67 @@ Build a serious, mobile-friendly, browser-based editing suite inside ADEVERSE. T
 - Background/object removal and image enhancement only where a connected provider or local browser capability supports it.
 - AI operations must be previewable, undoable and require user approval before destructive or billable actions.
 
-## Phase 6 — AI media generation
+
+## ADEVERSE signature features — original differentiators
+These are product-design goals, not claims that no other editor has ever attempted similar ideas. They should make ADEVERSE feel distinctive while relying on local processing and ordinary editing primitives wherever possible. No paid AI-generation service is required.
+
+### 1. Story Atlas — navigate a film as a visual map
+- Build a navigable visual storyboard from the edit: scene cards, shot thumbnails, duration, source, dialogue/caption snippets when available, and linked timeline ranges.
+- Group shots into sequences and let the editor jump from a storyboard card to its exact frame on the timeline.
+- Provide a continuity lane that flags likely duplicate shots, abrupt aspect-ratio changes, missing audio, unusually long gaps and clips that may be out of sequence. Flags are explainable and manually dismissible; do not pretend heuristic checks are infallible.
+
+### 2. Edit DNA — portable, editable creative identity
+- Save a project's complete non-destructive look as an “Edit DNA” package: colour adjustments, LUT references, typography, title motion, transitions, audio mix targets, aspect ratio and export profile.
+- Apply it to another project with a comparison preview and per-category toggles. Never overwrite the source project.
+- Include built-in cinematic, documentary, clean commercial, event-film and social-story starting recipes that users can customise.
+
+### 3. Rhythm Forge — music-led editing without a paid model
+- Analyse an imported audio track locally for onset/energy peaks and create editable beat markers.
+- Offer beat-grid snapping, optional cut suggestions and transition alignment; all suggestions remain normal timeline edits that can be changed or undone.
+- Provide waveform, loudness and silence visualisation; avoid claiming perfect musical beat detection.
+
+### 4. FramePilot — one edit, many formats
+- Create linked delivery compositions for landscape, portrait, square and 4:5 from one master sequence.
+- Use per-format framing keyframes and safe-area overlays so the editor can reposition subjects and titles independently for each output.
+- Compare formats side by side and export each version from the same source edit without duplicating the original media.
+
+### 5. Time Machine — safe creative experimentation
+- Named snapshots, branching edit experiments, side-by-side version comparison and one-click restore.
+- A/B preview for a selected range, effect stack, grade or transition.
+- A visual change history showing what changed, when, and which branch contains the change. Branches must not silently overwrite each other.
+
+### 6. Soundstage — spatial and dialogue-aware mixing
+- Track roles (Dialogue, Music, Ambience, Effects), track groups, buses, meters, pan, fades and keyframe automation.
+- Optional rule-based ducking that lowers music under dialogue, with user-adjustable attack/release and amount.
+- Local loudness analysis and export checks; present measurements as estimates unless validated against a standards-compliant meter.
+
+### 7. Motion Lab — build motion graphics from primitives
+- A layer-based title and graphics composer with text, shapes, paths, masks, gradients, blend modes, keyframes and easing curves.
+- Reusable animated lower thirds, kinetic typography, logo reveals, end cards and title systems.
+- “Surprise Me” variation generator that rearranges local presets and parameters deterministically; no external generation credits.
+
+### 8. Export Doctor — catch delivery problems before rendering
+- Preflight checks for missing media, offline assets, unsupported codecs, clipped titles, unsafe margins, muted tracks, audio clipping, frame-rate mismatch and output-size estimates.
+- Explain each warning, show the affected timeline location and offer a safe fix that the user approves.
+- Export queue with pause/cancel/retry, resumable chunk handling where supported, and a verifiable completion record.
+
+### 9. Creator Control Deck — make complex editing approachable
+- Customisable workspaces: Quick Cut, Story, Motion, Colour, Audio and Pro Timeline.
+- Contextual tooltips, touch-first gesture controls, keyboard shortcuts, command palette and an optional “teach me this edit” walkthrough.
+- Accessibility controls: scalable interface, high-contrast timeline, keyboard navigation and caption-first workflows.
+
+### 10. Privacy-first local processing
+- Prefer browser-native WebCodecs/WebAudio/WebGL/WebGPU capabilities when supported, with capability detection and graceful fallbacks.
+- Offer local-only media processing where practical; clearly disclose when a feature needs cloud storage or a server.
+- Do not upload footage for analysis by default. Any future remote analysis must be opt-in and explain exactly what leaves the device.
+
+## Revised AI policy
+- Keep a practical AI editing helper only if it can run through an already-available, free/local capability or a user-configured provider with clear limits.
+- Do not build paid AI video generation into the core product. No subscription or credit-based generation dependency.
+- Prioritise deterministic, offline-capable tools—scene/shot indexing, audio beat markers, framing guides, rule-based checks and editable suggestions—over expensive model calls.
+
+
+## Phase 6 — Optional AI media generation (deferred / not part of core release)
 - Optional provider-backed text-to-video and image-to-video generation, plus generated images, voice-over and sound effects.
 - Prompt, aspect ratio, duration, style, model/provider and generation history controls.
 - Generated outputs enter the private media bin and can be edited on the timeline.
