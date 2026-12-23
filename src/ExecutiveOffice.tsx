@@ -245,7 +245,7 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           <div className="executive-private"><ShieldCheck size={16}/><span>Private workspace<br/><small>Owner access only</small></span></div>
         </aside>
         <main className="executive-main">
-          <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div>{tab !== 'identity' && tab !== 'studio' && <button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : typeLabels[tab as RecordType].toLowerCase()}</button>}</div>
+          <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div>{!['identity', 'studio', 'nin-card', 'custom-card'].includes(tab) && <button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : typeLabels[tab as RecordType].toLowerCase()}</button>}</div>
           {tab === 'identity' && <FounderIdentity />}
           {tab === 'studio' && <ExecutiveStudio />}
           {tab === 'nin-card' && <NinReferenceCard />}
