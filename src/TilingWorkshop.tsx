@@ -28,7 +28,7 @@ export default function TilingWorkshop({onClose}:{onClose:()=>void}) {
  const [length,setLength]=useState('4.2'),[width,setWidth]=useState('3.6'),[height,setHeight]=useState('2.8')
  const [surface,setSurface]=useState<'Floor'|'Wall'>('Floor'),[room,setRoom]=useState('Bedroom')
  const [tileMaterial,setTileMaterial]=useState('Porcelain'),[tileFinish,setTileFinish]=useState('Matt'),[designStyle,setDesignStyle]=useState('Contemporary'),[groutColour,setGroutColour]=useState('#b8b0a2')
- const [tileSize,setTileSize]=useState(tileSizes[2].label),[colour,setColour]=useState('#d8c8a9'),[pattern,setPattern]=useState('Straight')
+ const [tileSize,setTileSize]=useState(tileSizes[4].label),[colour,setColour]=useState('#d8c8a9'),[pattern,setPattern]=useState('Straight grid')
  const [waste,setWaste]=useState('10'),[tilePrice,setTilePrice]=useState('8500'),[adhesivePrice,setAdhesivePrice]=useState('12000'),[groutPrice,setGroutPrice]=useState('6500'),[labour,setLabour]=useState('3500')
  const [projectName,setProjectName]=useState(''),[projects,setProjects]=useState<Project[]>([]),[clients,setClients]=useState<Client[]>([]),[quotes,setQuotes]=useState<Quote[]>([])
  const [clientName,setClientName]=useState(''),[clientPhone,setClientPhone]=useState(''),[clientEmail,setClientEmail]=useState(''),[clientAddress,setClientAddress]=useState('')
@@ -65,7 +65,7 @@ export default function TilingWorkshop({onClose}:{onClose:()=>void}) {
   if(index===practicalStages.length-1){setMessage('Practical exercise completed. Review your score and repeat the exercise to improve.');return}
   setPracticalStage(practicalStages[index+1]);setMessage(`${practicalStage} stage completed. Continue to ${practicalStages[index+1]}.`)
  }
- const size=tileSizes.find(t=>t.label===tileSize) ?? tileSizes[2]
+ const size=tileSizes.find(t=>t.label===tileSize) ?? tileSizes[4]
  const L=Math.max(0,Number(length)||0), W=Math.max(0,Number(width)||0), H=Math.max(0,Number(height)||0)
  const area=surface==='Floor'?L*W:2*(L+W)*H
  const tilesPerSqm=1/size.area
