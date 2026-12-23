@@ -27,11 +27,12 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
   const [slideshow, setSlideshow] = useState(false)
 
   const load = useCallback(async () => {
-    if (!supabase) { setMessage('Supabase is not configured. Add the ADEVERSE Supabase environment variables before using cloud storage.'); return }
+    const client = supabase
+    if (!client) { setMessage('Supabase is not configured. Add the ADEVERSE Supabase environment variables before using cloud storage.'); return }
     setBusy(true); setMessage('')
     const [albumResult, itemResult] = await Promise.all([
-      supabase.from('gallery_albums').select('*').order('created_at', { ascending: false }),
-      supabase.from('gallery_items').select('*').order('created_at', { ascending: false }),
+      client.from('gallery_albums').select('*').order('created_at', { ascending: false }),
+      client.from('gallery_items').select('*').order('created_at', { ascending: false }),
     ])
     if (albumResult.error || itemResult.error) {
       setMessage(`Gallery database is not ready: ${albumResult.error?.message ?? itemResult.error?.message}. Apply migration 017_personal_gallery.sql in Supabase first.`)
@@ -39,7 +40,7 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
     }
     const rows = (itemResult.data ?? []) as GalleryItem[]
     const withUrls = await Promise.all(rows.map(async row => {
-      const { data } = await supabase.storage.from('personal-gallery').createSignedUrl(row.storage_path, 3600)
+      const { data } = await client.storage.from('personal-gallery').createSignedUrl(row.storage_path, 3600)
       return { ...row, url: data?.signedUrl }
     }))
     setAlbums((albumResult.data ?? []) as Album[])
@@ -48,6 +49,14 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
   }, [])
 
   useEffect(() => { void load() }, [load])
+  const visible = useMemo(() => items.filter(item => {
+    const matchesType = filter === 'all' || (filter === 'photos' && item.mime_type.startsWith('image/')) || (filter === 'videos' && item.mime_type.startsWith('video/')) || (filter === 'favourites' && item.is_favorite)
+    const matchesAlbum = albumFilter === 'all' || item.album_id === albumFilter
+    const haystack = [item.file_name, item.caption ?? '', item.notes ?? '', ...(item.tags ?? [])].join(' ').toLowerCase()
+    return matchesType && matchesAlbum && haystack.includes(query.toLowerCase())
+  }), [items, filter, albumFilter, query])
+  const totalBytes = items.reduce((sum, item) => sum + (item.file_size || 0), 0)
+
   useEffect(() => {
     if (!slideshow || !selected || visible.length < 2) return
     const timer = window.setInterval(() => {
@@ -58,13 +67,6 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
     return () => window.clearInterval(timer)
   }, [slideshow, selected, slideIndex, visible])
 
-  const visible = useMemo(() => items.filter(item => {
-    const matchesType = filter === 'all' || (filter === 'photos' && item.mime_type.startsWith('image/')) || (filter === 'videos' && item.mime_type.startsWith('video/')) || (filter === 'favourites' && item.is_favorite)
-    const matchesAlbum = albumFilter === 'all' || item.album_id === albumFilter
-    const haystack = [item.file_name, item.caption ?? '', item.notes ?? '', ...(item.tags ?? [])].join(' ').toLowerCase()
-    return matchesType && matchesAlbum && haystack.includes(query.toLowerCase())
-  }), [items, filter, albumFilter, query])
-  const totalBytes = items.reduce((sum, item) => sum + (item.file_size || 0), 0)
 
   const openItem = (item: GalleryItem) => {
     setSlideshow(false)
