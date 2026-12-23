@@ -2,6 +2,9 @@ name: Build ADEVERSE Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - codex/personal-gallery-local-first-ai-access
 
 jobs:
   build-android:
