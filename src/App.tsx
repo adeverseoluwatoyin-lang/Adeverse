@@ -45,7 +45,7 @@ const departments: Department[] = [
   { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Planned', tone: 'rose' },
   { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Planned', tone: 'gold' },
   { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned', tone: 'emerald' },
-  { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Planned', tone: 'silver' },
+  { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Foundation', tone: 'silver' },
   { name: 'Guest Network', group: 'FOUNDER CONTROL', description: 'Invite people into selected parts of ADEVERSE while keeping your private spaces protected.', icon: Users, status: 'Foundation', tone: 'cyan' },
 ]
 
@@ -210,7 +210,7 @@ function App() {
         </div>
         {filtered.length === 0 && <div className="empty-state">No spaces match that search. Try another name or keyword.</div>}
 
-        <section className="bottom-grid"><div className="quick-panel"><div className="panel-heading"><div><span className="eyebrow">MAKE A MOVE</span><h3>Quick access</h3></div><MoreHorizontal size={19}/></div><div className="quick-actions">{quickActions.map(({label,icon:Icon})=><button key={label} onClick={()=>setNotice(`${label} will be enabled as its workspace is implemented.`)}><span><Icon size={18}/></span>{label}<ArrowRight size={14}/></button>)}</div></div><div className="principle-panel"><div className="principle-icon"><Crown size={19}/></div><span className="eyebrow">THE ADEVERSE PRINCIPLE</span><h3>Build a life.<br/><em>Not just a dashboard.</em></h3><p>Every space has a purpose. Every experience moves you forward.</p></div></section>
+        <section className="bottom-grid"><div className="quick-panel"><div className="panel-heading"><div><span className="eyebrow">MAKE A MOVE</span><h3>Quick access</h3></div><MoreHorizontal size={19}/></div><div className="quick-actions">{quickActions.map(({label,icon:Icon})=><button key={label} onClick={()=>{ if(label==='My documents'){setActive('Document & Template Headquarters');setDocumentsOpen(true);setNotice('')} else setNotice(`${label} will be enabled as its workspace is implemented.`) }}><span><Icon size={18}/></span>{label}<ArrowRight size={14}/></button>)}</div></div><div className="principle-panel"><div className="principle-icon"><Crown size={19}/></div><span className="eyebrow">THE ADEVERSE PRINCIPLE</span><h3>Build a life.<br/><em>Not just a dashboard.</em></h3><p>Every space has a purpose. Every experience moves you forward.</p></div></section>
         <footer><span>© 2026 ADEVERSE</span><span>ONE LIFE. MANY EXPERIENCES. UNLIMITED POSSIBILITIES.</span><span><ShieldCheck size={12}/> OWNER-CONTROLLED</span></footer>
       </main>
 
