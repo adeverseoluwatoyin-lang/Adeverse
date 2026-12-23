@@ -6,6 +6,7 @@ import ExecutiveOffice from './ExecutiveOffice'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
+import PersonalGallery from './PersonalGallery'
 import VirtualUniverse from './VirtualUniverse'
 import OrientationControl from './OrientationControl'
 import {
@@ -26,7 +27,7 @@ const departments: Department[] = [
   { name: 'GPA & CGPA Centre', group: 'PERSONAL & ACADEMIC', description: 'Manage your own semester results, calculate GPA and CGPA, and plan your academic targets.', icon: Activity, status: 'Foundation', tone: 'blue' },
   { name: 'Islamic Centre', group: 'PERSONAL & ACADEMIC', description: 'A sourced Qur’an and Sunnah library, tafsir, khutbah studio, Islamic history and private life-practice tools.', icon: MoonStar, status: 'Foundation', tone: 'emerald' },
   { name: 'Personal Executive Office', group: 'PERSONAL & ACADEMIC', description: 'Bring tasks, plans, correspondence and personal projects into one command centre.', icon: Crown, status: 'Foundation', tone: 'gold' },
-  { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Planned', tone: 'silver' },
+  { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Foundation', tone: 'silver' },
   { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Planned', tone: 'violet' },
   { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Shape footage, sound, captions and motion into finished stories.', icon: Video, status: 'Planned', tone: 'violet' },
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Retouch, compose, restore and bring your visual ideas to life.', icon: Image, status: 'Planned', tone: 'cyan' },
@@ -62,6 +63,7 @@ function App() {
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
@@ -97,6 +99,7 @@ function App() {
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
+    if (name === 'Personal Gallery') { setGalleryOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setNotice('Guest Network activation is intentionally paused until the core ADEVERSE departments are complete.'); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
@@ -202,7 +205,7 @@ function App() {
         </div>
         {filtered.length === 0 && <div className="empty-state">No spaces match that search. Try another name or keyword.</div>}
 
-        <section className="bottom-grid"><div className="quick-panel"><div className="panel-heading"><div><span className="eyebrow">MAKE A MOVE</span><h3>Quick access</h3></div><MoreHorizontal size={19}/></div><div className="quick-actions">{quickActions.map(({label,icon:Icon})=><button key={label} onClick={()=>setNotice(`${label} will be enabled as its workspace is implemented.`)}><span><Icon size={18}/></span>{label}<ArrowRight size={14}/></button>)}</div></div><div className="principle-panel"><div className="principle-icon"><Crown size={19}/></div><span className="eyebrow">THE ADEVERSE PRINCIPLE</span><h3>Build a life.<br/><em>Not just a dashboard.</em></h3><p>Every space has a purpose. Every experience moves you forward.</p></div></section>
+        <section className="bottom-grid"><div className="quick-panel"><div className="panel-heading"><div><span className="eyebrow">MAKE A MOVE</span><h3>Quick access</h3></div><MoreHorizontal size={19}/></div><div className="quick-actions">{quickActions.map(({label,icon:Icon})=><button key={label} onClick={()=>label === 'Personal gallery' ? (setActive('Personal Gallery'), setGalleryOpen(true), setNotice('')) : setNotice(`${label} will be enabled as its workspace is implemented.`)}><span><Icon size={18}/></span>{label}<ArrowRight size={14}/></button>)}</div></div><div className="principle-panel"><div className="principle-icon"><Crown size={19}/></div><span className="eyebrow">THE ADEVERSE PRINCIPLE</span><h3>Build a life.<br/><em>Not just a dashboard.</em></h3><p>Every space has a purpose. Every experience moves you forward.</p></div></section>
         <footer><span>© 2026 ADEVERSE</span><span>ONE LIFE. MANY EXPERIENCES. UNLIMITED POSSIBILITIES.</span><span><ShieldCheck size={12}/> OWNER-CONTROLLED</span></footer>
       </main>
 
@@ -229,6 +232,7 @@ function App() {
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
+      {galleryOpen && <PersonalGallery onClose={() => { setGalleryOpen(false); setActive('Overview') }} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )
