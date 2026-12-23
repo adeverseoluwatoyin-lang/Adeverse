@@ -55,6 +55,7 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  async function uploadAsset(){
   if(!supabase||!userId||!uploadFile)return;
   if(uploadFile.size>50*1024*1024){setMessage('This file exceeds the 50 MB upload limit.');return}
+  const allowed=['image/png','image/jpeg','image/webp','image/gif','application/pdf','text/plain','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','video/mp4','video/webm','audio/mpeg','audio/mp4'];if(!allowed.includes(uploadFile.type)){setMessage('This file format is not supported by the private asset library.');return}
   setBusy(true);setMessage('');
   const safe=uploadFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
   const path=userId+'/'+Date.now()+'-'+safe;
@@ -81,7 +82,7 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  async function save(e:FormEvent){
   e.preventDefault();if(!supabase||!userId)return
   const table=tables[kind as keyof typeof tables];if(!table)return
-  const payload={...form,owner_id:userId};if(kind==='projects'&&(payload as any).client_id){const linked=clients.find(c=>c.id===(payload as any).client_id);if(linked)(payload as any).client_name=linked.name}if(kind==='briefs'&&(payload as any).project_id){const linked=projects.find(p=>p.id===(payload as any).project_id);if(linked&&!(payload as any).client_name)(payload as any).client_name=linked.client_name||''}if((payload as any).project_id==='')(payload as any).project_id=null;if((payload as any).client_id==='')(payload as any).client_id=null
+  const payload={...form,owner_id:userId};delete (payload as any).id;delete (payload as any).created_at;delete (payload as any).updated_at;if(kind==='projects'&&(payload as any).client_id){const linked=clients.find(c=>c.id===(payload as any).client_id);if(linked)(payload as any).client_name=linked.name}if(kind==='briefs'&&(payload as any).project_id){const linked=projects.find(p=>p.id===(payload as any).project_id);if(linked&&!(payload as any).client_name)(payload as any).client_name=linked.client_name||''}if((payload as any).project_id==='')(payload as any).project_id=null;if((payload as any).client_id==='')(payload as any).client_id=null
   ;['budget','amount_paid','amount'].forEach(k=>{if(k in payload)(payload as any)[k]=Number((payload as any)[k]||0)})
   ;['due_date','deadline','follow_up_date'].forEach(k=>{if((payload as any)[k]==='')(payload as any)[k]=null})
   setBusy(true);setMessage('')
