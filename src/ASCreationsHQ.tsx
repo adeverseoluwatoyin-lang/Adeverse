@@ -37,7 +37,7 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  }
  useEffect(()=>{void load()},[])
  const allProjects=projects.length,active=projects.filter(p=>!['Completed','Cancelled'].includes(p.status)).length
- const income=finance.filter(f=>['Income','Receipt','Payment'].includes(f.entry_type)&&['Paid','Received','Verified'].includes(f.status)).reduce((s,f)=>s+Number(f.amount||0),0)
+ const income=finance.filter(f=>['Income','Receipt'].includes(f.entry_type)&&['Paid','Received','Verified'].includes(f.status)).reduce((s,f)=>s+Number(f.amount||0),0)
  const filtered=(rows:Row[])=>rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(query.toLowerCase()))
  function openForm(k:string,row?:Row){
   setKind(k);setEditing(row??null);setMessage('')
