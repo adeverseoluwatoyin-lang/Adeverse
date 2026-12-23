@@ -127,3 +127,83 @@ create index if not exists as_office_records_owner_date_idx on public.as_office_
 create index if not exists as_finance_owner_date_idx on public.as_finance_entries(owner_id, entry_date desc);
 create index if not exists as_briefs_owner_created_idx on public.as_creative_briefs(owner_id, created_at desc);
 create index if not exists as_deliveries_owner_created_idx on public.as_deliveries(owner_id, created_at desc);
+
+
+-- CREATIVE ASSET LIBRARY
+create table if not exists public.as_assets (
+ id uuid primary key default gen_random_uuid(),
+ owner_id uuid not null references auth.users(id) on delete cascade,
+ project_id uuid references public.as_projects(id) on delete set null,
+ title text not null,
+ file_name text not null,
+ storage_path text not null unique,
+ mime_type text not null default 'application/octet-stream',
+ file_size bigint not null default 0,
+ category text not null default 'Project file',
+ created_at timestamptz not null default now()
+);
+alter table public.as_assets enable row level security;
+drop policy if exists "Owner manages own rows" on public.as_assets;
+create policy "Owner manages own rows" on public.as_assets
+ for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+create index if not exists as_assets_owner_created_idx
+ on public.as_assets(owner_id, created_at desc);
+
+-- Private object bucket for original project and client deliverable files.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values (
+ 'as-creations-files',
+ 'as-creations-files',
+ false,
+ 52428800,
+ array[
+  'image/png','image/jpeg','image/webp','image/gif',
+  'application/pdf','text/plain',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'video/mp4','video/webm','audio/mpeg','audio/mp4'
+ ]
+)
+on conflict (id) do update set
+ public=false,
+ file_size_limit=52428800;
+
+drop policy if exists "A&S owners upload own files" on storage.objects;
+create policy "A&S owners upload own files"
+on storage.objects for insert to authenticated
+with check (
+ bucket_id='as-creations-files'
+ and (storage.foldername(name))[1]=auth.uid()::text
+);
+
+drop policy if exists "A&S owners read own files" on storage.objects;
+create policy "A&S owners read own files"
+on storage.objects for select to authenticated
+using (
+ bucket_id='as-creations-files'
+ and (storage.foldername(name))[1]=auth.uid()::text
+);
+
+drop policy if exists "A&S owners update own files" on storage.objects;
+create policy "A&S owners update own files"
+on storage.objects for update to authenticated
+using (
+ bucket_id='as-creations-files'
+ and (storage.foldername(name))[1]=auth.uid()::text
+)
+with check (
+ bucket_id='as-creations-files'
+ and (storage.foldername(name))[1]=auth.uid()::text
+);
+
+drop policy if exists "A&S owners delete own files" on storage.objects;
+create policy "A&S owners delete own files"
+on storage.objects for delete to authenticated
+using (
+ bucket_id='as-creations-files'
+ and (storage.foldername(name))[1]=auth.uid()::text
+);
