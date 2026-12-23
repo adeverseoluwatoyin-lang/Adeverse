@@ -144,7 +144,7 @@ The editor now also includes first-pass core timeline operations:
 - Split a clip at the playhead into two independently editable source ranges. The operation validates that the playhead is inside the clip and attempts to restore the original range if the second segment cannot be saved.
 - Duplicate a clip immediately after the original while preserving its source in/out range and track.
 
-These are early editing primitives, not a complete timeline engine. Full transactional history, undo/redo, drag-and-drop, snapping, ripple editing, transitions, effects and final rendering remain outstanding.
+These are early editing primitives, not a complete timeline engine. The timeline now also has a playhead scrubber and trim-to-playhead In/Out controls. These update the source range without moving the clip's timeline position. Full transactional history, undo/redo, drag-and-drop, snapping, ripple editing, transitions, effects and final rendering remain outstanding.
 
 These tools require migrations 024 and 025. They have been committed to the feature branch but are not yet production released. The latest signature-tool commit passed the GitHub Actions build check; a new CI run is queued for the split/duplicate timeline changes. Runtime checks and database migration execution are still outstanding before merge.
 
