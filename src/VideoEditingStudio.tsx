@@ -148,10 +148,35 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   const {error}=await db.from('video_projects').update(patch).eq('id',projectId)
   if(error)setMessage(error.message);else{setProjects(old=>old.map(p=>p.id===projectId?{...p,...patch}:p));setMessage('Edit DNA applied to project settings. Existing clips were not changed.')}
  }
+ async function runExportDoctor(){
+  const findings:any[]=[]
+  const assetIds=new Set(assets.map(a=>a.id))
+  clips.forEach(c=>{
+   if(!assetIds.has(c.asset_id))findings.push({severity:'blocking',code:'MISSING_MEDIA',message:'A timeline clip references media that is not in the project bin.',clip_id:c.id})
+   if(c.source_out_seconds!==null&&c.source_out_seconds<=c.source_in_seconds)findings.push({severity:'blocking',code:'INVALID_TRIM',message:'A clip has an empty or reversed source range.',clip_id:c.id})
+  })
+  for(const track of ['video','audio','overlay']){
+   const rows=clips.filter(c=>c.track_type===track).sort((a,b)=>a.position_seconds-b.position_seconds)
+   for(let i=1;i<rows.length;i++){
+    const prev=rows[i-1],duration=Math.max(0,(prev.source_out_seconds??prev.source_in_seconds+5)-prev.source_in_seconds)
+    const gap=rows[i].position_seconds-(prev.position_seconds+duration)
+    if(gap>3)findings.push({severity:'warning',code:'TIMELINE_GAP',message:track.toUpperCase()+' track has a gap of '+gap.toFixed(1)+' seconds.',clip_id:rows[i].id})
+   }
+  }
+  if(!clips.some(c=>c.track_type==='video'))findings.push({severity:'blocking',code:'NO_VIDEO',message:'No video clips are placed on the timeline.'})
+  if(!clips.some(c=>c.track_type==='audio'))findings.push({severity:'info',code:'NO_AUDIO',message:'No audio track is present. Confirm that silence is intentional.'})
+  const blocking=findings.filter(x=>x.severity==='blocking').length,warnings=findings.filter(x=>x.severity==='warning').length
+  const report={checked_at:new Date().toISOString(),clip_count:clips.length,asset_count:assets.length,findings,summary:{blocking,warnings,info:findings.length-blocking-warnings}}
+  const severity=blocking?'blocking':warnings?'warning':'info'
+  const {data,error}=await db.from('video_export_preflights').insert({owner_id:userId,project_id:projectId,report,severity}).select().single()
+  if(error){setMessage(error.message);return}
+  setPreflight(data);setMessage(blocking?'Export Doctor found '+blocking+' blocking issue(s).':'Export Doctor completed. Review the report before rendering.')
+ }
  async function createFormatVariant(aspect:string){
   const {data,error}=await db.from('video_format_variants').insert({owner_id:userId,project_id:projectId,name:aspect+' delivery',aspect_ratio:aspect,framing_state:{mode:'needs_manual_framing',source_project_ratio:project?.aspect_ratio}}).select().single()
   if(error)setMessage(error.message);else setMessage('FramePilot variant created: '+data.name+'. Set its framing before export.')
  }
+ const storyCards=useMemo(()=>[...clips].sort((a,b)=>a.position_seconds-b.position_seconds).map((c,i)=>({...c,sceneNumber:i+1,asset:assets.find(a=>a.id===c.asset_id)})),[clips,assets])
  const ordered=useMemo(()=>[...clips].sort((a,b)=>a.track_type.localeCompare(b.track_type)||a.position_seconds-b.position_seconds),[clips])
  return <div className="ve-overlay"><div className="ve-shell">
   <header className="ve-header"><button onClick={onClose}><ArrowLeft size={16}/> ADEVERSE</button><div><Clapperboard/><span><b>PREMIUM VIDEO EDITING STUDIO</b><small>CREATE · EDIT · REFINE · DELIVER</small></span></div><span className="ve-private"><ShieldCheck size={14}/> PRIVATE WORKSPACE</span><button className="ve-close" onClick={onClose}><X/></button></header>
@@ -169,7 +194,18 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
     <article><h3>▣ FramePilot</h3><p>Create linked delivery variants. Framing adjustments and rendering are the next phase.</p><div className="ve-format-buttons">{['9:16','1:1','4:5','16:9'].filter(x=>x!==project?.aspect_ratio).map(x=><button key={x} onClick={()=>void createFormatVariant(x)}>{x}</button>)}</div><small>Variants are stored independently; no source footage is duplicated.</small></article>
    </div>
    <div className="ve-beat-strip">{beatMarkers.slice(0,80).map(b=><button key={b.id} title={'Beat accent at '+b.time_seconds.toFixed(2)+' seconds'} onClick={()=>setCurrentTime(Number(b.time_seconds))} style={{height:(12+b.intensity*34)+'px'}} />)}</div>
-  </section></div>}
+  </section>
+  <section className="ve-story-atlas">
+   <div className="ve-panel-title"><h2>▤ Story Atlas</h2><span>{storyCards.length} timeline scenes</span></div>
+   <div className="ve-story-cards">{storyCards.map(scene=><button key={scene.id} onClick={()=>setCurrentTime(scene.position_seconds)}><small>SCENE {String(scene.sceneNumber).padStart(2,"0")} · {formatTime(scene.position_seconds)}</small><b>{scene.title||scene.asset?.title||"Untitled scene"}</b><span>{scene.asset?.file_name||"Source unavailable"}</span></button>)}
+   {!storyCards.length&&<p className="ve-empty">Add clips to the timeline and Story Atlas will map your sequence.</p>}</div>
+  </section>
+  <section className="ve-export-doctor">
+   <div><h3>✚ Export Doctor</h3><p>Run a pre-export health check on this timeline. It does not render or upload your footage.</p></div>
+   <button onClick={()=>void runExportDoctor()}>Run project check</button>
+   {preflight&&<div className="ve-preflight-report"><b>{preflight.severity.toUpperCase()} · {preflight.report.summary.blocking} blocking · {preflight.report.summary.warnings} warnings</b>{preflight.report.findings.map((f:any,i:number)=><p key={i}><strong>{f.severity.toUpperCase()}</strong> — {f.message}</p>)}{!preflight.report.findings.length&&<p>No basic timeline issues detected. This is not yet a full codec, safe-area or loudness certification.</p>}</div>}
+  </section>
+  </div>}
   {message&&<div className="ve-message" role="status">{message}</div>}<footer className="ve-foot"><span><ShieldCheck/> OWNER-PRIVATE MEDIA</span><span>Timeline metadata is saved. Final multi-track rendering, keyframes, transitions and effects will be added as the render engine phase.</span></footer></main>
  </div></div>
 }
