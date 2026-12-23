@@ -53,6 +53,7 @@ export default function TilingRoom3D(props: Props) {
   const [selected, setSelected] = useState('No tile selected')
   const [tileCount, setTileCount] = useState(0)
   const [view, setView] = useState<'room' | 'floor' | 'walls'>('room')
+  const [resetKey, setResetKey] = useState(0)
 
   useEffect(() => {
     const element = host.current
@@ -248,12 +249,12 @@ export default function TilingRoom3D(props: Props) {
       renderer.dispose()
       if (renderer.domElement.parentElement === element) element.removeChild(renderer.domElement)
     }
-  }, [props.length, props.width, props.height, props.tileSize, props.colour, props.groutColour, props.material, props.finish, props.pattern, view])
+  }, [props.length, props.width, props.height, props.tileSize, props.colour, props.groutColour, props.material, props.finish, props.pattern, view, resetKey])
 
   return <section className="tiling-3d-panel">
     <div className="tiling-3d-heading"><div><span>REAL 3D SITE VIEW · MEASURED GEOMETRY</span><strong>Room installation environment</strong></div><div className="tiling-3d-actions"><button type="button" onClick={() => setView('room')} className={view === 'room' ? 'active' : ''}>Full room</button><button type="button" onClick={() => setView('floor')} className={view === 'floor' ? 'active' : ''}>Floor</button><button type="button" onClick={() => setView('walls')} className={view === 'walls' ? 'active' : ''}>Walls</button></div></div>
     <div className="tiling-3d-canvas" ref={host} aria-label="Interactive three dimensional tiled room. Drag to orbit and use the wheel to zoom." />
     <div className="tiling-3d-info"><span>{tileCount.toLocaleString()} tile meshes generated</span><span>{props.width.toFixed(2)} m × {props.length.toFixed(2)} m × {props.height.toFixed(2)} m</span><span>{selected}</span></div>
-    <div className="tiling-3d-foot"><span>Drag to orbit · Scroll to zoom · Tap a tile to inspect</span><button type="button" onClick={() => { setView('room') }}><RotateCcw size={13}/> Reset view</button></div>
+    <div className="tiling-3d-foot"><span>Drag to orbit · Scroll to zoom · Tap a tile to inspect</span><button type="button" onClick={() => { setView('room'); setResetKey(value => value + 1) }}><RotateCcw size={13}/> Reset view</button></div>
   </section>
 }
