@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import BackendOperations from './BackendOperations'
 import ExecutiveOffice from './ExecutiveOffice'
 import DocumentHeadquarters from './DocumentHeadquarters'
+import TilingWorkshop from './TilingWorkshop'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
@@ -38,7 +39,7 @@ const departments: Department[] = [
   { name: 'Science & Research Centre', group: 'TECH & RESEARCH', description: 'Explore scientific subjects, research workflows and virtual experiments.', icon: FlaskConical, status: 'Planned', tone: 'emerald' },
   { name: 'Medicine & Health Sciences', group: 'TECH & RESEARCH', description: 'An educational environment for understanding the health sciences.', icon: HeartHandshake, status: 'Planned', tone: 'blue' },
   { name: 'Learning Academy', group: 'TECH & RESEARCH', description: 'Build knowledge through guided lessons, practice and revision.', icon: BookOpen, status: 'Planned', tone: 'indigo' },
-  { name: 'Tiling Workshop', group: 'REAL-WORLD SKILLS', description: 'Practise layouts, estimate materials and grow a professional portfolio.', icon: Layers3, status: 'Planned', tone: 'orange' },
+  { name: 'Tiling Simulator & Virtual Tiling Career', group: 'REAL-WORLD SKILLS', description: 'Practise tile layouts, calculate materials, learn professional methods and manage tiling projects.', icon: Layers3, status: 'Foundation', tone: 'orange' },
   { name: 'Observation & Investigation', group: 'REAL-WORLD SKILLS', description: 'Record observations, examine evidence and sharpen analytical thinking.', icon: Search, status: 'Planned', tone: 'gold' },
   { name: 'Entertainment Complex', group: 'LIFE & EXPERIENCES', description: 'A place for games, puzzles, recreation and playful discovery.', icon: Gamepad2, status: 'Planned', tone: 'violet' },
   { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Planned', tone: 'rose' },
@@ -62,6 +63,7 @@ function App() {
   const [backendOpen, setBackendOpen] = useState(false)
   const [executiveOpen, setExecutiveOpen] = useState(false)
   const [documentsOpen, setDocumentsOpen] = useState(false)
+  const [tilingOpen, setTilingOpen] = useState(false)
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
@@ -100,6 +102,7 @@ function App() {
     if (name === 'Personal Executive Office') { setExecutiveOpen(true); setNotice(''); return }
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
     if (name === 'Document & Template Headquarters') { setDocumentsOpen(true); setNotice(''); return }
+    if (name === 'Tiling Simulator & Virtual Tiling Career') { setTilingOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
@@ -154,7 +157,7 @@ function App() {
     setGuestBusy(false)
   }
 
-  const guestSpaceOptions = ['Personal Executive Office','Academic Director’s Office','GPA & CGPA Centre','Islamic Centre','Personal Gallery','ADEVERSE AI Intelligence','Learning Academy','Science & Research Centre','A&S Creations HQ','Tiling Workshop','Entertainment Complex']
+  const guestSpaceOptions = ['Personal Executive Office','Academic Director’s Office','GPA & CGPA Centre','Islamic Centre','Personal Gallery','ADEVERSE AI Intelligence','Learning Academy','Science & Research Centre','A&S Creations HQ','Tiling Simulator & Virtual Tiling Career','Entertainment Complex']
   const dateLabel = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const timeLabel = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
@@ -232,6 +235,7 @@ function App() {
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
       {documentsOpen && <DocumentHeadquarters onClose={() => setDocumentsOpen(false)} />}
+      {tilingOpen && <TilingWorkshop onClose={() => setTilingOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
