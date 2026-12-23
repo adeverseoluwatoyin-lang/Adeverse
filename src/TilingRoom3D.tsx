@@ -190,6 +190,7 @@ export default function TilingRoom3D(props: Props) {
         mesh.position.set(x, y, z)
         mesh.rotation.y = rotation
       }
+      mesh.userData.baseRotation = rotation
       mesh.userData.tileNumber = tileMeshes.length + 1
       roomGroup.add(mesh); tileMeshes.push(mesh)
     }
@@ -310,7 +311,7 @@ export default function TilingRoom3D(props: Props) {
       mesh.userData.grouted = grouted
       mesh.userData.cut = cut
       mesh.scale.x = cut ? .82 : 1
-      if (mesh.userData.plane === 'floor') mesh.rotation.y = ((props.tileRotations[cell] ?? 0) * Math.PI) / 180
+      if (mesh.userData.plane === 'floor') mesh.rotation.y = Number(mesh.userData.baseRotation ?? 0) + ((props.tileRotations[cell] ?? 0) * Math.PI) / 180
     }
   }, [props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.tileRotations, props.colour, props.groutColour, props.finish])
 
