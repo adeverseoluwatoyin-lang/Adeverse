@@ -140,7 +140,13 @@ The editor branch now includes initial working UI and persistence paths for:
 - FramePilot: creates persistent alternate aspect-ratio delivery-variant records. Per-variant crop/keyframe editing and rendering are not implemented yet.
 - Export Doctor: persists a basic timeline preflight report for missing media references, invalid trims, large gaps and absent audio/video tracks. It is not yet a codec, loudness, safe-area or final-render validator.
 
-These tools require migrations 024 and 025. They have been committed to the feature branch but are not yet production released. The branch must pass a fresh CI build and runtime checks before merge.
+The editor now also includes first-pass core timeline operations:
+- Split a clip at the playhead into two independently editable source ranges. The operation validates that the playhead is inside the clip and attempts to restore the original range if the second segment cannot be saved.
+- Duplicate a clip immediately after the original while preserving its source in/out range and track.
+
+These are early editing primitives, not a complete timeline engine. Full transactional history, undo/redo, drag-and-drop, snapping, ripple editing, transitions, effects and final rendering remain outstanding.
+
+These tools require migrations 024 and 025. They have been committed to the feature branch but are not yet production released. The latest signature-tool commit passed the GitHub Actions build check; a new CI run is queued for the split/duplicate timeline changes. Runtime checks and database migration execution are still outstanding before merge.
 
 ## Current status
 The current implementation is the foundation only. The render engine, full effects/transitions, advanced timeline operations, AI assistant and AI generation are future phases and must not be represented as already available.
