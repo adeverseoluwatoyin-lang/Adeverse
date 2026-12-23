@@ -118,6 +118,23 @@ export default function TilingRoom3D(props: Props) {
     rightBase.position.set(roomW / 2, roomH / 2, 0); rightBase.receiveShadow = true
     roomGroup.add(rightBase)
 
+    // Grout beds sit flush with the tile edges so the joint colour remains visible.
+    const floorGroutBed = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), grout)
+    floorGroutBed.rotation.x = -Math.PI / 2
+    floorGroutBed.position.y = .006
+    roomGroup.add(floorGroutBed)
+    const backGroutBed = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), grout)
+    backGroutBed.position.set(0, roomH / 2, -roomD / 2 + .049)
+    roomGroup.add(backGroutBed)
+    const leftGroutBed = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), grout)
+    leftGroutBed.rotation.y = Math.PI / 2
+    leftGroutBed.position.set(-roomW / 2 + .049, roomH / 2, 0)
+    roomGroup.add(leftGroutBed)
+    const rightGroutBed = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), grout)
+    rightGroutBed.rotation.y = -Math.PI / 2
+    rightGroutBed.position.set(roomW / 2 - .049, roomH / 2, 0)
+    roomGroup.add(rightGroutBed)
+
     const texture = makeTileTexture(props.material)
     const roughness = props.finish === 'Polished' || props.finish === 'Gloss' ? .18 : props.finish === 'Satin' ? .38 : props.finish === 'Textured' ? .88 : .62
     const tileMaterial = new THREE.MeshStandardMaterial({
