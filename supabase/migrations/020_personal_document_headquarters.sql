@@ -1,0 +1,31 @@
+-- ADEVERSE migration 020: private Personal Document & Template Headquarters
+create table if not exists public.personal_documents (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 240),
+  category text not null default 'Other',
+  content text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists personal_documents_owner_updated_idx
+  on public.personal_documents(owner_id, updated_at desc);
+alter table public.personal_documents enable row level security;
+drop policy if exists "Owners can read personal documents" on public.personal_documents;
+create policy "Owners can read personal documents" on public.personal_documents
+  for select to authenticated using (auth.uid() = owner_id);
+drop policy if exists "Owners can create personal documents" on public.personal_documents;
+create policy "Owners can create personal documents" on public.personal_documents
+  for insert to authenticated with check (auth.uid() = owner_id);
+drop policy if exists "Owners can update personal documents" on public.personal_documents;
+create policy "Owners can update personal documents" on public.personal_documents
+  for update to authenticated using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+drop policy if exists "Owners can delete personal documents" on public.personal_documents;
+create policy "Owners can delete personal documents" on public.personal_documents
+  for delete to authenticated using (auth.uid() = owner_id);
+create or replace function public.set_personal_documents_updated_at()
+returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end; $$;
+drop trigger if exists personal_documents_updated_at on public.personal_documents;
+create trigger personal_documents_updated_at before update on public.personal_documents
+for each row execute function public.set_personal_documents_updated_at();
