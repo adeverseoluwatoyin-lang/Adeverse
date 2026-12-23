@@ -43,7 +43,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     if (!supabase) { setNotice('Connect Supabase before using ADEVERSE AI.'); return }
     setLoading(true)
     const { data, error } = await supabase.from('adeverse_ai_conversations').select('id,title,assistant_key,updated_at').order('updated_at', { ascending: false }).limit(60)
-    if (error) setNotice('AI database is not ready. Apply migration 017_adeverse_ai_foundation.sql in Supabase.')
+    if (error) setNotice('AI database is not ready. Apply migration 018_adeverse_ai_foundation.sql in Supabase.')
     else setConversations((data ?? []) as Conversation[])
     const { data: companionRows } = await supabase.from('adeverse_ai_companions').select('id,display_name,companion_type,relationship_stage').order('created_at', { ascending: true })
     setCompanions((companionRows ?? []) as Companion[])
