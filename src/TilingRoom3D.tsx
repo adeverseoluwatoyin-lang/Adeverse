@@ -295,7 +295,7 @@ export default function TilingRoom3D(props: Props) {
   }, [props.length, props.width, props.height, props.tileSize, props.colour, props.groutColour, props.material, props.finish, props.pattern, props.surface, view, resetKey])
 
   useEffect(() => {
-    const tileWidthCm = Number(props.tileSize.match(/\\d+/)?.[0] ?? 60)
+    const tileWidthCm = Number(props.tileSize.match(/\d+/)?.[0] ?? 60)
     for (const mesh of tileMeshesRef.current) {
       const cell = Number(mesh.userData.cellIndex)
       const installed = props.installedTiles.includes(cell)
