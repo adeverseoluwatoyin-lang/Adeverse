@@ -9,6 +9,7 @@ import { supabase } from './lib/supabase'
 import './executive-office.css'
 import FounderIdentity from './FounderIdentity'
 import ExecutiveStudio from './ExecutiveStudio'
+import { NinReferenceCard, CustomIdentityCard } from './IdentityTools'
 
 type RecordType = 'task' | 'appointment' | 'project' | 'correspondence' | 'finance' | 'decision' | 'document'
 type OfficeRecord = {
@@ -31,12 +32,14 @@ type OfficeRecord = {
   file_size: number | null
   created_at: string
 }
-type Tab = 'overview' | 'identity' | 'studio' | RecordType
+type Tab = 'overview' | 'identity' | 'studio' | 'nin-card' | 'custom-card' | RecordType
 const recordTypes: RecordType[] = ['task','appointment','project','correspondence','finance','decision','document']
 const sections: { id: Tab; label: string; icon: typeof Target; description: string }[] = [
   { id: 'overview', label: 'Overview', icon: Activity, description: 'A calm view of what needs your attention.' },
   { id: 'identity', label: 'Profile & ID Card', icon: IdCard, description: 'Manage your founder profile and printable ADEVERSE identity card.' },
   { id: 'studio', label: 'Design Studio', icon: Sparkles, description: 'Create personal invitations, posters and certificates.' },
+  { id: 'nin-card', label: 'NIN Reference Card', icon: ShieldCheck, description: 'Create a private, clearly unofficial reference card for your own NIN details.' },
+  { id: 'custom-card', label: 'Custom ID Card Maker', icon: IdCard, description: 'Design original identity cards for private organisations and personal projects.' },
   { id: 'task', label: 'Tasks', icon: CheckCircle2, description: 'Capture priorities and move them forward.' },
   { id: 'appointment', label: 'Schedule', icon: CalendarDays, description: 'Keep appointments and important dates together.' },
   { id: 'project', label: 'Projects', icon: BriefcaseBusiness, description: 'Track personal and professional work.' },
@@ -245,6 +248,8 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div>{tab !== 'identity' && tab !== 'studio' && <button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : typeLabels[tab as RecordType].toLowerCase()}</button>}</div>
           {tab === 'identity' && <FounderIdentity />}
           {tab === 'studio' && <ExecutiveStudio />}
+          {tab === 'nin-card' && <NinReferenceCard />}
+          {tab === 'custom-card' && <CustomIdentityCard />}
           {tab === 'overview' && <div className="executive-metrics">
             <article><span className="metric-icon blue"><CheckCircle2 size={18}/></span><small>OPEN TASKS</small><strong>{counts.tasks}</strong><em>Tasks not yet completed</em></article>
             <article><span className="metric-icon cyan"><CalendarDays size={18}/></span><small>APPOINTMENTS</small><strong>{counts.appointments}</strong><em>Saved schedule entries</em></article>
