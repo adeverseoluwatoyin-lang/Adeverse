@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { Plus, Printer, Trash2, Receipt, Wallet, TrendingUp, FileText, X, Search, CheckCircle2 } from 'lucide-react'
+import { Printer, Trash2, Receipt, Wallet, TrendingUp, FileText, X, Search, CheckCircle2 } from 'lucide-react'
 import './as-finance.css'
 
 type Doc={id:string;owner_id:string;project_id:string|null;document_type:'Quotation'|'Invoice';reference_no:string;client_name:string;issue_date:string;due_date:string|null;status:string;discount:number;tax_rate:number;notes:string}
