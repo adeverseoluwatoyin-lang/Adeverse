@@ -19,6 +19,8 @@ type Props = {
   installedTiles: number[]
   groutedCells: number[]
   cutTiles: number[]
+  cutWidths: Record<number, number>
+  cutWidthCm: number
   tileRotations: Record<number, number>
   onCellSelect: (index: number) => void
 }
@@ -182,7 +184,7 @@ export default function TilingRoom3D(props: Props) {
       mesh.userData.grouted = grouted
       mesh.userData.cut = cut
       if (plane === 'floor' && current.tileRotations[cellIndex]) mesh.rotation.y = (current.tileRotations[cellIndex] * Math.PI) / 180
-      if (cut) mesh.scale.set(.82, 1, 1)
+      if (cut) mesh.scale.set(Math.max(.08, Math.min(1, Number(current.cutWidths[cellIndex] ?? current.cutWidthCm) / (tileW * 100))), 1, 1)
       if (plane === 'floor') {
         mesh.position.set(x, .012, z)
         mesh.rotation.y = rotation
@@ -310,7 +312,7 @@ export default function TilingRoom3D(props: Props) {
       mesh.userData.installed = installed
       mesh.userData.grouted = grouted
       mesh.userData.cut = cut
-      mesh.scale.x = cut ? .82 : 1
+      mesh.scale.x = cut ? Math.max(.08, Math.min(1, Number(props.cutWidths[cell] ?? props.cutWidthCm) / (tileW * 100))) : 1
       if (mesh.userData.plane === 'floor') mesh.rotation.y = Number(mesh.userData.baseRotation ?? 0) + ((props.tileRotations[cell] ?? 0) * Math.PI) / 180
     }
   }, [props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.tileRotations, props.colour, props.groutColour, props.finish])
