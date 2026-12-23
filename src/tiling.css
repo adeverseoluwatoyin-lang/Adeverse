@@ -95,3 +95,14 @@
 .tiling-3d-foot button{display:flex;align-items:center;gap:6px;padding:6px 8px;color:#d7b17c}
 .tiling-2d-training-label{margin:17px 0 8px;color:#d5ad75;font-size:9px;letter-spacing:1.2px;font-weight:900}
 @media(max-width:650px){.tiling-3d-canvas{height:340px;min-height:300px}.tiling-3d-heading{align-items:flex-start}.tiling-3d-actions{width:100%}.tiling-3d-actions button{flex:1}.tiling-3d-info{display:grid;grid-template-columns:1fr 1fr}.tiling-3d-info span:last-child{grid-column:1/-1}}
+
+.tiling-quality-panel{margin:14px 0;padding:14px;border:1px solid #d5aa6b40;border-radius:10px;background:#ffffff05}
+.tiling-quality-panel>p{color:#aab5a8;font-size:9px;line-height:1.7;margin:5px 0 13px}
+.tiling-quality-results{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.tiling-quality-results span{padding:7px 9px;border-radius:7px;font-size:8px;font-weight:900;letter-spacing:.5px}
+.tiling-quality-results .pass{background:#3d7d4b30;color:#a8d9aa;border:1px solid #79b88155}
+.tiling-quality-results .fail{background:#9b493530;color:#efaaa0;border:1px solid #d1786c55}
+.tiling-quote-profile{margin-bottom:16px;padding:14px;border:1px solid #d4a56835;border-radius:10px;background:#ffffff04}
+.tiling-quote-notes{grid-column:1/-1}
+.tiling-quote-notes textarea{width:100%;resize:vertical;min-height:65px;border:1px solid #ffffff20;background:#111a14;color:#edf0e8;border-radius:8px;padding:11px;font:11px Arial}
+@media(max-width:650px){.tiling-quality-panel .tiling-form-grid{grid-template-columns:1fr 1fr}.tiling-quote-profile{grid-template-columns:1fr}}
