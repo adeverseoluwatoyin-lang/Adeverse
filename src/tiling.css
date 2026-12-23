@@ -106,3 +106,5 @@
 .tiling-quote-notes{grid-column:1/-1}
 .tiling-quote-notes textarea{width:100%;resize:vertical;min-height:65px;border:1px solid #ffffff20;background:#111a14;color:#edf0e8;border-radius:8px;padding:11px;font:11px Arial}
 @media(max-width:650px){.tiling-quality-panel .tiling-form-grid{grid-template-columns:1fr 1fr}.tiling-quote-profile{grid-template-columns:1fr}}
+
+.tiling-cut-width-control{display:flex;align-items:center;gap:7px;color:#e0bd8d;font-size:9px;font-weight:800}.tiling-cut-width-control input{width:82px;border:1px solid #d4a56866;background:#111a14;color:#f1e8d8;border-radius:7px;padding:8px;font-size:10px}
