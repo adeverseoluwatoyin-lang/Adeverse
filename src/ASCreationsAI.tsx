@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Bot, Plus, Send, Sparkles, MessageSquare, LoaderCircle } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './as-creations-ai.css'
@@ -40,7 +41,7 @@ export default function ASCreationsAI(){
  }
  useEffect(()=>{void loadHistory()},[])
  function newChat(){setConversationId('');setMessages([]);setNotice('');}
- async function send(e?:React.FormEvent){
+ async function send(e?:FormEvent){
   e?.preventDefault()
   const prompt=input.trim()
   if(!prompt||busy)return
