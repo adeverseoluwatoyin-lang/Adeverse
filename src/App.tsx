@@ -5,6 +5,7 @@ import BackendOperations from './BackendOperations'
 import ExecutiveOffice from './ExecutiveOffice'
 import DocumentHeadquarters from './DocumentHeadquarters'
 import TilingWorkshop from './TilingWorkshop'
+import ASCreationsHQ from './ASCreationsHQ'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
@@ -34,7 +35,7 @@ const departments: Department[] = [
   { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Shape footage, sound, captions and motion into finished stories.', icon: Video, status: 'Planned', tone: 'violet' },
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Retouch, compose, restore and bring your visual ideas to life.', icon: Image, status: 'Planned', tone: 'cyan' },
   { name: 'Music & Writing Studio', group: 'CREATIVE STUDIOS', description: 'Compose, record, write and develop original creative work.', icon: AudioWaveform, status: 'Planned', tone: 'violet' },
-  { name: 'A&S Creations HQ', group: 'CREATIVE STUDIOS', description: 'A professional workspace for client projects, design and creative services.', icon: Sparkles, status: 'Planned', tone: 'rose' },
+  { name: 'A&S Creations HQ', group: 'CREATIVE STUDIOS', description: 'A professional workspace for client projects, design and creative services.', icon: Sparkles, status: 'Foundation', tone: 'gold' },
   { name: 'Software Development Office', group: 'TECH & RESEARCH', description: 'Plan, build, debug and manage your software projects.', icon: MonitorCog, status: 'Planned', tone: 'cyan' },
   { name: 'Science & Research Centre', group: 'TECH & RESEARCH', description: 'Explore scientific subjects, research workflows and virtual experiments.', icon: FlaskConical, status: 'Planned', tone: 'emerald' },
   { name: 'Medicine & Health Sciences', group: 'TECH & RESEARCH', description: 'An educational environment for understanding the health sciences.', icon: HeartHandshake, status: 'Planned', tone: 'blue' },
@@ -64,6 +65,7 @@ function App() {
   const [executiveOpen, setExecutiveOpen] = useState(false)
   const [documentsOpen, setDocumentsOpen] = useState(false)
   const [tilingOpen, setTilingOpen] = useState(false)
+  const [asCreationsOpen, setAsCreationsOpen] = useState(false)
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
@@ -103,6 +105,7 @@ function App() {
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
     if (name === 'Document & Template Headquarters') { setDocumentsOpen(true); setNotice(''); return }
     if (name === 'Tiling Simulator & Virtual Tiling Career') { setTilingOpen(true); setNotice(''); return }
+    if (name === 'A&S Creations HQ') { setAsCreationsOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
@@ -236,6 +239,7 @@ function App() {
       {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
       {documentsOpen && <DocumentHeadquarters onClose={() => setDocumentsOpen(false)} />}
       {tilingOpen && <TilingWorkshop onClose={() => setTilingOpen(false)} />}
+      {asCreationsOpen && <ASCreationsHQ onClose={() => setAsCreationsOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
