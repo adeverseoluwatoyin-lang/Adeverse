@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { DeviceGallery } from './device-gallery'
-import { ArrowLeft, Camera, Check, ChevronLeft, ChevronRight, Film, FolderPlus, Heart, Image as ImageIcon, LoaderCircle, LockKeyhole, Pencil, RotateCcw, Save, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Film, FolderPlus, Heart, Image as ImageIcon, LoaderCircle, LockKeyhole, Pencil, RotateCcw, Save, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react'
 
 type MediaItem = { id: string; fileName: string; mimeType: string; size: number; dateAdded: string; width?: number; height?: number; duration?: number; albumName?: string; thumbnail?: string; url?: string; native?: boolean }
 type Filter = 'all' | 'photos' | 'videos' | 'favourites'
@@ -94,7 +95,7 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
     } finally { setBusy(false) }
   }
 
-  function addBrowserFiles(event: React.ChangeEvent<HTMLInputElement>) {
+  function addBrowserFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files || []).filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'))
     event.target.value = ''
     if (!files.length) return
@@ -157,6 +158,8 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
     setSelected(null); setOpenedUrl(''); setEditing(false)
     if (Capacitor.isNativePlatform()) void DeviceGallery.clearCache().catch(() => undefined)
   }
+  useEffect(() => () => { browserUrls.forEach(URL.revokeObjectURL); if (Capacitor.isNativePlatform()) void DeviceGallery.clearCache().catch(() => undefined) }, [browserUrls])
+
   useEffect(() => {
     if (!selected) return
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' || event.key === 'Backspace') closeViewer() }
