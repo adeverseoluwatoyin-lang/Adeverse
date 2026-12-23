@@ -294,6 +294,7 @@ export default function TilingRoom3D(props: Props) {
   }, [props.length, props.width, props.height, props.tileSize, props.colour, props.groutColour, props.material, props.finish, props.pattern, props.surface, view, resetKey])
 
   useEffect(() => {
+    const tileWidthCm = Number(props.tileSize.match(/\\d+/)?.[0] ?? 60)
     for (const mesh of tileMeshesRef.current) {
       const cell = Number(mesh.userData.cellIndex)
       const installed = props.installedTiles.includes(cell)
@@ -313,15 +314,15 @@ export default function TilingRoom3D(props: Props) {
       mesh.userData.installed = installed
       mesh.userData.grouted = grouted
       mesh.userData.cut = cut
-      mesh.scale.x = cut ? Math.max(.08, Math.min(1, Number(props.cutWidths[cell] ?? props.cutWidthCm) / (tileW * 100))) : 1
+      mesh.scale.x = cut ? Math.max(.08, Math.min(1, Number(props.cutWidths[cell] ?? props.cutWidthCm) / tileWidthCm)) : 1
       if (mesh.userData.plane === 'floor') mesh.rotation.y = Number(mesh.userData.baseRotation ?? 0) + ((props.tileRotations[cell] ?? 0) * Math.PI) / 180
     }
-  }, [props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.cutWidths, props.cutWidthCm, props.tileRotations, props.colour, props.groutColour, props.finish])
+  }, [props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.cutWidths, props.cutWidthCm, props.tileRotations, props.colour, props.groutColour, props.finish, props.tileSize])
 
   return <section className="tiling-3d-panel">
     <div className="tiling-3d-heading"><div><span>REAL 3D SITE VIEW · MEASURED GEOMETRY</span><strong>Room installation environment</strong></div><div className="tiling-3d-actions"><button type="button" onClick={() => setView('room')} className={view === 'room' ? 'active' : ''}>Full room</button><button type="button" onClick={() => setView('floor')} className={view === 'floor' ? 'active' : ''}>Floor</button><button type="button" onClick={() => setView('walls')} className={view === 'walls' ? 'active' : ''}>Walls</button></div></div>
     <div className="tiling-3d-canvas" ref={host} aria-label="Interactive three dimensional tiled room. Drag to orbit and use the wheel to zoom." />
     <div className="tiling-3d-info"><span>{tileCount.toLocaleString()} tile meshes generated</span><span>{props.width.toFixed(2)} m × {props.length.toFixed(2)} m × {props.height.toFixed(2)} m</span><span>{selected}</span></div>
-    <div className="tiling-3d-foot"><span>Drag to orbit · Scroll to zoom · Tap a tile to inspect</span><button type="button" onClick={() => { setView('room'); setResetKey(value => value + 1) }}><RotateCcw size={13}/> Reset view</button></div>
+    <div className="tiling-3d-foot"><span>Drag to orbit · Scroll to zoom · Tap the active surface to perform the selected stage action</span><button type="button" onClick={() => { setView('room'); setResetKey(value => value + 1) }}><RotateCcw size={13}/> Reset view</button></div>
   </section>
 }
