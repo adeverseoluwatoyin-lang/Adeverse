@@ -109,7 +109,7 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
   w.document.write(html);w.document.close()
  }
  function exportRegister(){
-  const k=tab==='Clients'?'clients':tab==='Briefs'?'briefs':tab==='Projects'?'projects':tab==='Briefs'?'briefs':tab==='Office Records'?'records':tab==='Finance'?'finance':tab==='Deliveries'?'deliveries':tab==='Templates'?'templates':tab==='Assets'?'assets':'briefs'
+  const k=tab==='Clients'?'clients':tab==='Briefs'?'briefs':tab==='Projects'?'projects':tab==='Office Records'?'records':tab==='Finance'?'finance':tab==='Deliveries'?'deliveries':tab==='Templates'?'templates':tab==='Assets'?'assets':'briefs'
   const rows=list(k)
   if(!rows.length){setMessage('There are no records to export yet.');return}
   const cols=Array.from(new Set(rows.flatMap(r=>Object.keys(r))))
