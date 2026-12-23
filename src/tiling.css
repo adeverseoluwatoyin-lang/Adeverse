@@ -71,3 +71,10 @@
 .tiling-inspection-checks label{display:flex;align-items:center;gap:9px;color:#c5cebf;font-size:10px}
 .tiling-inspection-checks input{accent-color:#c79b60}
 @media(max-width:650px){.tiling-practical-tools span{margin-left:0}.tiling-practical-tools button{font-size:9px;padding:8px}}
+
+.tiling-room-viewport{position:relative;display:flex;justify-content:center;align-items:center;min-height:340px;padding:26px 12px 34px;margin:12px 0 4px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 75%,#a99a7d22,transparent 58%),linear-gradient(180deg,#202c24,#111912);perspective:900px}
+.tiling-room-viewport:before{content:"";position:absolute;inset:12px 12px auto;height:45%;border:1px solid #ffffff12;border-bottom:0;background:linear-gradient(135deg,#ffffff05,transparent);pointer-events:none}
+.tiling-room-viewport .tiling-practical-grid{position:relative;z-index:1;width:min(100%,520px);transition:transform .35s ease,box-shadow .35s ease}
+.tiling-room-viewport.surface-floor .tiling-practical-grid{transform:rotateX(24deg) scale(.94);transform-origin:center 65%;box-shadow:0 35px 30px #0008}
+.tiling-room-viewport.surface-wall .tiling-practical-grid{transform:rotateY(-5deg) rotateX(2deg) scale(.92);transform-origin:center;box-shadow:16px 20px 28px #0008}
+@media(max-width:650px){.tiling-room-viewport{min-height:280px;padding:15px 5px}.tiling-room-viewport.surface-floor .tiling-practical-grid{transform:rotateX(18deg) scale(.92)}}
