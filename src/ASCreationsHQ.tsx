@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowLeft, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ClipboardList, FileText, FolderKanban, Image, Mail, Plus, Receipt, Search, ShieldCheck, Sparkles, Trash2, Users, Video, WandSparkles, X } from 'lucide-react'
+import { ArrowLeft, BriefcaseBusiness, Building2, CheckCircle2, ClipboardList, FileText, FolderKanban, Image, Plus, Receipt, Search, ShieldCheck, Sparkles, Trash2, Users, Video, WandSparkles, X } from 'lucide-react'
 import './as-creations.css'
 
 type Tab='Overview'|'Projects'|'Clients'|'Studios'|'Office Records'|'Finance'|'Deliveries'|'Templates'|'Assets'
@@ -24,7 +24,6 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  const [form,setForm]=useState<Record<string,string>>({}),[uploadFile,setUploadFile]=useState<File|null>(null),[uploadTitle,setUploadTitle]=useState(''),[uploadProject,setUploadProject]=useState(''),[uploadCategory,setUploadCategory]=useState('Project file')
  const tables={clients:'as_clients',projects:'as_projects',briefs:'as_creative_briefs',records:'as_office_records',finance:'as_finance_entries',deliveries:'as_deliveries',templates:'as_templates',assets:'as_assets'} as const
  const [data,setData]=useState<Record<keyof typeof tables,Row[]>>({clients:[],projects:[],briefs:[],records:[],finance:[],deliveries:[],templates:[],assets:[]})
- const setters={clients:setClients,projects:setProjects,briefs:setBriefs,records:setRecords,finance:setFinance,deliveries:setDeliveries,templates:setTemplates,assets:(v:any)=>setData(d=>({...d,assets:v}))}
  async function load(){
   if(!supabase){setMessage('Supabase is not configured.');setReady(true);return}
   const {data:{user}}=await supabase.auth.getUser()
