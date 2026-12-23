@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import BackendOperations from './BackendOperations'
 import ExecutiveOffice from './ExecutiveOffice'
+import DocumentHeadquarters from './DocumentHeadquarters'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
@@ -60,6 +61,7 @@ function App() {
   const [notice, setNotice] = useState('')
   const [backendOpen, setBackendOpen] = useState(false)
   const [executiveOpen, setExecutiveOpen] = useState(false)
+  const [documentsOpen, setDocumentsOpen] = useState(false)
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
@@ -97,6 +99,7 @@ function App() {
     if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
     if (name === 'Personal Executive Office') { setExecutiveOpen(true); setNotice(''); return }
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
+    if (name === 'Document & Template Headquarters') { setDocumentsOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
@@ -228,6 +231,7 @@ function App() {
       {universeOpen && <VirtualUniverse onClose={() => {setUniverseOpen(false);setActive('Overview')}} />}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
+      {documentsOpen && <DocumentHeadquarters onClose={() => setDocumentsOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
