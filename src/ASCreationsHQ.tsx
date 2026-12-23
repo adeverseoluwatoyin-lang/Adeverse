@@ -19,7 +19,7 @@ const money=(n:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency
 const today=()=>new Date().toISOString().slice(0,10)
 export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  const [tab,setTab]=useState<Tab>('Overview'),[userId,setUserId]=useState<string|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[query,setQuery]=useState('')
- const [clients,setClients]=useState<Row[]>([]),[projects,setProjects]=useState<Row[]>([]),[briefs,setBriefs]=useState<Row[]>([]),[records,setRecords]=useState<Row[]>([]),[finance,setFinance]=useState<Row[]>([]),[deliveries,setDeliveries]=useState<Row[]>([]),[templates,setTemplates]=useState<Row[]>([])
+ const [clients,setClients]=useState<Row[]>([]),[projects,setProjects]=useState<Row[]>([]),[finance,setFinance]=useState<Row[]>([])
  const [kind,setKind]=useState(''),[editing,setEditing]=useState<Row|null>(null)
  const [form,setForm]=useState<Record<string,string>>({}),[uploadFile,setUploadFile]=useState<File|null>(null),[uploadTitle,setUploadTitle]=useState(''),[uploadProject,setUploadProject]=useState(''),[uploadCategory,setUploadCategory]=useState('Project file')
  const tables={clients:'as_clients',projects:'as_projects',briefs:'as_creative_briefs',records:'as_office_records',finance:'as_finance_entries',deliveries:'as_deliveries',templates:'as_templates',assets:'as_assets'} as const
@@ -33,7 +33,7 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
   const results=await Promise.all(keys.map(k=>supabase!.from(tables[k]).select('*').order('created_at',{ascending:false}).limit(300)))
   const next={...data}
   results.forEach((r,i)=>{const k=keys[i];if(r.error){setMessage('A&S database is not ready: '+r.error.message+'. Run migration 022.')}else next[k]=(r.data??[]) as Row[]})
-  setData(next);setClients(next.clients);setProjects(next.projects);setBriefs(next.briefs);setRecords(next.records);setFinance(next.finance);setDeliveries(next.deliveries);setTemplates(next.templates);setReady(true)
+  setData(next);setClients(next.clients);setProjects(next.projects);setFinance(next.finance);setReady(true)
  }
  useEffect(()=>{void load()},[])
  const allProjects=projects.length,active=projects.filter(p=>!['Completed','Cancelled'].includes(p.status)).length
