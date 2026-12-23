@@ -376,3 +376,70 @@
 .academic-paper:has(.u25-letterhead) .paper-letter h2{font-family:var(--letter-heading-font,Georgia),serif;font-size:var(--letter-heading-size,14pt);line-height:1.25}
 @media(max-width:600px){.letter-font-grid{grid-template-columns:1fr}.academic-export-toolbar{justify-content:stretch;gap:8px}.academic-export-toolbar>div{flex-basis:100%}.academic-export-toolbar button{flex:1;padding:9px 8px;font-size:11px}}
 @media print{.academic-export-toolbar{display:none!important}}
+
+
+/* Academic directory and identity card design templates */
+.academic-office-kicker{display:block;font-size:8px;letter-spacing:1.5px;font-weight:900;color:#087a43;margin-bottom:5px}
+.academic-directory-toolbar,.academic-idcard-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;padding:12px;border:1px solid #dce9e0;border-radius:11px;background:#f7fbf8}
+.academic-directory-toolbar select,.academic-idcard-toolbar select{padding:10px;border:1px solid #d5e5db;border-radius:8px;background:#fff;color:#264b38;font-size:10px}
+.academic-idcard-toolbar label{display:flex;align-items:center;gap:10px;font-size:10px;font-weight:800;color:#365d45}
+.academic-idcard-toolbar>span{font-size:9px;color:#788b7e}
+.academic-directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:13px;margin:14px 0}
+.academic-directory-grid.compact{grid-template-columns:1fr}
+.academic-member-card{overflow:hidden;border:1px solid #cfe2d5;border-radius:14px;background:#fff;color:#1c3528;box-shadow:0 8px 24px #16452a0a}
+.academic-member-card-top{display:flex;justify-content:space-between;gap:8px;padding:10px 13px;background:#075b43;color:#fff;font-size:8px;font-weight:900;letter-spacing:1px}
+.academic-member-card-body{display:flex;align-items:center;gap:12px;padding:15px 14px 8px}
+.academic-member-photo{width:76px;height:86px;flex:none;object-fit:cover;border-radius:9px;border:2px solid #d6e9dc}
+.academic-member-copy{display:grid;gap:6px;min-width:0}
+.academic-member-copy strong{font:800 14px Manrope;color:#143c2a;overflow-wrap:anywhere}
+.academic-member-copy b{font-size:10px;color:#087a43}
+.academic-member-copy small{font-size:8px;color:#718578;line-height:1.4;overflow-wrap:anywhere}
+.academic-member-card>p{padding:0 14px;margin:5px 0 8px;color:#52685a;font-size:9px;line-height:1.6}
+.academic-member-contact{padding:8px 14px;border-top:1px solid #e7f0e9;color:#718578;font-size:9px;overflow-wrap:anywhere}
+.academic-member-card>button{margin:10px 13px 13px;padding:8px 11px;border:1px solid #b8d9c4;border-radius:8px;background:#f0f8f2;color:#087a43;font-size:9px;font-weight:800}
+.academic-directory-grid.navy .academic-member-card{border-color:#cbd9ec;background:#f9fbff}
+.academic-directory-grid.navy .academic-member-card-top{background:#173d67}
+.academic-directory-grid.navy .academic-member-copy b{color:#245b99}
+.academic-directory-grid.clean .academic-member-card-top{background:#fff;color:#173d67;border-bottom:3px solid #d9b65c}
+.academic-directory-grid.clean .academic-member-copy b{color:#173d67}
+.academic-directory-grid.compact .academic-member-card{display:grid;grid-template-columns:1fr auto;align-items:center}
+.academic-directory-grid.compact .academic-member-card-top{grid-column:1/-1}
+.academic-directory-grid.compact .academic-member-card-body{grid-row:2}
+.academic-directory-grid.compact .academic-member-card>p,.academic-directory-grid.compact .academic-member-contact{grid-column:1/-1}
+.academic-directory-grid.compact .academic-member-card>button{grid-column:2;grid-row:2}
+.academic-directory-table-wrap{width:100%;overflow:auto;border:1px solid #dce9e0;border-radius:11px;margin:12px 0}
+.academic-directory-table{width:100%;border-collapse:collapse;min-width:760px;background:#fff;font-size:10px;color:#294334}
+.academic-directory-table th{padding:11px;text-align:left;background:#075b43;color:#fff;font-size:8px;letter-spacing:.8px}
+.academic-directory-table td{padding:10px;border-bottom:1px solid #e7f0e9;vertical-align:middle}
+.academic-directory-table td img{width:42px;height:48px;object-fit:cover;border-radius:7px}
+.academic-directory-table td strong,.academic-directory-table td small{display:block}
+.academic-directory-table td small{margin-top:4px;color:#829187;font-size:8px}
+.academic-directory-table td button{border:1px solid #cde1d3;border-radius:7px;background:#f5faf6;padding:7px 9px;color:#087a43;font-size:9px}
+.academic-directory-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.academic-idcard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-top:15px}
+.academic-idcard-preview{overflow:hidden;max-width:520px;width:100%;border:1px solid #cbded1;border-radius:16px;background:#fff;color:#183c2b;box-shadow:0 10px 28px #00000010}
+.academic-idcard-head{padding:13px 16px;background:linear-gradient(110deg,#075b43,#0d8c61);color:#fff}
+.academic-idcard-head span{display:block;font:900 13px Manrope;letter-spacing:1.3px}
+.academic-idcard-head small{display:block;margin-top:4px;font-size:8px;letter-spacing:1px}
+.academic-idcard-body{display:flex;align-items:center;gap:14px;padding:16px}
+.academic-idcard-body>img,.academic-idcard-placeholder{width:92px;height:112px;flex:none;object-fit:cover;border-radius:9px;border:2px solid #d6e8dc}
+.academic-idcard-placeholder{display:grid;place-items:center;background:#eaf5ee;color:#087a43;font-size:25px;font-weight:900}
+.academic-idcard-body>div:last-child{display:grid;gap:6px;min-width:0}
+.academic-idcard-body strong{font:900 16px Manrope;overflow-wrap:anywhere}
+.academic-idcard-body b{font-size:10px;color:#087a43}
+.academic-idcard-body small{font-size:9px;color:#708578}
+.academic-idcard-number{font-weight:900;letter-spacing:.7px}
+.academic-idcard-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 12px;font-size:9px;font-weight:800;line-height:1.6}
+.academic-idcard-foot img{width:68px;height:68px;object-fit:contain}
+.academic-idcard-motto{padding:10px;background:#eaf5ee;text-align:center;color:#087a43;font-size:8px;font-weight:900;letter-spacing:1px}
+.academic-idcard-preview>.academic-primary-action{margin:10px 14px 14px}
+.design-classic .academic-idcard-head{background:#075b43}
+.design-modern .academic-idcard-head{background:linear-gradient(110deg,#064b3a,#12a477)}
+.design-minimal .academic-idcard-head{background:#fff;color:#173d67;border-bottom:4px solid #d9b65c}
+.design-minimal .academic-idcard-motto{background:#f5f7fa;color:#173d67}
+.design-portrait .academic-idcard-preview{max-width:350px}
+.design-portrait .academic-idcard-body{flex-direction:column;text-align:center}
+.design-portrait .academic-idcard-body>img,.design-portrait .academic-idcard-placeholder{width:112px;height:132px}
+.design-portrait .academic-idcard-body>div:last-child{justify-items:center}
+@media(max-width:620px){.academic-directory-toolbar>*{width:100%;max-width:none}.academic-idcard-grid{grid-template-columns:1fr}.academic-idcard-preview{max-width:none}.academic-directory-grid{grid-template-columns:1fr}}
+@media print{.academic-directory-toolbar,.academic-idcard-toolbar,.academic-directory-actions,.academic-idcard-preview>.academic-primary-action,.academic-side-nav,.academic-top,.academic-intro,.academic-cloud-status,.academic-section-heading{display:none!important}.academic-directory-grid{grid-template-columns:repeat(2,1fr)}.academic-member-card,.academic-idcard-preview{break-inside:avoid;box-shadow:none}.academic-idcard-grid{grid-template-columns:repeat(2,1fr)}.academic-idcard-preview{max-width:none}}
