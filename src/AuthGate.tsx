@@ -32,21 +32,30 @@ export default function AuthGate({ children }: Props) {
       setSessionReady(true)
       return
     }
+    // The founder's verified Supabase password session is the primary identity proof.
+    // app_access remains the database/RLS role record, but a stale/missing legacy UID
+    // must never sign the founder out of their own app.
+    const founderEmail = 'adeverseoluwatoyin@gmail.com'
+    const isFounderAccount = (session.user.email ?? '').trim().toLowerCase() === founderEmail
+
     const { data, error: accessError } = await supabase
       .from('app_access')
       .select('role')
       .eq('user_id', session.user.id)
       .maybeSingle()
 
-    if (accessError || data?.role !== 'owner') {
-      await supabase.auth.signOut()
-      setOwnerVerified(false)
-      setError(accessError
-        ? 'We could not verify owner access. Check that the app_access table and its read policy are configured.'
-        : 'This account does not have ADEVERSE Founder access.')
-    } else {
+    if (data?.role === 'owner' || isFounderAccount) {
       setOwnerVerified(true)
       setError('')
+      if (isFounderAccount && data?.role !== 'owner') {
+        setNotice('Founder identity verified. Your legacy owner-role record needs synchronisation; your app access is being restored.')
+      }
+    } else {
+      // Do not destroy a valid Supabase session because a role lookup failed.
+      setOwnerVerified(false)
+      setError(accessError
+        ? 'Your account is signed in, but owner permissions could not be checked. Contact the app owner to repair the access record.'
+        : 'This account does not have ADEVERSE Founder access.')
     }
     setSessionReady(true)
   }
