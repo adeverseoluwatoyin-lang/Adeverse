@@ -1,0 +1,50 @@
+name: Build ADEVERSE Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install web and Android dependencies
+        run: npm install
+      - name: Build ADEVERSE web bundle
+        run: npm run build
+      - name: Generate Capacitor Android project
+        run: npx cap add android
+      - name: Install the native device gallery bridge
+        run: |
+          mkdir -p android/app/src/main/java/com/adeverse/app
+          cp native/android/DeviceGalleryPlugin.java android/app/src/main/java/com/adeverse/app/DeviceGalleryPlugin.java
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/java/com/adeverse/app/MainActivity.java')
+          s=p.read_text()
+          s=s.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;')
+          s=s.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(DeviceGalleryPlugin.class);\n        super.onCreate(savedInstanceState);\n    }')
+          p.write_text(s)
+          manifest=Path('android/app/src/main/AndroidManifest.xml')
+          m=manifest.read_text()
+          perms='''    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />\n'''
+          m=m.replace('<application', perms+'    <application', 1)
+          manifest.write_text(m)
+          PY
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adeverse-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
