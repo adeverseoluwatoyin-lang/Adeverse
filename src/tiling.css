@@ -78,3 +78,20 @@
 .tiling-room-viewport.surface-floor .tiling-practical-grid{transform:rotateX(24deg) scale(.94);transform-origin:center 65%;box-shadow:0 35px 30px #0008}
 .tiling-room-viewport.surface-wall .tiling-practical-grid{transform:rotateY(-5deg) rotateX(2deg) scale(.92);transform-origin:center;box-shadow:16px 20px 28px #0008}
 @media(max-width:650px){.tiling-room-viewport{min-height:280px;padding:15px 5px}.tiling-room-viewport.surface-floor .tiling-practical-grid{transform:rotateX(18deg) scale(.92)}}
+
+/* Measured Three.js room renderer */
+.tiling-3d-panel{margin:14px 0 18px;border:1px solid #c5a06a55;border-radius:13px;overflow:hidden;background:#111914}
+.tiling-3d-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 14px;background:#1c281f;border-bottom:1px solid #ffffff18}
+.tiling-3d-heading>div:first-child span,.tiling-3d-heading>div:first-child strong{display:block}
+.tiling-3d-heading>div:first-child span{font-size:8px;letter-spacing:1.3px;color:#d4aa70;font-weight:900}
+.tiling-3d-heading>div:first-child strong{font:17px Georgia;color:#f0eee6;margin-top:5px}
+.tiling-3d-actions{display:flex;gap:5px;flex-wrap:wrap}
+.tiling-3d-actions button,.tiling-3d-foot button{border:1px solid #ffffff25;border-radius:7px;background:#ffffff08;color:#c9d0c5;padding:8px 10px;font-size:9px}
+.tiling-3d-actions button.active{border-color:#d4a568;background:#d4a56820;color:#f1c98f}
+.tiling-3d-canvas{width:100%;height:440px;min-height:300px;background:#c7c5bd;touch-action:pan-y}
+.tiling-3d-canvas canvas{display:block;width:100%;height:100%;outline:none}
+.tiling-3d-info{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 13px;background:#172119;color:#c3cbbf;font-size:9px;border-top:1px solid #ffffff14}
+.tiling-3d-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;color:#8f9b8d;font-size:8px}
+.tiling-3d-foot button{display:flex;align-items:center;gap:6px;padding:6px 8px;color:#d7b17c}
+.tiling-2d-training-label{margin:17px 0 8px;color:#d5ad75;font-size:9px;letter-spacing:1.2px;font-weight:900}
+@media(max-width:650px){.tiling-3d-canvas{height:340px;min-height:300px}.tiling-3d-heading{align-items:flex-start}.tiling-3d-actions{width:100%}.tiling-3d-actions button{flex:1}.tiling-3d-info{display:grid;grid-template-columns:1fr 1fr}.tiling-3d-info span:last-child{grid-column:1/-1}}
