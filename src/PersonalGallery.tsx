@@ -24,6 +24,7 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
   const [notes, setNotes] = useState('')
   const [tags, setTags] = useState('')
   const [slideIndex, setSlideIndex] = useState(0)
+  const [slideshow, setSlideshow] = useState(false)
 
   const load = useCallback(async () => {
     if (!supabase) { setMessage('Supabase is not configured. Add the ADEVERSE Supabase environment variables before using cloud storage.'); return }
@@ -47,6 +48,15 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
   }, [])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (!slideshow || !selected || visible.length < 2) return
+    const timer = window.setInterval(() => {
+      const next = (slideIndex + 1) % visible.length
+      const item = visible[next]
+      if (item) { setSlideIndex(next); setSelected(item); setCaption(item.caption ?? ''); setNotes(item.notes ?? ''); setTags((item.tags ?? []).join(', ')) }
+    }, 3500)
+    return () => window.clearInterval(timer)
+  }, [slideshow, selected, slideIndex, visible])
 
   const visible = useMemo(() => items.filter(item => {
     const matchesType = filter === 'all' || (filter === 'photos' && item.mime_type.startsWith('image/')) || (filter === 'videos' && item.mime_type.startsWith('video/')) || (filter === 'favourites' && item.is_favorite)
@@ -57,6 +67,7 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
   const totalBytes = items.reduce((sum, item) => sum + (item.file_size || 0), 0)
 
   const openItem = (item: GalleryItem) => {
+    setSlideshow(false)
     setSelected(item); setCaption(item.caption ?? ''); setNotes(item.notes ?? ''); setTags((item.tags ?? []).join(', '))
     setSlideIndex(Math.max(0, visible.findIndex(row => row.id === item.id)))
   }
@@ -159,6 +170,6 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
         <div className="gallery-foot"><ShieldCheck size={15}/> Your files are stored in a private bucket. Only your authenticated owner account can access them. <span>{items.length} saved items</span></div>
       </main>
     </section>
-    {selected && <div className="gallery-viewer" role="dialog" aria-modal="true" aria-label="Media details"><div className="gallery-viewer-top"><span>{selected.file_name}</span><div><button onClick={()=>void downloadItem(selected)} aria-label="Download"><ArrowDownToLine size={17}/></button><button onClick={()=>void toggleFavourite(selected)} aria-label="Favourite" className={selected.is_favorite?'is-favourite':''}><Heart size={17} fill={selected.is_favorite?'currentColor':'none'}/></button><button onClick={()=>void deleteItem(selected)} aria-label="Delete"><Trash2 size={17}/></button><button onClick={()=>setSelected(null)} aria-label="Close viewer"><X size={19}/></button></div></div><div className="gallery-viewer-body"><button className="gallery-slide-arrow" onClick={()=>stepSlide(-1)} disabled={visible.length<2}><ChevronLeft/></button><div className="gallery-viewer-media">{selected.mime_type.startsWith('video/')?<video src={selected.url} controls autoPlay/>:<img src={selected.url} alt={selected.caption||selected.file_name}/>}</div><button className="gallery-slide-arrow" onClick={()=>stepSlide(1)} disabled={visible.length<2}><ChevronRight/></button><aside className="gallery-details"><label>Caption<input value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Give this moment a title"/></label><label>Tags<input value={tags} onChange={e=>setTags(e.target.value)} placeholder="family, campus, celebration"/></label><label>Private note<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={4} placeholder="Add a note about this memory..."/></label><button className="gallery-action primary" onClick={()=>void updateItem()} disabled={busy}><Check size={15}/> Save details</button><small>Added {new Date(selected.created_at).toLocaleString()}</small></aside></div></div>}
+    {selected && <div className="gallery-viewer" role="dialog" aria-modal="true" aria-label="Media details"><div className="gallery-viewer-top"><span>{selected.file_name}</span><div><button onClick={()=>setSlideshow(value=>!value)} aria-label={slideshow?'Pause slideshow':'Start slideshow'} title={slideshow?'Pause slideshow':'Start slideshow'}><Play size={16} fill={slideshow?'currentColor':'none'}/></button><button onClick={()=>void downloadItem(selected)} aria-label="Download"><ArrowDownToLine size={17}/></button><button onClick={()=>void toggleFavourite(selected)} aria-label="Favourite" className={selected.is_favorite?'is-favourite':''}><Heart size={17} fill={selected.is_favorite?'currentColor':'none'}/></button><button onClick={()=>void deleteItem(selected)} aria-label="Delete"><Trash2 size={17}/></button><button onClick={()=>{setSlideshow(false);setSelected(null)}} aria-label="Close viewer"><X size={19}/></button></div></div><div className="gallery-viewer-body"><button className="gallery-slide-arrow" onClick={()=>stepSlide(-1)} disabled={visible.length<2}><ChevronLeft/></button><div className="gallery-viewer-media">{selected.mime_type.startsWith('video/')?<video src={selected.url} controls autoPlay/>:<img src={selected.url} alt={selected.caption||selected.file_name}/>}</div><button className="gallery-slide-arrow" onClick={()=>stepSlide(1)} disabled={visible.length<2}><ChevronRight/></button><aside className="gallery-details"><label>Caption<input value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Give this moment a title"/></label><label>Tags<input value={tags} onChange={e=>setTags(e.target.value)} placeholder="family, campus, celebration"/></label><label>Private note<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={4} placeholder="Add a note about this memory..."/></label><button className="gallery-action primary" onClick={()=>void updateItem()} disabled={busy}><Check size={15}/> Save details</button><small>Added {new Date(selected.created_at).toLocaleString()}</small></aside></div></div>}
   </div>
 }
