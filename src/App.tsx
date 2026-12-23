@@ -7,6 +7,7 @@ import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
 import PersonalGallery from './PersonalGallery'
+import ADEVERSEAI from './ADEVERSEAI'
 import VirtualUniverse from './VirtualUniverse'
 import OrientationControl from './OrientationControl'
 import {
@@ -64,6 +65,7 @@ function App() {
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
@@ -100,6 +102,7 @@ function App() {
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'Personal Gallery') { setGalleryOpen(true); setNotice(''); return }
+    if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setNotice('Guest Network activation is intentionally paused until the core ADEVERSE departments are complete.'); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
@@ -233,6 +236,7 @@ function App() {
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
       {galleryOpen && <PersonalGallery onClose={() => { setGalleryOpen(false); setActive('Overview') }} />}
+      {aiOpen && <ADEVERSEAI onClose={() => { setAiOpen(false); setActive('Overview') }} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )
