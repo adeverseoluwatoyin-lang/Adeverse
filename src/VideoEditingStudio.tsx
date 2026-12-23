@@ -20,7 +20,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const [previewUrl,setPreviewUrl]=useState(''),[previewAsset,setPreviewAsset]=useState<Asset|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
  const [ratio,setRatio]=useState('16:9'),[fps,setFps]=useState('30'),[currentTime,setCurrentTime]=useState(0)
  const [beatMarkers,setBeatMarkers]=useState<BeatMarker[]>([]),[snapshots,setSnapshots]=useState<Snapshot[]>([]),[editDna,setEditDna]=useState<EditDNA[]>([])
- const [snapshotLabel,setSnapshotLabel]=useState('Before experimentation'),[dnaName,setDnaName]=useState('My Edit DNA'),[analysing,setAnalysing]=useState(false)
+ const [snapshotLabel,setSnapshotLabel]=useState('Before experimentation'),[dnaName,setDnaName]=useState('My Edit DNA'),[analysing,setAnalysing]=useState(false),[preflight,setPreflight]=useState<any>(null)
  const project=projects.find(p=>p.id===projectId)
  async function load(){
   if(!supabase){setMessage('Supabase is not configured.');return}
