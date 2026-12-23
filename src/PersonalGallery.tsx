@@ -1,177 +1,194 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
-import { supabase } from './lib/supabase'
-import { ArrowDownToLine, ArrowLeft, Camera, Check, ChevronLeft, ChevronRight, FolderPlus, Heart, ImagePlus, LoaderCircle, LockKeyhole, Play, Search, ShieldCheck, Trash2, UploadCloud, X } from 'lucide-react'
+import { Capacitor } from '@capacitor/core'
+import { DeviceGallery } from './device-gallery'
+import { ArrowLeft, Camera, Check, ChevronLeft, ChevronRight, Film, FolderPlus, Heart, Image as ImageIcon, LoaderCircle, LockKeyhole, Pencil, RotateCcw, Save, Search, ShieldCheck, SlidersHorizontal, X } from 'lucide-react'
 
-type Album = { id: string; name: string; description: string | null; created_at: string }
-type GalleryItem = { id: string; album_id: string | null; storage_path: string; file_name: string; mime_type: string; file_size: number; caption: string | null; notes: string | null; tags: string[]; is_favorite: boolean; created_at: string; url?: string }
+type MediaItem = { id: string; fileName: string; mimeType: string; size: number; dateAdded: string; width?: number; height?: number; duration?: number; albumName?: string; thumbnail?: string; url?: string; native?: boolean }
 type Filter = 'all' | 'photos' | 'videos' | 'favourites'
 const formatSize = (bytes: number) => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+const META_KEY = 'adeverse-gallery-local-meta-v1'
 
 export default function PersonalGallery({ onClose }: { onClose: () => void }) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [albums, setAlbums] = useState<Album[]>([])
-  const [items, setItems] = useState<GalleryItem[]>([])
+  const pickerRef = useRef<HTMLInputElement>(null)
+  const [items, setItems] = useState<MediaItem[]>([])
   const [filter, setFilter] = useState<Filter>('all')
-  const [albumFilter, setAlbumFilter] = useState('all')
   const [query, setQuery] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [album, setAlbum] = useState('all')
+  const [albums, setAlbums] = useState<string[]>([])
+  const [favourites, setFavourites] = useState<string[]>([])
+  const [albumMap, setAlbumMap] = useState<Record<string,string>>({})
+  const [selected, setSelected] = useState<MediaItem | null>(null)
+  const [openedUrl, setOpenedUrl] = useState('')
   const [message, setMessage] = useState('')
-  const [selected, setSelected] = useState<GalleryItem | null>(null)
-  const [albumName, setAlbumName] = useState('')
-  const [showAlbumForm, setShowAlbumForm] = useState(false)
-  const [caption, setCaption] = useState('')
-  const [notes, setNotes] = useState('')
-  const [tags, setTags] = useState('')
-  const [slideIndex, setSlideIndex] = useState(0)
-  const [slideshow, setSlideshow] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [offset, setOffset] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const [nativeMode, setNativeMode] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [rotation, setRotation] = useState(0)
+  const [brightness, setBrightness] = useState(100)
+  const [contrast, setContrast] = useState(100)
+  const [saturation, setSaturation] = useState(100)
+  const [localFiles, setLocalFiles] = useState<File[]>([])
+  const [browserUrls, setBrowserUrls] = useState<string[]>([])
 
-  const load = useCallback(async () => {
-    const client = supabase
-    if (!client) { setMessage('Supabase is not configured. Add the ADEVERSE Supabase environment variables before using cloud storage.'); return }
-    setBusy(true); setMessage('')
-    const [albumResult, itemResult] = await Promise.all([
-      client.from('gallery_albums').select('*').order('created_at', { ascending: false }),
-      client.from('gallery_items').select('*').order('created_at', { ascending: false }),
-    ])
-    if (albumResult.error || itemResult.error) {
-      setMessage(`Gallery database is not ready: ${albumResult.error?.message ?? itemResult.error?.message}. Apply migration 017_personal_gallery.sql in Supabase first.`)
-      setBusy(false); return
-    }
-    const rows = (itemResult.data ?? []) as GalleryItem[]
-    const withUrls = await Promise.all(rows.map(async row => {
-      const { data } = await client.storage.from('personal-gallery').createSignedUrl(row.storage_path, 3600)
-      return { ...row, url: data?.signedUrl }
-    }))
-    setAlbums((albumResult.data ?? []) as Album[])
-    setItems(withUrls)
-    setBusy(false)
+  const persistMeta = (nextAlbums: string[], nextFavourites: string[], nextMap: Record<string,string>) => {
+    try { localStorage.setItem(META_KEY, JSON.stringify({ albums: nextAlbums, favourites: nextFavourites, albumMap: nextMap })) } catch { /* local storage may be full */ }
+  }
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(META_KEY) || '{}')
+      setAlbums(Array.isArray(saved.albums) ? saved.albums : [])
+      setFavourites(Array.isArray(saved.favourites) ? saved.favourites : [])
+      setAlbumMap(saved.albumMap && typeof saved.albumMap === 'object' ? saved.albumMap : {})
+    } catch { /* ignore malformed local metadata */ }
   }, [])
 
-  useEffect(() => { void load() }, [load])
-  const visible = useMemo(() => items.filter(item => {
-    const matchesType = filter === 'all' || (filter === 'photos' && item.mime_type.startsWith('image/')) || (filter === 'videos' && item.mime_type.startsWith('video/')) || (filter === 'favourites' && item.is_favorite)
-    const matchesAlbum = albumFilter === 'all' || item.album_id === albumFilter
-    const haystack = [item.file_name, item.caption ?? '', item.notes ?? '', ...(item.tags ?? [])].join(' ').toLowerCase()
-    return matchesType && matchesAlbum && haystack.includes(query.toLowerCase())
-  }), [items, filter, albumFilter, query])
-  const totalBytes = items.reduce((sum, item) => sum + (item.file_size || 0), 0)
-
-  useEffect(() => {
-    if (!slideshow || !selected || visible.length < 2) return
-    const timer = window.setInterval(() => {
-      const next = (slideIndex + 1) % visible.length
-      const item = visible[next]
-      if (item) { setSlideIndex(next); setSelected(item); setCaption(item.caption ?? ''); setNotes(item.notes ?? ''); setTags((item.tags ?? []).join(', ')) }
-    }, 3500)
-    return () => window.clearInterval(timer)
-  }, [slideshow, selected, slideIndex, visible])
-
-
-  const openItem = (item: GalleryItem) => {
-    setSlideshow(false)
-    setSelected(item); setCaption(item.caption ?? ''); setNotes(item.notes ?? ''); setTags((item.tags ?? []).join(', '))
-    setSlideIndex(Math.max(0, visible.findIndex(row => row.id === item.id)))
-  }
-
-  async function uploadFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ''
-    if (!supabase || !files.length) return
-    const { data: auth } = await supabase.auth.getUser()
-    const ownerId = auth.user?.id
-    if (!ownerId) { setMessage('Your owner session has expired. Sign in again before uploading.'); return }
-    setBusy(true); setMessage('')
-    let uploaded = 0
-    for (const file of files) {
-      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) { setMessage(`Skipped ${file.name}: only image and video files are supported.`); continue }
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100)
-      const path = `${ownerId}/${Date.now()}-${crypto.randomUUID()}-${safeName}`
-      const { error: storageError } = await supabase.storage.from('personal-gallery').upload(path, file, { contentType: file.type, upsert: false })
-      if (storageError) { setMessage(`Upload failed for ${file.name}: ${storageError.message}`); continue }
-      const { error: rowError } = await supabase.from('gallery_items').insert({ owner_id: ownerId, album_id: albumFilter === 'all' ? null : albumFilter, storage_path: path, file_name: file.name, mime_type: file.type, file_size: file.size, tags: [] })
-      if (rowError) { await supabase.storage.from('personal-gallery').remove([path]); setMessage(`File uploaded but its record could not be saved: ${rowError.message}`) }
-      else uploaded++
+  const loadDevicePage = useCallback(async (reset = false) => {
+    if (!Capacitor.isNativePlatform()) {
+      setMessage('To show your complete phone gallery automatically, open ADEVERSE in its Android app and grant photo/video access. In this browser you can still open selected files locally—nothing is uploaded.')
+      return
     }
-    const uploadNotice = uploaded ? `${uploaded} file${uploaded === 1 ? '' : 's'} added to your private gallery.` : ''
-    await load()
-    if (uploadNotice) setMessage(uploadNotice)
-  }
+    setBusy(true); setMessage('')
+    try {
+      const access = await DeviceGallery.getAccess()
+      if (!access.images && !access.videos && !access.selected) {
+        const requested = await DeviceGallery.requestAccess()
+        if (!requested.images && !requested.videos && !requested.selected) {
+          setMessage('Media permission was not granted. Allow photo and video access in Android settings to browse your gallery.')
+          setBusy(false); return
+        }
+      }
+      const start = reset ? 0 : offset
+      const result = await DeviceGallery.listMedia({ offset: start, limit: 60, type: 'all' })
+      const rows = result.items.map((item: any) => ({ ...item, native: true, thumbnail: item.thumbnail ? `data:image/jpeg;base64,${item.thumbnail}` : '' })) as MediaItem[]
+      setItems(old => reset ? rows : [...old, ...rows])
+      setOffset(start + rows.length)
+      setHasMore(Boolean(result.hasMore))
+      setNativeMode(true)
+      if (reset && rows.length === 0) setMessage('No photos or videos were found in the media access granted to ADEVERSE.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not read the device gallery.')
+    } finally { setBusy(false) }
+  }, [offset])
 
-  async function createAlbum(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!supabase || !albumName.trim()) return
+  useEffect(() => { void loadDevicePage(true) }, []) // load once on entry
+
+  const visible = useMemo(() => items.filter(item => {
+    const matchesType = filter === 'all' || (filter === 'photos' && item.mimeType.startsWith('image/')) || (filter === 'videos' && item.mimeType.startsWith('video/')) || (filter === 'favourites' && favourites.includes(item.id))
+    const assignedAlbum = albumMap[item.id] || ''
+    const matchesAlbum = album === 'all' || assignedAlbum === album
+    return matchesType && matchesAlbum && `${item.fileName} ${item.albumName || ''}`.toLowerCase().includes(query.toLowerCase())
+  }), [items, filter, favourites, album, albumMap, query])
+
+  async function openItem(item: MediaItem) {
+    setSelected(item); setEditing(false); setRotation(0); setBrightness(100); setContrast(100); setSaturation(100)
+    if (!item.native) { setOpenedUrl(item.url || ''); return }
     setBusy(true)
-    const { data: auth } = await supabase.auth.getUser()
-    const { error } = await supabase.from('gallery_albums').insert({ owner_id: auth.user?.id, name: albumName.trim() })
-    const albumNotice = error ? `Could not create album: ${error.message}` : 'Album created.'
-    if (!error) { setAlbumName(''); setShowAlbumForm(false) }
-    await load()
-    setMessage(albumNotice)
+    try {
+      const result = await DeviceGallery.openMedia({ id: item.id, fileName: item.fileName, mimeType: item.mimeType })
+      setOpenedUrl(Capacitor.convertFileSrc(result.path))
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not open this media file.')
+      setSelected(null)
+    } finally { setBusy(false) }
   }
 
-  async function updateItem() {
-    if (!supabase || !selected) return
-    setBusy(true)
-    const cleanTags = tags.split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 20)
-    const { error } = await supabase.from('gallery_items').update({ caption: caption.trim() || null, notes: notes.trim() || null, tags: cleanTags }).eq('id', selected.id)
-    if (error) setMessage(`Could not save details: ${error.message}`)
-    else { await load(); setMessage('Gallery details saved.'); setSelected(current => current ? { ...current, caption: caption.trim() || null, notes: notes.trim() || null, tags: cleanTags } : null) }
-    setBusy(false)
+  function addBrowserFiles(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files || []).filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'))
+    event.target.value = ''
+    if (!files.length) return
+    browserUrls.forEach(URL.revokeObjectURL)
+    const urls = files.map(file => URL.createObjectURL(file))
+    setLocalFiles(files); setBrowserUrls(urls)
+    setItems(files.map((file, index) => ({ id: `browser-${index}-${file.name}`, fileName: file.name, mimeType: file.type, size: file.size, dateAdded: file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString(), url: urls[index], native: false })))
+    setMessage('These selected files are being viewed locally in this browser session. ADEVERSE has not uploaded them.')
   }
 
-  async function toggleFavourite(item: GalleryItem) {
-    if (!supabase) return
-    const next = !item.is_favorite
-    const { error } = await supabase.from('gallery_items').update({ is_favorite: next }).eq('id', item.id)
-    if (error) setMessage(`Could not update favourite: ${error.message}`)
-    else { setItems(old => old.map(row => row.id === item.id ? { ...row, is_favorite: next } : row)); setSelected(current => current?.id === item.id ? { ...current, is_favorite: next } : current) }
+  function createAlbum() {
+    const name = window.prompt('Name this album:')
+    if (!name?.trim()) return
+    const next = [...new Set([...albums, name.trim().slice(0,60)])]
+    setAlbums(next); persistMeta(next, favourites, albumMap)
+  }
+  function assignAlbum(value: string) {
+    if (!selected) return
+    const next = { ...albumMap }
+    if (value) next[selected.id] = value
+    else delete next[selected.id]
+    setAlbumMap(next); persistMeta(albums, favourites, next)
+  }
+  function toggleFavourite(item: MediaItem) {
+    const next = favourites.includes(item.id) ? favourites.filter(id => id !== item.id) : [...favourites, item.id]
+    setFavourites(next); persistMeta(albums, next, albumMap)
   }
 
-  async function deleteItem(item: GalleryItem) {
-    if (!supabase || !window.confirm(`Permanently delete “${item.file_name}” from your gallery?`)) return
-    setBusy(true)
-    const { error: storageError } = await supabase.storage.from('personal-gallery').remove([item.storage_path])
-    if (storageError) { setMessage(`Could not delete stored file: ${storageError.message}`); setBusy(false); return }
-    const { error } = await supabase.from('gallery_items').delete().eq('id', item.id)
-    const deleteNotice = error ? `File removed from storage, but its record needs cleanup: ${error.message}` : 'File deleted.'
-    if (!error) setSelected(null)
-    await load()
-    setMessage(deleteNotice)
+  async function saveEditedCopy() {
+    if (!selected || !openedUrl || !selected.mimeType.startsWith('image/')) return
+    const image = new Image()
+    image.src = openedUrl
+    await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('Could not load the original image for editing.')) })
+    const canvas = document.createElement('canvas')
+    const sideways = Math.abs(rotation % 180) === 90
+    canvas.width = sideways ? image.naturalHeight : image.naturalWidth
+    canvas.height = sideways ? image.naturalWidth : image.naturalHeight
+    const context = canvas.getContext('2d')
+    if (!context) { setMessage('This device could not start the image editor.'); return }
+    context.translate(canvas.width / 2, canvas.height / 2)
+    context.rotate(rotation * Math.PI / 180)
+    context.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`
+    context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2)
+    const dataUrl = canvas.toDataURL('image/jpeg', .92)
+    if (selected.native && Capacitor.isNativePlatform()) {
+      setBusy(true)
+      try {
+        const saved = await DeviceGallery.saveEditedCopy({ dataUrl, fileName: `ADEVERSE-${selected.fileName.replace(/\.[^.]+$/, '')}-edited.jpg`, mimeType: 'image/jpeg' })
+        setMessage(`Edited copy saved to your phone: ${saved.fileName || 'ADEVERSE Edited'}. The original was not changed.`)
+        await loadDevicePage(true)
+      } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save the edited copy.') }
+      finally { setBusy(false) }
+    } else {
+      const link = document.createElement('a'); link.href = dataUrl; link.download = `ADEVERSE-${selected.fileName.replace(/\.[^.]+$/, '')}-edited.jpg`; link.click()
+      setMessage('Edited copy downloaded. The original was not changed.')
+    }
   }
 
-  async function downloadItem(item: GalleryItem) {
-    if (!supabase) return
-    const { data, error } = await supabase.storage.from('personal-gallery').createSignedUrl(item.storage_path, 60, { download: item.file_name })
-    if (error || !data?.signedUrl) { setMessage(`Download link unavailable: ${error?.message ?? 'Unknown error'}`); return }
-    const anchor = document.createElement('a'); anchor.href = data.signedUrl; anchor.download = item.file_name; anchor.target = '_blank'; anchor.rel = 'noreferrer'; anchor.click()
+  function closeViewer() {
+    setSelected(null); setOpenedUrl(''); setEditing(false)
+    if (Capacitor.isNativePlatform()) void DeviceGallery.clearCache().catch(() => undefined)
   }
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' || event.key === 'Backspace') closeViewer() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selected])
 
-  const stepSlide = (direction: number) => {
-    const next = (slideIndex + direction + visible.length) % visible.length
-    if (visible[next]) openItem(visible[next])
-  }
+  const totalBytes = items.reduce((sum, item) => sum + (item.size || 0), 0)
+  const selectedAlbum = selected ? albumMap[selected.id] || '' : ''
 
   return <div className="gallery-overlay" role="dialog" aria-modal="true" aria-label="Personal Gallery">
     <section className="gallery-workspace">
       <header className="gallery-header">
-        <button className="gallery-back" onClick={onClose}><ArrowLeft size={17}/> <span>Back to ADEVERSE</span></button>
-        <div className="gallery-brand"><span><Camera size={18}/></span><div><strong>PERSONAL GALLERY</strong><small>YOUR PRIVATE VISUAL ARCHIVE</small></div></div>
-        <div className="gallery-private"><LockKeyhole size={13}/> PRIVATE BY DEFAULT</div>
+        <button className="gallery-back" onClick={onClose}><ArrowLeft size={17}/><span>Back to ADEVERSE</span></button>
+        <div className="gallery-brand"><span><Camera size={18}/></span><div><strong>PERSONAL GALLERY</strong><small>LOCAL DEVICE LIBRARY</small></div></div>
+        <div className="gallery-private"><LockKeyhole size={13}/> ON-DEVICE · PRIVATE</div>
         <button className="gallery-close" onClick={onClose} aria-label="Close gallery"><X size={19}/></button>
       </header>
       <main className="gallery-main">
-        <div className="gallery-intro"><div><span className="gallery-kicker">A PLACE FOR THE MOMENTS THAT MATTER</span><h1>Your memories,<br/><em>beautifully kept.</em></h1><p>One private home for your photographs, videos and visual stories.</p></div><div className="gallery-intro-art"><div className="gallery-art-frame frame-one"/><div className="gallery-art-frame frame-two"/><div className="gallery-art-orbit"/></div></div>
-        <div className="gallery-stats"><div><span>ALL MEDIA</span><strong>{items.length.toString().padStart(2,'0')}</strong></div><div><span>ALBUMS</span><strong>{albums.length.toString().padStart(2,'0')}</strong></div><div><span>FAVOURITES</span><strong>{items.filter(item=>item.is_favorite).length.toString().padStart(2,'0')}</strong></div><div><span>STORAGE USED</span><strong>{totalBytes ? formatSize(totalBytes) : '0 KB'}</strong></div></div>
-        <div className="gallery-toolbar"><div className="gallery-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search filenames, captions, tags..."/></div><button className="gallery-action secondary" onClick={()=>setShowAlbumForm(value=>!value)}><FolderPlus size={16}/> New album</button><button className="gallery-action primary" onClick={()=>inputRef.current?.click()} disabled={busy}><UploadCloud size={16}/> Upload media</button><input ref={inputRef} type="file" accept="image/*,video/*" multiple hidden onChange={uploadFiles}/></div>
-        {showAlbumForm && <form className="gallery-album-form" onSubmit={createAlbum}><input value={albumName} onChange={e=>setAlbumName(e.target.value)} placeholder="Album name (e.g. Family, Campus, Trips)" required maxLength={70}/><button type="submit" disabled={busy}>Create album</button><button type="button" onClick={()=>setShowAlbumForm(false)}>Cancel</button></form>}
-        <div className="gallery-filters"><div className="gallery-tabs">{(['all','photos','videos','favourites'] as Filter[]).map(key=><button key={key} className={filter===key?'active':''} onClick={()=>setFilter(key)}>{key==='all'?'Everything':key==='photos'?'Photographs':key==='videos'?'Videos':'Favourites'}</button>)}</div><select value={albumFilter} onChange={e=>setAlbumFilter(e.target.value)}><option value="all">Every album</option>{albums.map(album=><option key={album.id} value={album.id}>{album.name}</option>)}</select></div>
-        {message && <div className="gallery-message" role="status">{message}<button onClick={()=>setMessage('')} aria-label="Dismiss message"><X size={14}/></button></div>}
-        {busy && <div className="gallery-loading"><LoaderCircle className="gallery-spin" size={17}/> Working with your private archive…</div>}
-        {!busy && visible.length===0 ? <div className="gallery-empty"><div><ImagePlus size={27}/></div><h2>Your gallery starts here.</h2><p>Upload photographs or videos, then organise them into albums and add details worth remembering.</p><button className="gallery-action primary" onClick={()=>inputRef.current?.click()}><UploadCloud size={16}/> Add your first memories</button></div> : <div className="gallery-grid">{visible.map(item=><article className="gallery-card" key={item.id}><button className="gallery-thumb" onClick={()=>openItem(item)} aria-label={`Open ${item.file_name}`}>{item.mime_type.startsWith('video/')?<><video src={item.url} muted preload="metadata"/><span className="gallery-video-mark"><Play size={18} fill="currentColor"/></span></>:<img src={item.url} alt={item.caption||item.file_name} loading="lazy"/>}</button><div className="gallery-card-meta"><div><strong>{item.caption||item.file_name}</strong><small>{new Date(item.created_at).toLocaleDateString('en-GB')} · {formatSize(item.file_size)}</small></div><button onClick={()=>void toggleFavourite(item)} className={item.is_favorite?'is-favourite':''} aria-label={item.is_favorite?'Remove favourite':'Add favourite'}><Heart size={16} fill={item.is_favorite?'currentColor':'none'}/></button></div>{item.tags?.length>0&&<div className="gallery-card-tags">{item.tags.slice(0,3).map(tag=><span key={tag}>{tag}</span>)}</div>}</article>)}</div>}
-        <div className="gallery-foot"><ShieldCheck size={15}/> Your files are stored in a private bucket. Only your authenticated owner account can access them. <span>{items.length} saved items</span></div>
+        <div className="gallery-intro"><div><span className="gallery-kicker">YOUR MOMENTS STAY YOURS</span><h1>Your memories,<br/><em>right where they belong.</em></h1><p>Browse your phone's photos and videos without uploading your library to ADEVERSE.</p></div><div className="gallery-intro-art"><div className="gallery-art-frame frame-one"/><div className="gallery-art-frame frame-two"/></div></div>
+        <div className="gallery-stats"><div><span>MEDIA FOUND</span><strong>{items.length.toString().padStart(2,'0')}{hasMore?'+':''}</strong></div><div><span>LOCAL ALBUMS</span><strong>{albums.length.toString().padStart(2,'0')}</strong></div><div><span>FAVOURITES</span><strong>{favourites.length.toString().padStart(2,'0')}</strong></div><div><span>DEVICE MEDIA SIZE</span><strong>{totalBytes?formatSize(totalBytes):'—'}</strong></div></div>
+        <div className="gallery-toolbar"><div className="gallery-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search photos and videos..."/></div><button className="gallery-action secondary" onClick={createAlbum}><FolderPlus size={16}/> New album</button><button className="gallery-action primary" onClick={()=>pickerRef.current?.click()}><ImageIcon size={16}/> Open selected</button><input ref={pickerRef} type="file" accept="image/*,video/*" multiple hidden onChange={addBrowserFiles}/></div>
+        <div className="gallery-filters"><div className="gallery-tabs">{(['all','photos','videos','favourites'] as Filter[]).map(key=><button key={key} className={filter===key?'active':''} onClick={()=>setFilter(key)}>{key==='all'?'Everything':key==='photos'?'Photos':key==='videos'?'Videos':'Favourites'}</button>)}</div><select value={album} onChange={e=>setAlbum(e.target.value)}><option value="all">Every album</option>{albums.map(name=><option key={name} value={name}>{name}</option>)}</select></div>
+        {message && <div className="gallery-message" role="status">{message}<button onClick={()=>setMessage('')} aria-label="Dismiss"><X size={14}/></button></div>}
+        {busy && <div className="gallery-loading"><LoaderCircle className="gallery-spin" size={17}/> Reading your device library…</div>}
+        {!busy && visible.length===0 && <div className="gallery-empty"><div><Camera size={27}/></div><h2>{nativeMode?'No media in this view.':'Your phone gallery is ready to connect.'}</h2><p>{nativeMode?'Try another filter or refresh the device library.':'The full-library view requires the ADEVERSE Android app. You can still open selected photos/videos here, locally, without importing or uploading them.'}</p><button className="gallery-action primary" onClick={()=>nativeMode?void loadDevicePage(true):pickerRef.current?.click()}>{nativeMode?'Refresh gallery':'Choose media on this device'}</button></div>}
+        {visible.length>0 && <div className="gallery-grid">{visible.map(item=><article className="gallery-card" key={item.id}><button className="gallery-thumb" onClick={()=>void openItem(item)} aria-label={`Open ${item.fileName}`}>{item.thumbnail?<img src={item.thumbnail} alt={item.fileName} loading="lazy"/>:item.mimeType.startsWith('video/')?<div className="gallery-local-video"><Film size={28}/></div>:<div className="gallery-local-video"><ImageIcon size={28}/></div>}{item.mimeType.startsWith('video/')&&<span className="gallery-video-mark"><Film size={17}/></span>}</button><div className="gallery-card-meta"><div><strong>{item.fileName}</strong><small>{new Date(item.dateAdded).toLocaleDateString('en-GB')} · {formatSize(item.size)}</small></div><button onClick={()=>toggleFavourite(item)} className={favourites.includes(item.id)?'is-favourite':''} aria-label="Toggle favourite"><Heart size={16} fill={favourites.includes(item.id)?'currentColor':'none'}/></button></div><div className="gallery-card-tags">{albumMap[item.id]&&<span>{albumMap[item.id]}</span>}</div></article>)}</div>}
+        {hasMore && <button className="gallery-load-more" onClick={()=>void loadDevicePage(false)} disabled={busy}>Load more from phone</button>}
+        {localFiles.length>0 && <button className="gallery-load-more" onClick={()=>{browserUrls.forEach(URL.revokeObjectURL);setBrowserUrls([]);setLocalFiles([]);setItems([])}}>Clear browser selection</button>}
+        <div className="gallery-foot"><ShieldCheck size={15}/> Original files remain on your phone. ADEVERSE reads them only after Android permission is granted; it does not upload them. <span>{nativeMode?'DEVICE LIBRARY':'BROWSER MODE'}</span></div>
       </main>
     </section>
-    {selected && <div className="gallery-viewer" role="dialog" aria-modal="true" aria-label="Media details"><div className="gallery-viewer-top"><span>{selected.file_name}</span><div><button onClick={()=>setSlideshow(value=>!value)} aria-label={slideshow?'Pause slideshow':'Start slideshow'} title={slideshow?'Pause slideshow':'Start slideshow'}><Play size={16} fill={slideshow?'currentColor':'none'}/></button><button onClick={()=>void downloadItem(selected)} aria-label="Download"><ArrowDownToLine size={17}/></button><button onClick={()=>void toggleFavourite(selected)} aria-label="Favourite" className={selected.is_favorite?'is-favourite':''}><Heart size={17} fill={selected.is_favorite?'currentColor':'none'}/></button><button onClick={()=>void deleteItem(selected)} aria-label="Delete"><Trash2 size={17}/></button><button onClick={()=>{setSlideshow(false);setSelected(null)}} aria-label="Close viewer"><X size={19}/></button></div></div><div className="gallery-viewer-body"><button className="gallery-slide-arrow" onClick={()=>stepSlide(-1)} disabled={visible.length<2}><ChevronLeft/></button><div className="gallery-viewer-media">{selected.mime_type.startsWith('video/')?<video src={selected.url} controls autoPlay/>:<img src={selected.url} alt={selected.caption||selected.file_name}/>}</div><button className="gallery-slide-arrow" onClick={()=>stepSlide(1)} disabled={visible.length<2}><ChevronRight/></button><aside className="gallery-details"><label>Caption<input value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Give this moment a title"/></label><label>Tags<input value={tags} onChange={e=>setTags(e.target.value)} placeholder="family, campus, celebration"/></label><label>Private note<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={4} placeholder="Add a note about this memory..."/></label><button className="gallery-action primary" onClick={()=>void updateItem()} disabled={busy}><Check size={15}/> Save details</button><small>Added {new Date(selected.created_at).toLocaleString()}</small></aside></div></div>}
+    {selected && <div className="gallery-viewer" role="dialog" aria-modal="true" aria-label="Media viewer"><div className="gallery-viewer-top"><button className="gallery-viewer-back" onClick={closeViewer}><ArrowLeft size={17}/> Back to gallery</button><span>{selected.fileName}</span><div><button onClick={()=>toggleFavourite(selected)} aria-label="Favourite"><Heart size={17} fill={favourites.includes(selected.id)?'currentColor':'none'}/></button>{selected.mimeType.startsWith('image/')&&<button onClick={()=>setEditing(v=>!v)} aria-label="Edit image"><Pencil size={17}/></button>}<button onClick={closeViewer} aria-label="Close"><X size={19}/></button></div></div><div className="gallery-viewer-body"><button className="gallery-slide-arrow" onClick={()=>{const i=visible.findIndex(x=>x.id===selected.id);const next=visible[(i-1+visible.length)%visible.length];if(next)void openItem(next)}} disabled={visible.length<2}><ChevronLeft/></button><div className="gallery-viewer-media">{selected.mimeType.startsWith('video/')?<video src={openedUrl} controls playsInline/>:<img src={openedUrl} alt={selected.fileName} style={{filter:`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`,transform:`rotate(${rotation}deg)`}}/>}</div><button className="gallery-slide-arrow" onClick={()=>{const i=visible.findIndex(x=>x.id===selected.id);const next=visible[(i+1)%visible.length];if(next)void openItem(next)}} disabled={visible.length<2}><ChevronRight/></button><aside className="gallery-details"><label>Album<select value={selectedAlbum} onChange={e=>assignAlbum(e.target.value)}><option value="">No album</option>{albums.map(name=><option key={name} value={name}>{name}</option>)}</select></label>{editing&&<><div className="gallery-editor-title"><SlidersHorizontal size={14}/> IMAGE ADJUSTMENTS</div><label>Rotation <input type="range" min="-180" max="180" step="90" value={rotation} onChange={e=>setRotation(Number(e.target.value))}/></label><label>Brightness {brightness}%<input type="range" min="50" max="160" value={brightness} onChange={e=>setBrightness(Number(e.target.value))}/></label><label>Contrast {contrast}%<input type="range" min="50" max="160" value={contrast} onChange={e=>setContrast(Number(e.target.value))}/></label><label>Saturation {saturation}%<input type="range" min="0" max="200" value={saturation} onChange={e=>setSaturation(Number(e.target.value))}/></label><button className="gallery-action primary" onClick={()=>void saveEditedCopy()} disabled={busy}><Save size={15}/> Save edited copy</button><button className="gallery-action secondary" onClick={()=>{setRotation(0);setBrightness(100);setContrast(100);setSaturation(100)}}><RotateCcw size={14}/> Reset edits</button></>}<small>Original remains untouched. Edits are saved as a separate copy.</small></aside></div></div>}
   </div>
 }
