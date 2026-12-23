@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { Maximize2, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 
 type Props = {
   length: number
@@ -124,11 +124,9 @@ export default function TilingRoom3D(props: Props) {
       color: props.colour, map: texture, bumpMap: texture, bumpScale: props.finish === 'Textured' ? .035 : .012,
       roughness, metalness: 0, envMapIntensity: .65
     })
-    const edgeMaterial = new THREE.MeshStandardMaterial({ color: props.colour, roughness: .8 })
-    const tileGeometry = new THREE.BoxGeometry(1, 1, tileDepth)
     const tileMeshes: THREE.Mesh[] = []
     const addTile = (x: number, y: number, z: number, w: number, h: number, rotation = 0, plane: 'floor' | 'wall' = 'floor') => {
-      const geometry = new THREE.BoxGeometry(w, h, tileDepth)
+      const geometry = plane === 'floor' ? new THREE.BoxGeometry(w, tileDepth, h) : new THREE.BoxGeometry(w, h, tileDepth)
       const mesh = new THREE.Mesh(geometry, tileMaterial)
       mesh.castShadow = true; mesh.receiveShadow = true
       if (plane === 'floor') {
@@ -225,9 +223,8 @@ export default function TilingRoom3D(props: Props) {
       renderer.domElement.removeEventListener('pointerdown', onPointer)
       controls.dispose()
       tileMeshes.forEach(mesh => mesh.geometry.dispose())
-      tileGeometry.dispose()
       texture.dispose()
-      tileMaterial.dispose(); edgeMaterial.dispose(); grout.dispose(); substrate.dispose(); trim.dispose()
+      tileMaterial.dispose(); grout.dispose(); substrate.dispose(); trim.dispose()
       scene.traverse(object => {
         if (object instanceof THREE.Mesh && object.geometry) object.geometry.dispose()
       })
