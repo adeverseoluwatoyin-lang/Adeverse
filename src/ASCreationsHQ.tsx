@@ -4,9 +4,9 @@ import { supabase } from './lib/supabase'
 import { ArrowLeft, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ClipboardList, FileText, FolderKanban, Image, Mail, Plus, Receipt, Search, ShieldCheck, Sparkles, Trash2, Users, Video, WandSparkles, X } from 'lucide-react'
 import './as-creations.css'
 
-type Tab='Overview'|'Projects'|'Clients'|'Studios'|'Office Records'|'Finance'|'Deliveries'|'Templates'
+type Tab='Overview'|'Projects'|'Clients'|'Studios'|'Office Records'|'Finance'|'Deliveries'|'Templates'|'Assets'
 type Row={id:string;[key:string]:any}
-const tabs:Tab[]=['Overview','Projects','Clients','Studios','Office Records','Finance','Deliveries','Templates']
+const tabs:Tab[]=['Overview','Projects','Clients','Studios','Office Records','Finance','Deliveries','Templates','Assets']
 const studios=[
  {name:'Creative Management Office',desc:'Client relationships, enquiries, project coordination and business administration.',icon:Building2},
  {name:'Graphics Design Studio',desc:'Brand identities, flyers, posters, invitations, certificates and design briefs.',icon:Image},
@@ -21,10 +21,10 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  const [tab,setTab]=useState<Tab>('Overview'),[userId,setUserId]=useState<string|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[query,setQuery]=useState('')
  const [clients,setClients]=useState<Row[]>([]),[projects,setProjects]=useState<Row[]>([]),[briefs,setBriefs]=useState<Row[]>([]),[records,setRecords]=useState<Row[]>([]),[finance,setFinance]=useState<Row[]>([]),[deliveries,setDeliveries]=useState<Row[]>([]),[templates,setTemplates]=useState<Row[]>([])
  const [kind,setKind]=useState(''),[editing,setEditing]=useState<Row|null>(null)
- const [form,setForm]=useState<Record<string,string>>({})
- const tables={clients:'as_clients',projects:'as_projects',briefs:'as_creative_briefs',records:'as_office_records',finance:'as_finance_entries',deliveries:'as_deliveries',templates:'as_templates'} as const
- const [data,setData]=useState<Record<keyof typeof tables,Row[]>>({clients:[],projects:[],briefs:[],records:[],finance:[],deliveries:[],templates:[]})
- const setters={clients:setClients,projects:setProjects,briefs:setBriefs,records:setRecords,finance:setFinance,deliveries:setDeliveries,templates:setTemplates}
+ const [form,setForm]=useState<Record<string,string>>({}),[uploadFile,setUploadFile]=useState<File|null>(null),[uploadTitle,setUploadTitle]=useState(''),[uploadProject,setUploadProject]=useState(''),[uploadCategory,setUploadCategory]=useState('Project file')
+ const tables={clients:'as_clients',projects:'as_projects',briefs:'as_creative_briefs',records:'as_office_records',finance:'as_finance_entries',deliveries:'as_deliveries',templates:'as_templates',assets:'as_assets'} as const
+ const [data,setData]=useState<Record<keyof typeof tables,Row[]>>({clients:[],projects:[],briefs:[],records:[],finance:[],deliveries:[],templates:[],assets:[]})
+ const setters={clients:setClients,projects:setProjects,briefs:setBriefs,records:setRecords,finance:setFinance,deliveries:setDeliveries,templates:setTemplates,assets:(v:any)=>setData(d=>({...d,assets:v}))}
  async function load(){
   if(!supabase){setMessage('Supabase is not configured.');setReady(true);return}
   const {data:{user}}=await supabase.auth.getUser()
@@ -52,6 +52,31 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
    templates:{title:'',category:'Proposal',content:''}
   }
   setForm({...defaults[k],...(row??{})} as Record<string,string>)
+ }
+ async function uploadAsset(){
+  if(!supabase||!userId||!uploadFile)return;
+  setBusy(true);setMessage('');
+  const safe=uploadFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path=userId+'/'+Date.now()+'-'+safe;
+  const up=await supabase.storage.from('as-creations-files').upload(path,uploadFile,{upsert:false,contentType:uploadFile.type||'application/octet-stream'});
+  if(up.error){setMessage('Upload failed: '+up.error.message);setBusy(false);return}
+  const db:any=supabase;
+  const ins=await db.from('as_assets').insert({owner_id:userId,project_id:uploadProject||null,title:uploadTitle||uploadFile.name,file_name:uploadFile.name,storage_path:path,mime_type:uploadFile.type||'application/octet-stream',file_size:uploadFile.size,category:uploadCategory});
+  if(ins.error){await supabase.storage.from('as-creations-files').remove([path]);setMessage('File record failed: '+ins.error.message)}
+  else{setUploadFile(null);setUploadTitle('');setUploadProject('');setMessage('File safely added to your private asset library.');await load()}
+  setBusy(false)
+ }
+ async function openAsset(row:Row){
+  if(!supabase)return;
+  const {data,error}=await supabase.storage.from('as-creations-files').createSignedUrl(row.storage_path,300);
+  if(error)setMessage(error.message);else if(data?.signedUrl)window.open(data.signedUrl,'_blank','noopener,noreferrer')
+ }
+ async function deleteAsset(row:Row){
+  if(!supabase||!userId||!window.confirm('Delete this file permanently?'))return;
+  const {error}=await supabase.storage.from('as-creations-files').remove([row.storage_path]);
+  if(error){setMessage(error.message);return}
+  const db:any=supabase;const gone=await db.from('as_assets').delete().eq('id',row.id).eq('owner_id',userId);
+  if(gone.error)setMessage(gone.error.message);else{setMessage('File deleted.');await load()}
  }
  async function save(e:FormEvent){
   e.preventDefault();if(!supabase||!userId)return
@@ -86,8 +111,9 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  const formTitle=kind==='clients'?'Client record':kind==='projects'?'Project / enquiry':kind==='briefs'?'Creative brief':kind==='records'?'Office record':kind==='finance'?'Financial document / entry':kind==='deliveries'?'Client delivery': 'Business template'
  return <div className="as-overlay"><div className="as-shell">
  <header className="as-header"><button className="as-back" onClick={onClose}><ArrowLeft size={16}/> ADEVERSE</button><div className="as-brand"><img src="/as-ifemide-creations-logo.png" alt="A&S Ifemide Creations"/><div><b>A&S IFEMIDE CREATIONS</b><span>TURNING MOMENTS INTO MAGIC.</span></div></div><div className="as-private"><ShieldCheck size={15}/> PRIVATE HQ</div><button className="as-close" onClick={onClose} aria-label="Close"><X/></button></header>
- <div className="as-body"><aside className="as-sidebar"><div className="as-side-brand"><img src="/as-ifemide-creations-logo.png" alt="A&S logo"/><strong>A&S CREATIONS</strong><small>BUSINESS HEADQUARTERS</small></div><nav>{tabs.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>{setTab(t);setKind('');setQuery('')}}>{t==='Overview'?<Building2 size={16}/>:t==='Projects'?<BriefcaseBusiness size={16}/>:t==='Clients'?<Users size={16}/>:t==='Studios'?<WandSparkles size={16}/>:t==='Office Records'?<ClipboardList size={16}/>:t==='Finance'?<Receipt size={16}/>:t==='Deliveries'?<FolderKanban size={16}/>:<FileText size={16}/>} {t}</button>)}</nav><div className="as-sidebar-note">IDEAS INTO EXPERIENCES<br/><b>CRAFTED WITH PURPOSE.</b></div></aside>
+ <div className="as-body"><aside className="as-sidebar"><div className="as-side-brand"><img src="/as-ifemide-creations-logo.png" alt="A&S logo"/><strong>A&S CREATIONS</strong><small>BUSINESS HEADQUARTERS</small></div><nav>{tabs.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>{setTab(t);setKind('');setQuery('')}}>{t==='Overview'?<Building2 size={16}/>:t==='Projects'?<BriefcaseBusiness size={16}/>:t==='Clients'?<Users size={16}/>:t==='Studios'?<WandSparkles size={16}/>:t==='Office Records'?<ClipboardList size={16}/>:t==='Finance'?<Receipt size={16}/>:t==='Deliveries'?<FolderKanban size={16}/>:t==='Assets'?<Image size={16}/>:<FileText size={16}/>} {t}</button>)}</nav><div className="as-sidebar-note">IDEAS INTO EXPERIENCES<br/><b>CRAFTED WITH PURPOSE.</b></div></aside>
  <main className="as-main"><div className="as-topline"><span>CREATIVE BUSINESS · OPERATIONS · CLIENT EXPERIENCE</span><span>{new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</span></div>
+ {tab==='Assets'&&<><div className="as-page-title"><small>PRIVATE CREATIVE FILES</small><h1>Asset Library</h1><p>Keep source files, design drafts, approved artwork and client deliverables organised.</p></div><div className="as-upload-panel"><label>File title<input value={uploadTitle} onChange={e=>setUploadTitle(e.target.value)} placeholder="e.g. Client brand identity final"/></label><label>Project<select value={uploadProject} onChange={e=>setUploadProject(e.target.value)}><option value="">No linked project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label><label>Category<select value={uploadCategory} onChange={e=>setUploadCategory(e.target.value)}>{['Project file','Design draft','Approved artwork','Video','Document','Client delivery','Reference material'].map(x=><option key={x}>{x}</option>)}</select></label><label>Choose file<input type="file" onChange={e=>setUploadFile(e.target.files?.[0]??null)}/></label><button disabled={!uploadFile||busy} onClick={()=>void uploadAsset()}><Plus size={16}/>{busy?'Uploading…':'Upload to private library'}</button><small>Private storage · 50 MB maximum per file. Use only files you have rights to store.</small></div><div className="as-table">{filtered(data.assets).map(row=><article key={row.id}><div><b>{row.title}</b><small>{row.file_name} · {row.category} · {(Number(row.file_size||0)/1024/1024).toFixed(2)} MB</small></div><button onClick={()=>void openAsset(row)}>Open / Download</button><button className="as-delete" onClick={()=>void deleteAsset(row)}><Trash2 size={14}/></button></article>)}{data.assets.length===0&&<p className="as-empty">Your private creative asset library is empty.</p>}</div></>}
  {tab==='Overview'&&<><section className="as-hero"><div><span className="as-kicker">WELCOME TO YOUR CREATIVE HEADQUARTERS</span><h1>Turning moments<br/><em>into magic.</em></h1><p>One organised space to manage clients, creative work, business records and memorable deliveries.</p><button onClick={()=>{setTab('Projects');openForm('projects')}}><Plus size={16}/> Create a project</button></div><img src="/as-ifemide-creations-logo.png" alt="A&S Ifemide Creations emblem"/></section><div className="as-stats"><article><Users/><small>CLIENTS</small><b>{clients.length}</b></article><article><BriefcaseBusiness/><small>PROJECTS</small><b>{allProjects}</b></article><article><ActivityIcon/><small>ACTIVE WORK</small><b>{active}</b></article><article><Receipt/><small>VERIFIED CASHFLOW</small><b>{money(income)}</b></article></div><section className="as-section-head"><div><small>YOUR CREATIVE DEPARTMENTS</small><h2>Six studios. One business.</h2></div></section><div className="as-studio-grid">{studios.map(s=>{const I=s.icon;return <button key={s.name} onClick={()=>{setTab('Studios');setQuery(s.name)}}><I/><b>{s.name}</b><p>{s.desc}</p><span>Open studio →</span></button>})}</div><section className="as-section-head"><div><small>WORK IN MOTION</small><h2>Recent projects</h2></div><button onClick={()=>setTab('Projects')}>View all →</button></section><div className="as-table">{projects.slice(0,5).map(p=><article key={p.id}><div><b>{p.title}</b><small>{p.client_name||'No client'} · {p.department}</small></div><span className={'as-status '+String(p.status).toLowerCase().replaceAll(' ','-')}>{p.status}</span><strong>{money(Number(p.budget))}</strong><button onClick={()=>openForm('projects',p)}>Edit</button></article>)}{projects.length===0&&<p className="as-empty">Your project register is ready for its first entry.</p>}</div></>}
  {tab==='Studios'&&<><div className="as-page-title"><small>CREATIVE DEPARTMENTS</small><h1>Studios & services</h1><p>Each studio is connected to the same client and project registers.</p></div><div className="as-studio-grid">{studios.map(s=>{const I=s.icon;return <article key={s.name}><I/><b>{s.name}</b><p>{s.desc}</p><button onClick={()=>{setTab('Projects');openForm('projects');setForm(old=>({...old,department:s.name,service_type:s.name}))}}>Start work in this studio →</button></article>})}</div><div className="as-callout">Creative production and editing are tracked here as briefs, project stages, review notes and delivery records. Full professional video/photo editing tools are separate production software.</div></>}
  {tab!=='Overview'&&tab!=='Studios'&&<><div className="as-page-title"><small>A&S BUSINESS REGISTER</small><h1>{tab}</h1><p>Search, create, update and maintain your private business records.</p></div><div className="as-toolbar"><div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={'Search '+tab.toLowerCase()+'…'}/></div><button className="as-export" onClick={exportRegister}>Export CSV</button><button onClick={()=>openForm(tab==='Clients'?'clients':tab==='Projects'?'projects':tab==='Office Records'?'records':tab==='Finance'?'finance':tab==='Deliveries'?'deliveries':tab==='Templates'?'templates':'briefs')}><Plus size={16}/> New {tab==='Office Records'?'record':tab==='Finance'?'entry':tab==='Deliveries'?'delivery':tab==='Templates'?'template':tab.slice(0,-1)}</button></div>
