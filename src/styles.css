@@ -44,3 +44,14 @@
 @media(max-width:900px){.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-viewer-body{flex-wrap:wrap}.gallery-details{width:100%;max-height:190px;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr)}.gallery-details .gallery-action{grid-column:1/-1}.gallery-details small{display:none}}
 @media(max-width:600px){.gallery-header{height:60px;gap:8px;padding:0 10px}.gallery-back span,.gallery-private{display:none}.gallery-brand{margin:0 auto}.gallery-intro{min-height:180px;padding:20px}.gallery-intro-art{position:absolute;right:-90px;opacity:.3}.gallery-intro h1{font-size:30px}.gallery-stats{grid-template-columns:repeat(2,1fr)}.gallery-toolbar{flex-wrap:wrap}.gallery-search{flex-basis:100%}.gallery-action{flex:1;padding:0 8px}.gallery-filters{align-items:flex-start;flex-direction:column}.gallery-tabs{width:100%;justify-content:space-between}.gallery-tabs button{padding:8px 9px}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gallery-thumb{height:125px}.gallery-card-meta{padding:8px}.gallery-viewer-body{padding:8px;gap:4px}.gallery-viewer-media{height:48vh;flex-basis:calc(100% - 82px)}.gallery-slide-arrow{width:32px}.gallery-details{max-height:220px;grid-template-columns:1fr}.gallery-foot{align-items:flex-start}.gallery-foot span{display:none}}
 @media(max-width:380px){.gallery-grid{grid-template-columns:1fr}.gallery-thumb{height:190px}.gallery-tabs button{font-size:7px;padding:8px 6px}.gallery-album-form{flex-wrap:wrap}.gallery-album-form input{flex-basis:100%;height:36px}}
+
+/* Local-first device gallery */
+.gallery-local-video{width:100%;height:100%;display:grid;place-items:center;color:var(--muted);background:linear-gradient(145deg,#14294b,#0b172c)}
+.gallery-viewer-top{gap:12px}
+.gallery-viewer-back{display:flex;align-items:center;gap:7px;flex:none;padding:8px 11px;border:1px solid #ffffff2a;border-radius:9px;background:#ffffff12;color:#fff;font-size:9px}
+.gallery-viewer-top>span{flex:1;min-width:0}
+.gallery-details select{width:100%;padding:9px;border:1px solid #ffffff22;border-radius:8px;background:#091326;color:#edf3ff;font:9px 'DM Sans',sans-serif}
+.gallery-editor-title{display:flex;align-items:center;gap:7px;color:#65d4e8;font-size:8px;font-weight:800;letter-spacing:1px}
+.gallery-details input[type=range]{width:100%;accent-color:#36d9e8}
+.gallery-load-more{display:block;margin:18px auto;padding:10px 18px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font-size:9px;font-weight:800}
+.gallery-load-more:disabled{opacity:.5}
