@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { ArrowLeft, Clapperboard, Film, FolderPlus, Music2, Play, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
 import './video-editing-studio.css'
@@ -38,7 +39,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  useEffect(()=>{void load()},[])
  useEffect(()=>{if(projectId)void loadProject(projectId)},[projectId])
  useEffect(()=>()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)},[previewUrl])
- async function createProject(e:React.FormEvent){
+ async function createProject(e:FormEvent){
   e.preventDefault();if(!userId||!title.trim())return
   setBusy(true);const {data,error}=await db.from('video_projects').insert({owner_id:userId,title:title.trim(),description,aspect_ratio:ratio,frame_rate:Number(fps)}).select().single()
   if(error)setMessage(error.message);else{setProjects(old=>[data,...old]);setProjectId(data.id);setTitle('');setDescription('');setMessage('Editing project created.')}
