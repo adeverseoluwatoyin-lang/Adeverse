@@ -17,3 +17,25 @@
 .tiling-grid.pattern-versailles button:nth-child(4n+1){border-radius:50% 2px 2px 2px}
 .tiling-grid.pattern-pinwheel button:nth-child(4n+1),.tiling-grid.pattern-pinwheel button:nth-child(4n+4){border-radius:50% 2px}
 .tiling-grid.pattern-running-bond button:nth-child(10n+1),.tiling-grid.pattern-running-bond button:nth-child(10n+2),.tiling-grid.pattern-running-bond button:nth-child(10n+3),.tiling-grid.pattern-running-bond button:nth-child(10n+4),.tiling-grid.pattern-running-bond button:nth-child(10n+5){transform:translateX(12%)}
+
+.tiling-practical-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(250px,.6fr);gap:18px}
+.tiling-stage-label{display:grid;gap:7px;color:#c7b99f;font-size:10px;font-weight:800;letter-spacing:.8px;margin:12px 0}
+.tiling-stage-label select{max-width:340px;background:#111a14;color:#edf0e8;border:1px solid #ffffff24;border-radius:8px;padding:11px}
+.tiling-practical-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tiling-practical-tools button{background:#ffffff0b;border:1px solid #ffffff25;color:#dfbd8c;padding:9px 11px;border-radius:8px;font-size:10px}
+.tiling-practical-tools span{margin-left:auto;color:#aab5a8;font-size:10px}
+.tiling-practical-grid{aspect-ratio:1;max-width:680px;margin:auto;gap:4px}
+.tiling-practical-grid button{border:1px solid #0005;display:grid;place-items:center;transition:background .15s,transform .15s}
+.tiling-practical-grid button.tile-empty{background:#29332b;border:1px dashed #718071}
+.tiling-practical-grid button.tile-installed{background:linear-gradient(145deg,#ffffff35,transparent 55%),var(--tile-colour);box-shadow:inset 0 0 0 1px #ffffff50,0 1px 3px #0007}
+.tiling-practical-grid button span{font-size:11px;font-weight:900;color:#233126}
+.tiling-practical-footer{display:flex;justify-content:space-between;gap:10px;margin-top:13px;color:#aab5a8;font-size:9px}
+.tiling-practical-footer strong{color:#dfb77e}
+.tiling-practical-score{display:block;font:58px Georgia;color:#e4bd83;margin:20px 0 10px}
+.tiling-practical-score small{font:14px Georgia;color:#aeb9ac}
+.tiling-practical-side>p{font-size:10px;line-height:1.7;color:#aab5a8}
+.tiling-stage-checklist{display:grid;gap:7px;margin-top:20px}
+.tiling-stage-checklist button{display:flex;align-items:center;gap:12px;text-align:left;padding:11px;border:1px solid #ffffff16;border-radius:8px;background:#ffffff05;color:#aeb9ac;font-size:10px}
+.tiling-stage-checklist button.selected{border-color:#d6a76770;background:#d6a76713;color:#e7c18a}
+.tiling-stage-checklist button span{font:13px Georgia;color:#d6a767}
+@media(max-width:800px){.tiling-practical-layout{grid-template-columns:1fr}.tiling-practical-side{order:-1}}
