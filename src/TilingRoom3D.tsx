@@ -315,7 +315,7 @@ export default function TilingRoom3D(props: Props) {
       mesh.scale.x = cut ? Math.max(.08, Math.min(1, Number(props.cutWidths[cell] ?? props.cutWidthCm) / (tileW * 100))) : 1
       if (mesh.userData.plane === 'floor') mesh.rotation.y = Number(mesh.userData.baseRotation ?? 0) + ((props.tileRotations[cell] ?? 0) * Math.PI) / 180
     }
-  }, [props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.tileRotations, props.colour, props.groutColour, props.finish])
+  }, [props.preparedCells, props.adhesiveCells, props.installedTiles, props.groutedCells, props.cutTiles, props.cutWidths, props.cutWidthCm, props.tileRotations, props.colour, props.groutColour, props.finish])
 
   return <section className="tiling-3d-panel">
     <div className="tiling-3d-heading"><div><span>REAL 3D SITE VIEW · MEASURED GEOMETRY</span><strong>Room installation environment</strong></div><div className="tiling-3d-actions"><button type="button" onClick={() => setView('room')} className={view === 'room' ? 'active' : ''}>Full room</button><button type="button" onClick={() => setView('floor')} className={view === 'floor' ? 'active' : ''}>Floor</button><button type="button" onClick={() => setView('walls')} className={view === 'walls' ? 'active' : ''}>Walls</button></div></div>
