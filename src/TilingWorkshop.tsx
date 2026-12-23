@@ -49,14 +49,16 @@ export default function TilingWorkshop({onClose}:{onClose:()=>void}) {
  const [flatnessDeviation,setFlatnessDeviation]=useState('2'),[maxFlatness,setMaxFlatness]=useState('3')
  const practicalStages=['Prepare substrate','Apply adhesive','Lay & align tiles','Grout joints','Final inspection']
  const practicalStageCounts=[preparedCells.length,adhesiveCells.length,installedTiles.length,groutedCells.length,inspectionChecks.length]
- const jointPass=Math.abs(Number(measuredJoint)-Number(targetJoint))<=Number(jointTolerance)
- const lippagePass=Number(measuredLippage)<=Number(maxLippage)
- const coveragePass=Number(adhesiveCoverage)>=Number(minCoverage)
- const flatnessPass=Number(flatnessDeviation)<=Number(maxFlatness)
+ const qualityInputs=[measuredJoint,targetJoint,jointTolerance,measuredLippage,maxLippage,adhesiveCoverage,minCoverage,flatnessDeviation,maxFlatness]
+ const qualityInputsComplete=qualityInputs.every(value=>value.trim()!==''&&Number.isFinite(Number(value))&&Number(value)>=0)
+ const jointPass=qualityInputsComplete&&Math.abs(Number(measuredJoint)-Number(targetJoint))<=Number(jointTolerance)
+ const lippagePass=qualityInputsComplete&&Number(measuredLippage)<=Number(maxLippage)
+ const coveragePass=qualityInputsComplete&&Number(adhesiveCoverage)>=Number(minCoverage)&&Number(adhesiveCoverage)<=100&&Number(minCoverage)<=100
+ const flatnessPass=qualityInputsComplete&&Number(flatnessDeviation)<=Number(maxFlatness)
  const qualityPasses=[jointPass,lippagePass,coveragePass,flatnessPass]
  const workflowScore=Math.min(100,Math.round(preparedCells.length*.15+adhesiveCells.length*.2+installedTiles.length*.35+groutedCells.length*.15+inspectionChecks.length/4*15))
  const practicalScore=Math.max(0,workflowScore-qualityPasses.filter(pass=>!pass).length*5)
- const practicalStageDone=practicalStages.map((_,i)=>practicalStageCounts[i]>=(i===4?4:70))
+ const practicalStageDone=practicalStages.map((_,i)=>i===4?inspectionChecks.length>=4&&qualityPasses.every(Boolean):practicalStageCounts[i]>=70)
  function handlePracticalCell(i:number){
   setSelectedTileIndex(i)
   if(practicalStage==='Prepare substrate')setPreparedCells(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])
@@ -67,7 +69,7 @@ export default function TilingWorkshop({onClose}:{onClose:()=>void}) {
    if(!adhesiveCells.includes(i)){setMessage('Apply adhesive to this section before placing its tile.');return}
    if(tileTool==='Place tile')setInstalledTiles(old=>old.includes(i)?old:[...old,i])
    if(tileTool==='Mark cut'){if(!installedTiles.includes(i)){setMessage('Place a tile before marking it as a cut piece.');return}setCutTiles(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i]);setCutWidths(old=>({...old,[i]:Math.max(1,Number(cutWidthCm)||1)}))}
-   if(tileTool==='Remove tile'){setInstalledTiles(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setTileRotations(old=>{const next={...old};delete next[i];return next})}
+   if(tileTool==='Remove tile'){setInstalledTiles(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
   }else if(practicalStage==='Grout joints'){
    if(!installedTiles.includes(i)){setMessage('Only installed tiles can be grouted.');return}
    setGroutedCells(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])
