@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowDownToLine, ArrowLeft, Camera, Check, ChevronLeft, ChevronRight, Film, FolderPlus, Heart, ImagePlus, LoaderCircle, LockKeyhole, Play, Search, ShieldCheck, Trash2, UploadCloud, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeft, Camera, Check, ChevronLeft, ChevronRight, FolderPlus, Heart, ImagePlus, LoaderCircle, LockKeyhole, Play, Search, ShieldCheck, Trash2, UploadCloud, X } from 'lucide-react'
 
 type Album = { id: string; name: string; description: string | null; created_at: string }
 type GalleryItem = { id: string; album_id: string | null; storage_path: string; file_name: string; mime_type: string; file_size: number; caption: string | null; notes: string | null; tags: string[]; is_favorite: boolean; created_at: string; url?: string }
@@ -80,8 +80,9 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
       if (rowError) { await supabase.storage.from('personal-gallery').remove([path]); setMessage(`File uploaded but its record could not be saved: ${rowError.message}`) }
       else uploaded++
     }
-    if (uploaded) setMessage(`${uploaded} file${uploaded === 1 ? '' : 's'} added to your private gallery.`)
+    const uploadNotice = uploaded ? `${uploaded} file${uploaded === 1 ? '' : 's'} added to your private gallery.` : ''
     await load()
+    if (uploadNotice) setMessage(uploadNotice)
   }
 
   async function createAlbum(event: FormEvent<HTMLFormElement>) {
@@ -90,9 +91,10 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
     setBusy(true)
     const { data: auth } = await supabase.auth.getUser()
     const { error } = await supabase.from('gallery_albums').insert({ owner_id: auth.user?.id, name: albumName.trim() })
-    if (error) setMessage(`Could not create album: ${error.message}`)
-    else { setAlbumName(''); setShowAlbumForm(false); setMessage('Album created.') }
+    const albumNotice = error ? `Could not create album: ${error.message}` : 'Album created.'
+    if (!error) { setAlbumName(''); setShowAlbumForm(false) }
     await load()
+    setMessage(albumNotice)
   }
 
   async function updateItem() {
@@ -101,7 +103,7 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
     const cleanTags = tags.split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 20)
     const { error } = await supabase.from('gallery_items').update({ caption: caption.trim() || null, notes: notes.trim() || null, tags: cleanTags }).eq('id', selected.id)
     if (error) setMessage(`Could not save details: ${error.message}`)
-    else { setMessage('Gallery details saved.'); await load(); setSelected(current => current ? { ...current, caption: caption.trim() || null, notes: notes.trim() || null, tags: cleanTags } : null) }
+    else { await load(); setMessage('Gallery details saved.'); setSelected(current => current ? { ...current, caption: caption.trim() || null, notes: notes.trim() || null, tags: cleanTags } : null) }
     setBusy(false)
   }
 
@@ -119,9 +121,10 @@ export default function PersonalGallery({ onClose }: { onClose: () => void }) {
     const { error: storageError } = await supabase.storage.from('personal-gallery').remove([item.storage_path])
     if (storageError) { setMessage(`Could not delete stored file: ${storageError.message}`); setBusy(false); return }
     const { error } = await supabase.from('gallery_items').delete().eq('id', item.id)
-    if (error) setMessage(`File removed from storage, but its record needs cleanup: ${error.message}`)
-    else { setMessage('File deleted.'); setSelected(null) }
+    const deleteNotice = error ? `File removed from storage, but its record needs cleanup: ${error.message}` : 'File deleted.'
+    if (!error) setSelected(null)
     await load()
+    setMessage(deleteNotice)
   }
 
   async function downloadItem(item: GalleryItem) {
