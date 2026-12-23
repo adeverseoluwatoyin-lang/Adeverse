@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0"
   },
-  "dependencies": {\n    "@capacitor/android": "^8.0.0",\n    "@capacitor/core": "^8.0.0",
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
     "@supabase/supabase-js": "^2.89.0",
     "@vitejs/plugin-react": "^4.3.4",
     "lucide-react": "^0.468.0",
@@ -18,7 +20,8 @@
     "three": "^0.180.0",
     "ara3d": "^0.30.0"
   },
-  "devDependencies": {\n    "@capacitor/cli": "^8.0.0",
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
     "typescript": "~5.6.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
