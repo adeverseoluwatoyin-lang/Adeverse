@@ -19,7 +19,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const project=projects.find(p=>p.id===projectId)
  async function load(){
   if(!supabase){setMessage('Supabase is not configured.');return}
-  const {data:{user}}=await supabase.auth.getUser()
+  const {data:{user}}=await db.auth.getUser()
   if(!user){setMessage('Sign in to use your private editing studio.');return}
   setUserId(user.id)
   const {data,error}=await db.from('video_projects').select('*').order('updated_at',{ascending:false})
@@ -52,15 +52,15 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   if(!allowed.includes(file.type)){setMessage('Unsupported media format. Use MP4, WebM, MOV, MP3, WAV, or common image formats.');return}
   setBusy(true);setMessage('')
   const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=userId+'/'+projectId+'/'+Date.now()+'-'+safe
-  const up=await supabase.storage.from('video-editing-assets').upload(path,file,{contentType:file.type,upsert:false})
+  const up=await db.storage.from('video-editing-assets').upload(path,file,{contentType:file.type,upsert:false})
   if(up.error){setMessage(up.error.message);setBusy(false);return}
   const {error}=await db.from('video_assets').insert({owner_id:userId,project_id:projectId,title:assetTitle||file.name,file_name:file.name,storage_path:path,mime_type:file.type,file_size:file.size})
-  if(error){await supabase.storage.from('video-editing-assets').remove([path]);setMessage(error.message)}
+  if(error){await db.storage.from('video-editing-assets').remove([path]);setMessage(error.message)}
   else{setFile(null);setAssetTitle('');setMessage('Media added to the private project bin.');await loadProject(projectId)}
   setBusy(false)
  }
  async function preview(asset:Asset){
-  const {data,error}=await supabase.storage.from('video-editing-assets').createSignedUrl(asset.storage_path,900)
+  const {data,error}=await db.storage.from('video-editing-assets').createSignedUrl(asset.storage_path,900)
   if(error||!data?.signedUrl){setMessage(error?.message||'Could not open media.');return}
   setPreviewAsset(asset);setPreviewUrl(data.signedUrl)
  }
@@ -79,7 +79,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   if(!window.confirm('Delete this media file and its timeline clips?'))return
   const {error}=await db.from('video_assets').delete().eq('id',asset.id)
   if(error){setMessage(error.message);return}
-  await supabase.storage.from('video-editing-assets').remove([asset.storage_path]);setMessage('Media removed.');await loadProject(projectId)
+  await db.storage.from('video-editing-assets').remove([asset.storage_path]);setMessage('Media removed.');await loadProject(projectId)
  }
  const ordered=useMemo(()=>[...clips].sort((a,b)=>a.track_type.localeCompare(b.track_type)||a.position_seconds-b.position_seconds),[clips])
  return <div className="ve-overlay"><div className="ve-shell">
