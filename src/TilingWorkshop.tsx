@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent, CSSProperties } from 'react'
 import { supabase } from './lib/supabase'
 import TilingRoom3D from './TilingRoom3D'
-import { ArrowLeft, Ruler, Grid3X3, Calculator, BriefcaseBusiness, GraduationCap, Trophy, Save, Plus, Trash2, Printer, CheckCircle2, Hammer, ShieldCheck, Layers3, ClipboardList, UserRound, X } from 'lucide-react'
+import { ArrowLeft, Grid3X3, Calculator, BriefcaseBusiness, GraduationCap, Trophy, Save, Plus, Trash2, Printer, CheckCircle2, Hammer, ShieldCheck, Layers3, ClipboardList, UserRound, X } from 'lucide-react'
 import './tiling.css'
 
 type Tab = 'Workshop' | 'Practical Mode' | 'Estimator' | 'Business Office' | 'Academy' | 'Career'
