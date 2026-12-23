@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { Users, Plus, Search, Phone, Mail, CalendarClock, MessageSquare, Clock3, Save, X, Download } from 'lucide-react'
+import { Users, Plus, Search, Phone, Mail, CalendarClock, MessageSquare, Save, X, Download } from 'lucide-react'
 import './as-client-crm.css'
 
 type Client = { id:string; name:string; phone:string; email:string; address:string; notes:string; relationship_stage:string; lead_source:string; next_follow_up:string|null; last_contacted_at:string|null; created_at:string }
