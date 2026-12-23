@@ -74,10 +74,11 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
  }
  async function deleteAsset(row:Row){
   if(!supabase||!userId||!window.confirm('Delete this file permanently?'))return;
-  const {error}=await supabase.storage.from('as-creations-files').remove([row.storage_path]);
-  if(error){setMessage(error.message);return}
   const db:any=supabase;const gone=await db.from('as_assets').delete().eq('id',row.id).eq('owner_id',userId);
-  if(gone.error)setMessage(gone.error.message);else{setMessage('File deleted.');await load()}
+  if(gone.error){setMessage(gone.error.message);return}
+  const {error}=await supabase.storage.from('as-creations-files').remove([row.storage_path]);
+  if(error)setMessage('Asset record deleted, but storage cleanup needs attention: '+error.message);else setMessage('File deleted.');
+  await load()
  }
  async function save(e:FormEvent){
   e.preventDefault();if(!supabase||!userId)return
