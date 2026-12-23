@@ -67,6 +67,7 @@ export function CustomIdentityCard() {
       {notice && <p role="status">{notice}</p>}
       <button className="executive-create" type="button" onClick={printCard}><Printer size={16}/> Preview / Print custom card</button>
     </div>
+    <div className={'identity-custom-preview '+cardTemplate} style={{'--identity-accent':accent} as React.CSSProperties}><header>{logo&&<img src={logo} alt="Organisation logo"/>}<div><strong>{organisation||'ORGANISATION NAME'}</strong><small>{tagline}</small></div></header><div className="identity-custom-preview-body">{photo?<img src={photo} alt="Cardholder"/>:<span className="identity-custom-avatar">ID</span>}<div><b>{person||'Cardholder name'}</b><strong>{role||'Member / Position'}</strong><small>REFERENCE · {identifier||'Not assigned'}</small></div></div><footer>ORIGINAL PRIVATE DESIGN · NOT A GOVERNMENT CREDENTIAL</footer></div>
     <div className="identity-warning"><strong>Cloning boundary:</strong> You can create an original private card or archive a scan of a card you own. ADEVERSE will not reproduce government IDs, NIN slips, passports, licences, security features or verification codes.</div>
   </section>
 }
