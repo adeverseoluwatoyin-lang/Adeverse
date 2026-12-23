@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { Plus, Printer, Trash2, Receipt, Wallet, TrendingUp, FileText, X, Search, CheckCircle2 } from 'lucide-react'
 import './as-finance.css'
@@ -33,7 +34,7 @@ export default function FinanceBillingOffice(){
  const totals=useMemo(()=>({invoiced:docs.filter(d=>d.document_type==='Invoice').reduce((s,d)=>s+total(d),0),received:payments.reduce((s,p)=>s+Number(p.amount),0),outstanding:docs.filter(d=>d.document_type==='Invoice').reduce((s,d)=>s+due(d),0)}),[docs,lines,payments])
  function newDocument(type='Invoice'){setEditing(null);setSelected(null);setForm({document_type:type,reference_no:ref(type),client_name:'',issue_date:today(),due_date:'',status:'Draft',discount:'0',tax_rate:'0',notes:'',description:'',quantity:'1',unit_price:'0'});setModal('document')}
  function editDocument(d:Doc){const l=lines.filter(x=>x.document_id===d.id);setEditing(d);setSelected(null);setForm({...form,document_type:d.document_type,reference_no:d.reference_no,client_name:d.client_name,issue_date:d.issue_date,due_date:d.due_date||'',status:d.status,discount:String(d.discount),tax_rate:String(d.tax_rate),notes:d.notes,description:l[0]?.description||'',quantity:String(l[0]?.quantity||1),unit_price:String(l[0]?.unit_price||0)});setModal('document')}
- async function saveDocument(e:React.FormEvent){e.preventDefault();if(!supabase||!owner)return;setBusy(true);setMessage('');const db:any=supabase
+ async function saveDocument(e:FormEvent){e.preventDefault();if(!supabase||!owner)return;setBusy(true);setMessage('');const db:any=supabase
   const payload={owner_id:owner,document_type:form.document_type,reference_no:form.reference_no.trim(),client_name:form.client_name.trim(),issue_date:form.issue_date,due_date:form.due_date||null,status:form.status,discount:Number(form.discount)||0,tax_rate:Number(form.tax_rate)||0,notes:form.notes}
   let id=editing?.id
   if(editing){const {error}=await db.from('as_billing_documents').update(payload).eq('id',id).eq('owner_id',owner);if(error){setMessage(error.message);setBusy(false);return}await db.from('as_billing_line_items').delete().eq('document_id',id).eq('owner_id',owner)}
