@@ -61,15 +61,21 @@ export default function TilingWorkshop({onClose}:{onClose:()=>void}) {
  const practicalStageDone=practicalStages.map((_,i)=>i===4?inspectionChecks.length>=4&&qualityPasses.every(Boolean):practicalStageCounts[i]>=70)
  function handlePracticalCell(i:number){
   setSelectedTileIndex(i)
-  if(practicalStage==='Prepare substrate')setPreparedCells(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])
+  if(practicalStage==='Prepare substrate'){
+   const removing=preparedCells.includes(i)
+   setPreparedCells(old=>removing?old.filter(x=>x!==i):[...old,i])
+   if(removing){setAdhesiveCells(old=>old.filter(x=>x!==i));setInstalledTiles(old=>old.filter(x=>x!==i));setGroutedCells(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
+  }
   else if(practicalStage==='Apply adhesive'){
    if(!preparedCells.includes(i)){setMessage('Prepare this section of the substrate before applying adhesive.');return}
-   setAdhesiveCells(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])
+   const removing=adhesiveCells.includes(i)
+   setAdhesiveCells(old=>removing?old.filter(x=>x!==i):[...old,i])
+   if(removing){setInstalledTiles(old=>old.filter(x=>x!==i));setGroutedCells(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
   }else if(practicalStage==='Lay & align tiles'){
    if(!adhesiveCells.includes(i)){setMessage('Apply adhesive to this section before placing its tile.');return}
    if(tileTool==='Place tile')setInstalledTiles(old=>old.includes(i)?old:[...old,i])
    if(tileTool==='Mark cut'){if(!installedTiles.includes(i)){setMessage('Place a tile before marking it as a cut piece.');return}setCutTiles(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i]);setCutWidths(old=>({...old,[i]:Math.max(1,Number(cutWidthCm)||1)}))}
-   if(tileTool==='Remove tile'){setInstalledTiles(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
+   if(tileTool==='Remove tile'){setInstalledTiles(old=>old.filter(x=>x!==i));setGroutedCells(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
   }else if(practicalStage==='Grout joints'){
    if(!installedTiles.includes(i)){setMessage('Only installed tiles can be grouted.');return}
    setGroutedCells(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])
