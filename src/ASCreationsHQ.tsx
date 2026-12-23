@@ -30,7 +30,7 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
   if(!user){setMessage('Sign in to open your private A&S business workspace.');setReady(true);return}
   setUserId(user.id)
   const keys=Object.keys(tables) as (keyof typeof tables)[]
-  const results=await Promise.all(keys.map(k=>supabase!.from(tables[k]).select('*').order('created_at',{ascending:false}).limit(300)))
+  const db:any=supabase;const results=await Promise.all(keys.map(k=>db.from(tables[k]).select('*').order('created_at',{ascending:false}).limit(300)))
   const next={...data}
   results.forEach((r,i)=>{const k=keys[i];if(r.error){setMessage('A&S database is not ready: '+r.error.message+'. Run migration 022.')}else next[k]=(r.data??[]) as Row[]})
   setData(next);setClients(next.clients);setProjects(next.projects);setFinance(next.finance);setReady(true)
