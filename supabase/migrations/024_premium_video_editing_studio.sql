@@ -76,6 +76,37 @@ create policy "video_timeline_owner_all" on public.video_timeline_items for all 
 drop policy if exists "video_sessions_owner_all" on public.video_edit_sessions;
 create policy "video_sessions_owner_all" on public.video_edit_sessions for all to authenticated using (owner_id=auth.uid()) with check (owner_id=auth.uid());
 
+
+-- Enforce same-owner relationships even when a caller submits forged foreign keys.
+create or replace function public.video_studio_enforce_owner_links()
+returns trigger language plpgsql security invoker set search_path = public as $
+begin
+ if tg_table_name='video_assets' then
+  if not exists(select 1 from public.video_projects p where p.id=new.project_id and p.owner_id=new.owner_id) then
+   raise exception 'Video project must belong to the same owner';
+  end if;
+ elsif tg_table_name='video_timeline_items' then
+  if not exists(select 1 from public.video_projects p where p.id=new.project_id and p.owner_id=new.owner_id) then
+   raise exception 'Timeline project must belong to the same owner';
+  end if;
+  if not exists(select 1 from public.video_assets a where a.id=new.asset_id and a.project_id=new.project_id and a.owner_id=new.owner_id) then
+   raise exception 'Timeline media must belong to the same owner and project';
+  end if;
+ elsif tg_table_name='video_edit_sessions' then
+  if not exists(select 1 from public.video_projects p where p.id=new.project_id and p.owner_id=new.owner_id) then
+   raise exception 'Edit session project must belong to the same owner';
+  end if;
+ end if;
+ return new;
+end; $;
+
+drop trigger if exists video_assets_owner_links on public.video_assets;
+create trigger video_assets_owner_links before insert or update of project_id,owner_id on public.video_assets for each row execute function public.video_studio_enforce_owner_links();
+drop trigger if exists video_timeline_owner_links on public.video_timeline_items;
+create trigger video_timeline_owner_links before insert or update of project_id,asset_id,owner_id on public.video_timeline_items for each row execute function public.video_studio_enforce_owner_links();
+drop trigger if exists video_sessions_owner_links on public.video_edit_sessions;
+create trigger video_sessions_owner_links before insert or update of project_id,owner_id on public.video_edit_sessions for each row execute function public.video_studio_enforce_owner_links();
+
 create index if not exists video_projects_owner_updated_idx on public.video_projects(owner_id,updated_at desc);
 create index if not exists video_assets_project_idx on public.video_assets(owner_id,project_id,created_at desc);
 create index if not exists video_timeline_project_position_idx on public.video_timeline_items(owner_id,project_id,position_seconds);
