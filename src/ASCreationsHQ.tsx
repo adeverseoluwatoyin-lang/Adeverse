@@ -60,14 +60,14 @@ export default function ASCreationsHQ({onClose}:{onClose:()=>void}){
   ;['budget','amount_paid','amount'].forEach(k=>{if(k in payload)(payload as any)[k]=Number((payload as any)[k]||0)})
   ;['due_date','deadline','follow_up_date'].forEach(k=>{if((payload as any)[k]==='')(payload as any)[k]=null})
   setBusy(true);setMessage('')
-  const result=editing?await supabase.from(table).update(payload).eq('id',editing.id).eq('owner_id',userId):await supabase.from(table).insert(payload)
+  const db:any=supabase;const result=editing?await db.from(table).update(payload).eq('id',editing.id).eq('owner_id',userId):await db.from(table).insert(payload)
   if(result.error)setMessage('Could not save record: '+result.error.message)
   else{setMessage('Saved to your private A&S records.');setKind('');await load()}
   setBusy(false)
  }
  async function remove(k:keyof typeof tables,row:Row){
   if(!supabase||!userId||!window.confirm('Delete this record permanently?'))return
-  const {error}=await supabase.from(tables[k]).delete().eq('id',row.id).eq('owner_id',userId)
+  const db:any=supabase;const {error}=await db.from(tables[k]).delete().eq('id',row.id).eq('owner_id',userId)
   if(error)setMessage('Could not delete: '+error.message);else{setMessage('Record deleted.');await load()}
  }
  const list=(k:keyof typeof tables)=>filtered(data[k])
