@@ -1029,9 +1029,19 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	measure_button.text = "MEASURE ADHESIVE COMPONENTS"
 	measure_button.pressed.connect(func(): _show_construction_result(construction_sim.measure_adhesive_components(powder_input.value, water_input.value)))
 	box.add_child(measure_button)
+	var mixing_time_input := SpinBox.new()
+	mixing_time_input.min_value = 30
+	mixing_time_input.max_value = 900
+	mixing_time_input.value = 180
+	mixing_time_input.prefix = "Mixing seconds "
+	box.add_child(mixing_time_input)
+	var correct_speed_check := CheckBox.new()
+	correct_speed_check.text = "Mixer speed matches product instructions"
+	correct_speed_check.button_pressed = true
+	box.add_child(correct_speed_check)
 	var mix_button := Button.new()
-	mix_button.text = "MIX WITH PADDLE (3 MIN)"
-	mix_button.pressed.connect(func(): _show_construction_result(construction_sim.mix_with_paddle(180.0, true)))
+	mix_button.text = "MIX MEASURED ADHESIVE WITH PADDLE"
+	mix_button.pressed.connect(func(): _show_construction_result(construction_sim.mix_with_paddle(mixing_time_input.value, correct_speed_check.button_pressed)))
 	box.add_child(mix_button)
 	var slake_button := Button.new()
 	slake_button.text = "SLAKE 10 MIN + REMIX"
