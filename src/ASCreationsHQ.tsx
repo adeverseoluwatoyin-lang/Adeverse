@@ -5,8 +5,9 @@ import { ArrowLeft, BriefcaseBusiness, Building2, CheckCircle2, ClipboardList, F
 import './as-creations.css'
 import ASClientCRM from './ASClientCRM'
 import FinanceBillingOffice from './FinanceBillingOffice'
+import ASCreationsAI from './ASCreationsAI'
 
-type Tab='Overview'|'Projects'|'Clients'|'Client CRM'|'Briefs'|'Studios'|'Office Records'|'Finance'|'Deliveries'|'Templates'|'Assets'
+type Tab='Overview'|'Projects'|'Clients'|'Client CRM'|'Briefs'|'Studios'|'Office Records'|'Finance'|'Deliveries'|'Templates'|'Assets'|'AI Studio'
 type Row={id:string;[key:string]:any}
 const tabs:Tab[]=['Overview','Projects','Clients','Client CRM','Briefs','Studios','Office Records','Finance','Deliveries','Templates','Assets']
 const studios=[
