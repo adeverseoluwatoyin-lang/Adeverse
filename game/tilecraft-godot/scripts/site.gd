@@ -986,6 +986,12 @@ func _load_game_progress() -> void:
 			swept_count += 1
 		if bay.get_meta("adhesive", false):
 			adhesive_count += 1
+		if bool(bay.get_meta("tile_cut", false)):
+			var saved_width := float(bay.get_meta("cut_width_mm", 720.0))
+			if bay.mesh is BoxMesh:
+				var saved_mesh := bay.mesh as BoxMesh
+				saved_mesh.size.x = saved_width / 1000.0 - JOINT
+			bay.position.x = (float(bay.get_meta("grid_x")) - 3.5) * TILE_SIZE - (TILE_SIZE - saved_width / 1000.0) / 2.0
 		if bay.get_meta("installed", false):
 			installed += 1
 			var x: int = bay.get_meta("grid_x")
