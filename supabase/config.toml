@@ -5,3 +5,12 @@ verify_jwt = true
 
 [functions.accept-guest-invitation]
 verify_jwt = true
+
+[functions.adeverse-ai]
+verify_jwt = true
+
+[functions.adeverse-ai-engine]
+verify_jwt = false
+
+[functions.adeverse-ai-memory]
+verify_jwt = false
