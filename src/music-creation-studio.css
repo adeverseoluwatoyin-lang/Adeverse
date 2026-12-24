@@ -23,3 +23,32 @@
 .music-mixer-control{display:flex;align-items:center;gap:7px;min-width:112px;color:#aab4cf;font-size:10px;font-weight:700}.music-mixer-control input{width:78px;accent-color:#a99fff}.music-track-meta{gap:12px}.music-track-meta>button{white-space:nowrap}@media(max-width:760px){.music-mixer-control{min-width:calc(50% - 8px);flex:1}.music-mixer-control input{flex:1;min-width:45px;width:auto}.music-track-meta{gap:8px}}
 
 .music-master-card label{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:14px 0;color:#d6dcf0;font-size:12px}.music-master-card label input[type=range]{grid-column:1/-1;width:100%;accent-color:#a99fff}.music-master-card label strong{color:#b8adff;font-variant-numeric:tabular-nums}.music-master-card p{line-height:1.6}
+
+
+/* ADEVERSE unified creative-workspace system */
+.music-studio-shell{background:#171b21;color:#e8edf2;font-family:Inter,system-ui,sans-serif}
+.music-topbar{height:58px;background:#1d232b;border-color:#343d48;backdrop-filter:none;padding:0 22px}
+.music-back,.music-save{border-radius:7px;background:#29333e;border-color:#465362;color:#e8edf2}
+.music-save{background:#d9e3eb;color:#17212a;border-color:#d9e3eb}
+.music-main{max-width:1600px;padding:16px 20px 36px;display:grid;grid-template-columns:minmax(0,1fr) 290px;grid-template-areas:"hero hero" "project project" "tabs tabs" "work side" "bottom bottom";gap:12px}
+.music-hero{grid-area:hero;min-height:100px;padding:18px 22px;border-radius:9px;background:#222a33;border-color:#3a4652}
+.music-hero h1{font-size:clamp(23px,3vw,34px);margin:8px 0}
+.music-hero-art{width:120px;height:86px;border-radius:8px;background:#303b47;border-color:#526170}
+.music-project-bar{grid-area:project;margin:0;padding:13px;border-radius:8px;background:#202730;border-color:#3a4652;gap:10px}
+.music-tabs{grid-area:tabs;padding:0 0 2px;gap:6px}
+.music-tabs button{border-radius:7px;background:#222a33;border-color:#3b4652;color:#bac5cf;padding:10px 13px}
+.music-tabs button.active{background:#dce5ec;border-color:#dce5ec;color:#1b252e}
+.music-work-panel{grid-area:work;min-width:0;padding:17px;border-radius:9px;background:#202730;border-color:#3a4652}
+.music-panel-heading h2{font-size:19px}
+.music-track{background:#1a2129;border-color:#3a4652;border-radius:8px}
+.music-track.selected{border-color:#9fb3c4}
+.music-track-meta>button:not(:first-child),.music-actions button{background:#2b3540;border-color:#4a5967;color:#e0e7ed;border-radius:7px}
+.music-play{background:#d9e3eb;color:#17212a;border-radius:7px}
+.music-step-grid button{background:#303b47;border-color:#4a5866;border-radius:4px}
+.music-step-grid button.on{background:#8ca6ba;border-color:#c3d1dc;box-shadow:none}
+.music-bottom-grid{grid-area:side;display:flex;flex-direction:column;gap:12px;margin:0}
+.music-projects-card,.music-master-card{background:#202730;border-color:#3a4652;border-radius:9px;padding:15px}
+.music-projects-card button{border-color:#3a4652}
+.music-message{border-radius:7px}
+@media(max-width:900px){.music-main{grid-template-columns:1fr;grid-template-areas:"hero" "project" "tabs" "work" "side"}.music-project-bar{grid-template-columns:1fr 1fr}.music-hero-art{display:none}}
+@media(max-width:600px){.music-main{padding:10px;gap:9px}.music-topbar{height:52px;padding:0 10px}.music-project-bar{grid-template-columns:1fr}.music-work-panel{padding:12px}.music-track-meta{flex-wrap:wrap}.music-track-meta>button:first-child{min-width:100%}.music-track-meta label{max-width:none}.music-step-grid{gap:3px}.music-step-grid button{height:25px}}
