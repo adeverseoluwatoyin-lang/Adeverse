@@ -36,6 +36,11 @@ var contract_accepted := false
 var simulated_cash := 250000.0
 var contract_revenue := 0.0
 var contract_cost := 0.0
+var customer_name_input: LineEdit
+var customer_type_picker: OptionButton
+var property_type_picker: OptionButton
+var contract_reference := 1001
+var accepted_customer := ""
 
 func _ready() -> void:
 	_setup_input()
@@ -200,6 +205,28 @@ func _build_business_desk(layer: CanvasLayer) -> void:
 	var subtitle := Label.new()
 	subtitle.text = "ECONOMY MODE  •  CONTRACT & CUSTOMER DESK"
 	box.add_child(subtitle)
+	var customer_title := Label.new()
+	customer_title.text = "CUSTOMER MODE"
+	customer_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(customer_title)
+	customer_name_input = LineEdit.new()
+	customer_name_input.placeholder_text = "Customer / company name"
+	customer_name_input.text = "Walk-in Customer"
+	box.add_child(customer_name_input)
+	customer_type_picker = OptionButton.new()
+	for customer_type in ["Budget-conscious homeowner", "Standard homeowner", "Luxury homeowner", "Commercial client", "Property developer"]:
+		customer_type_picker.add_item(customer_type)
+	box.add_child(customer_type_picker)
+	property_type_picker = OptionButton.new()
+	for property_type in ["Residential bathroom", "Kitchen", "Living room", "Office / commercial", "Outdoor patio", "School / hospital"]:
+		property_type_picker.add_item(property_type)
+	box.add_child(property_type_picker)
+	var contract_title := Label.new()
+	contract_title.text = "CONTRACT TERMS"
+	contract_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(contract_title)
+	_add_business_input(box, "Completion deadline (game days)", "deadline", 14.0, 1.0, 365.0)
+	_add_business_input(box, "Customer deposit (%)", "deposit", 40.0, 0.0, 100.0)
 	_add_business_input(box, "Project floor area (m²)", "area", 46.0, 1.0, 10000.0)
 	_add_business_input(box, "Tile price per m² (₦)", "tile_price", 8500.0, 0.0, 10000000.0)
 	_add_business_input(box, "Tile waste allowance (%)", "waste", 10.0, 0.0, 50.0)
@@ -267,7 +294,10 @@ func _calculate_project_quote() -> void:
 	current_quote = cost_before_profit + profit
 	contract_cost = cost_before_profit
 	var budget: float = business_inputs["budget"].value
-	quote_output.text = "PROJECT ESTIMATE\nArea: %.2f m² | Tile order incl. waste: %.2f m²\nAdhesive: %d bags (planning estimate)\nTiles: %s\nAdhesive: %s\nGrout: %s\nLabour: %s\nTransport: %s\nOverhead: %s\nTarget profit: %s\nTOTAL QUOTATION: %s\nCustomer budget: %s\n%s" % [area, tile_area, adhesive_bags, _money(tile_cost), _money(adhesive_cost), _money(grout_cost), _money(labour_cost), _money(transport_cost), _money(overhead_cost), _money(profit), _money(current_quote), _money(budget), "Within budget." if current_quote <= budget else "Above budget — negotiate scope, materials or price."]
+	var customer_name := customer_name_input.text.strip_edges()
+	if customer_name.is_empty():
+		customer_name = "Walk-in Customer"
+	quote_output.text = "CUSTOMER QUOTATION\\nClient: %s\\nClient profile: %s\\nProperty: %s\\nArea: %.2f m² | Tile order incl. waste: %.2f m²\\nAdhesive: %d bags (planning estimate)\\nTiles: %s\\nAdhesive: %s\\nGrout: %s\\nLabour: %s\\nTransport: %s\\nOverhead: %s\\nTarget profit: %s\\nTOTAL QUOTATION: %s\\nCustomer budget: %s\\n%s" % [customer_name, customer_type_picker.get_item_text(customer_type_picker.selected), property_type_picker.get_item_text(property_type_picker.selected), area, tile_area, adhesive_bags, _money(tile_cost), _money(adhesive_cost), _money(grout_cost), _money(labour_cost), _money(transport_cost), _money(overhead_cost), _money(profit), _money(current_quote), _money(budget), "Within budget." if current_quote <= budget else "Above budget — negotiate scope, materials or price."]
 	contract_accepted = false
 	contract_status.text = "Quotation prepared. Discuss terms with the customer before accepting."
 
@@ -282,17 +312,27 @@ func _accept_project_contract() -> void:
 	if contract_accepted:
 		contract_status.text = "This contract has already been accepted."
 		return
+	if simulated_cash < contract_cost:
+		contract_status.text = "WORKING CAPITAL WARNING: available cash is below estimated project cost. Secure more capital, reduce scope or negotiate supplier credit before accepting."
+		return
 	contract_accepted = true
 	contract_revenue = current_quote
+	accepted_customer = customer_name_input.text.strip_edges()
+	if accepted_customer.is_empty():
+		accepted_customer = "Walk-in Customer"
+	var deposit_rate: float = business_inputs["deposit"].value / 100.0
+	var deposit_due := contract_revenue * deposit_rate
 	simulated_cash -= contract_cost
-	contract_status.text = "CONTRACT ACCEPTED! Simulated job awarded. Cost budget reserved: %s. Complete the work and pass inspection to earn the contract payment." % _money(contract_cost)
+	simulated_cash += deposit_due
+	contract_reference += 1
+	contract_status.text = "CONTRACT TC-%d ACCEPTED\\nCustomer: %s\\nDeadline: %d game days\\nDeposit received: %s\\nProject costs reserved: %s\\nBalance due after final inspection: %s\\nStatus: ACTIVE." % [contract_reference - 1, accepted_customer, int(business_inputs["deadline"].value), _money(deposit_due), _money(contract_cost), _money(contract_revenue - deposit_due)]
 	_refresh_economy_ledger()
 
 func _refresh_economy_ledger() -> void:
 	if economy_output == null:
 		return
 	var expected_profit := contract_revenue - contract_cost
-	economy_output.text = "Opening business cash: ₦250,000.00\nAvailable cash: %s\nAccepted contract value: %s\nReserved project costs: %s\nProjected contract profit: %s\nCompleted tiles: %d/64.\nAll figures are simulated game currency, not real payments." % [_money(simulated_cash), _money(contract_revenue), _money(contract_cost if contract_accepted else 0.0), _money(expected_profit if contract_accepted else 0.0), installed]
+	economy_output.text = "Opening business cash: ₦250,000.00\\nAvailable cash: %s\\nActive customer: %s\\nContract value: %s\\nProject costs reserved: %s\\nProjected contract profit: %s\\nCompleted tiles: %d/64.\\nCash figures include simulated deposit receipts and reserved costs. No real money is involved." % [_money(simulated_cash), accepted_customer if contract_accepted else "None", _money(contract_revenue), _money(contract_cost if contract_accepted else 0.0), _money(expected_profit if contract_accepted else 0.0), installed]
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
 	var dpad := Control.new()
