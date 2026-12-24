@@ -26,7 +26,7 @@ export function getVisualStyle(clip:any,currentTime:number){
  if(t>duration-d&&out!=='none'){const p=Math.max(0,(duration-t)/d);transition=Math.min(transition,p);if(out==='zoom')scale*=.85+Math.max(0,1-p)*.15}
  const activeTransition=t<d?kind:out
  const wipe=activeTransition==='wipe-left'||activeTransition==='wipe-right'?'inset(0 '+(activeTransition==='wipe-left'?100*(1-transition):0)+'% 0 '+(activeTransition==='wipe-right'?100*(1-transition):0)+'%)':undefined
- return {filter:filters.join(' '),opacity:Math.max(0,Math.min(1,opacity/100*transition)),scale:scale/100,rotation,transition,wipeProgress:transition,wipeDirection:activeTransition==='wipe-left'?'left':activeTransition==='wipe-right'?'right':undefined,transform:'scale('+(scale/100)+') rotate('+rotation+'deg)',clipPath:wipe,cssTransition:'filter .2s ease,opacity .08s linear,transform .08s linear'}
+ return {filter:filters.join(' '),opacity:Math.max(0,Math.min(1,opacity/100*transition)),scale:scale/100,rotation,transitionProgress:transition,wipeProgress:transition,wipeDirection:activeTransition==='wipe-left'?'left':activeTransition==='wipe-right'?'right':undefined,transform:'scale('+(scale/100)+') rotate('+rotation+'deg)',clipPath:wipe,cssTransition:'filter .2s ease,opacity .08s linear,transform .08s linear'}
 }
 export function VisualPreview({clip}:{clip:any}){
  const v=clip?.visual_settings||{}
