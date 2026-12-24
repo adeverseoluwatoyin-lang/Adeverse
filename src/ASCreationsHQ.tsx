@@ -9,7 +9,7 @@ import ASCreationsAI from './ASCreationsAI'
 
 type Tab='Overview'|'Projects'|'Clients'|'Client CRM'|'Briefs'|'Studios'|'Office Records'|'Finance'|'Deliveries'|'Templates'|'Assets'|'AI Studio'
 type Row={id:string;[key:string]:any}
-const tabs:Tab[]=['Overview','Projects','Clients','Client CRM','Briefs','Studios','Office Records','Finance','Deliveries','Templates','Assets']
+const tabs:Tab[]=['Overview','Projects','Clients','Client CRM','Briefs','Studios','Office Records','Finance','Deliveries','Templates','Assets','AI Studio']
 const studios=[
  {name:'Creative Management Office',desc:'Client relationships, enquiries, project coordination and business administration.',icon:Building2},
  {name:'Graphics Design Studio',desc:'Brand identities, flyers, posters, invitations, certificates and design briefs.',icon:Image},
