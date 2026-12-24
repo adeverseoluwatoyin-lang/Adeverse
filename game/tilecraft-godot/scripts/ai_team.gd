@@ -169,7 +169,7 @@ func _send() -> void:
 		messages = messages.slice(messages.size() - 16)
 	var role: Dictionary = ROLES[active_role]
 	var payload := {
-		"message": prompt,
+		"message": "SPECIALIST ROLE INSTRUCTIONS: " + str(role.persona) + "\nRECENT CONVERSATION: " + str(messages.slice(0, messages.size() - 1).slice(-6)) + "\nCURRENT PLAYER MESSAGE: " + prompt,
 		"role": str(role.name),
 		"persona": str(role.persona),
 		"history": messages.slice(0, messages.size() - 1),
