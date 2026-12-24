@@ -75,8 +75,13 @@ var character_left_arm: MeshInstance3D
 var character_right_arm: MeshInstance3D
 var character_time := 0.0
 var character_visual: Node3D
+var current_mode := "CAREER"
+var mode_objective_label: Label
 
 func _ready() -> void:
+	var start_config := ConfigFile.new()
+	if start_config.load("user://tilecraft_start.cfg") == OK:
+		current_mode = str(start_config.get_value("session", "mode", "CAREER")).to_upper()
 	_setup_input()
 	business_sim.load_state()
 	construction_sim.load_state()
@@ -88,6 +93,7 @@ func _ready() -> void:
 	_load_game_progress()
 	_build_player()
 	_build_hud()
+	_apply_mode_start_page()
 	if environment_picker_ref != null:
 		for i in environment_picker_ref.item_count:
 			if environment_picker_ref.get_item_text(i) == construction_sim.environment:
@@ -343,9 +349,13 @@ func _build_hud() -> void:
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var title := Label.new()
-	title.text = "TILECRAFT  /  TRAINING SITE"
+	title.text = "TILECRAFT  /  " + current_mode + " MODE"
 	title.add_theme_font_size_override("font_size", 18)
 	box.add_child(title)
+	mode_objective_label = Label.new()
+	mode_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mode_objective_label.add_theme_color_override("font_color", Color("#f0c16b"))
+	box.add_child(mode_objective_label)
 	hud_label = Label.new()
 	box.add_child(hud_label)
 	status_label = Label.new()
@@ -380,7 +390,7 @@ func _build_hud() -> void:
 	layer.add_child(crosshair)
 	if DisplayServer.is_touchscreen_available():
 		_build_touch_controls(layer)
-	_show_gameplay_page("SITE")
+	_refresh_mode_objective()
 	_refresh_hud()
 
 func _build_gameplay_navigation(layer: CanvasLayer) -> void:
@@ -402,6 +412,32 @@ func _build_gameplay_navigation(layer: CanvasLayer) -> void:
 		button.custom_minimum_size.y = 44
 		button.pressed.connect(func(): _show_gameplay_page(page))
 		menu.add_child(button)
+
+func _apply_mode_start_page() -> void:
+	match current_mode:
+		"CAREER":
+			_show_gameplay_page("CONSTRUCTION")
+		"FREE BUILD":
+			_show_gameplay_page("SITE")
+		"BUSINESS":
+			_show_gameplay_page("BUSINESS")
+		_:
+			current_mode = "CAREER"
+			_show_gameplay_page("CONSTRUCTION")
+	_refresh_mode_objective()
+
+func _refresh_mode_objective() -> void:
+	if not is_instance_valid(mode_objective_label):
+		return
+	match current_mode:
+		"CAREER":
+			mode_objective_label.text = "CAREER OBJECTIVE: Complete the professional tiling workflow, pass inspection and build your reputation.\\nProgress: %d / 64 floor tiles installed." % installed
+		"FREE BUILD":
+			mode_objective_label.text = "FREE BUILD: Explore the site, choose an environment and experiment with construction tools. No career deadline."
+		"BUSINESS":
+			mode_objective_label.text = "BUSINESS OBJECTIVE: Prepare a customer quotation, accept a viable contract, manage stock and grow your company."
+		_:
+			mode_objective_label.text = "Follow the highlighted task and explore the site."
 
 func _show_gameplay_page(page: String) -> void:
 	if is_instance_valid(gameplay_hud_panel):
