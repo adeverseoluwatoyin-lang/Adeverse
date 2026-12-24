@@ -37,7 +37,7 @@ async function readMediaDuration(file:File):Promise<number|null>{
 }
 
 export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
- const [userId,setUserId]=useState(''),[projects,setProjects]=useState<Project[]>([]),[projectId,setProjectId]=useState(''),[assets,setAssets]=useState<Asset[]>([]),[clips,setClips]=useState<Clip[]>([])
+ const [userId,setUserId]=useState(''),[projects,setProjects]=useState<Project[]>([]),[projectId,setProjectId]=useState(''),[assets,setAssets]=useState<Asset[]>([]),[clips,setClips]=useState<Clip[]>([]),[galleryItems,setGalleryItems]=useState<any[]>([]),[gallerySelection,setGallerySelection]=useState('')
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[file,setFile]=useState<File|null>(null),[assetTitle,setAssetTitle]=useState('')
  const [previewUrl,setPreviewUrl]=useState(''),[previewAsset,setPreviewAsset]=useState<Asset|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[isPlaying,setIsPlaying]=useState(false)
  const videoRef=useRef<HTMLVideoElement|null>(null),audioRef=useRef<HTMLAudioElement|null>(null)
@@ -56,6 +56,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   const {data:{user}}=await db.auth.getUser()
   if(!user){setMessage('Sign in to use your private editing studio.');return}
   setUserId(user.id)
+  const {data:galleryData}=await db.from('personal_gallery_items').select('*').order('created_at',{ascending:false}).limit(100);setGalleryItems(galleryData??[])
   const {data,error}=await db.from('video_projects').select('*').order('updated_at',{ascending:false})
   if(error){setMessage('Run migration 024 first: '+error.message);return}
   const list=(data??[]) as Project[];setProjects(list)
@@ -149,6 +150,21 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   setBusy(true);const {data,error}=await db.from('video_projects').insert({owner_id:userId,title:title.trim(),description,aspect_ratio:ratio,frame_rate:Number(fps)}).select().single()
   if(error)setMessage(error.message);else{setProjects(old=>[data,...old]);setProjectId(data.id);setTitle('');setDescription('');setMessage('Editing project created.')}
   setBusy(false)
+ }
+ async function importFromPersonalGallery(){
+  const item=galleryItems.find(x=>x.id===gallerySelection);if(!item)return
+  const {data,error}=await db.storage.from('personal-gallery').createSignedUrl(item.storage_path,900)
+  if(error||!data?.signedUrl){setMessage(error?.message||'Could not open Personal Gallery file.');return}
+  const response=await fetch(data.signedUrl);if(!response.ok){setMessage('Could not download selected gallery file.');return}
+  const blob=await response.blob();setFile(new File([blob],item.file_name,{type:item.mime_type||blob.type}));setAssetTitle(item.title||item.file_name);setMessage('Media imported from Personal Gallery. Tap Add to place it in this project.')
+ }
+ async function saveRenderedToGallery(blob:Blob,name:string){
+  const path=userId+'/'+Date.now()+'-'+name.replace(/[^a-zA-Z0-9._-]/g,'_')
+  const up=await db.storage.from('personal-gallery').upload(path,blob,{contentType:blob.type||'application/octet-stream'})
+  if(up.error)throw new Error(up.error.message)
+  const ins=await db.from('personal_gallery_items').insert({owner_id:userId,title:name.replace(/\.[^.]+$/,''),file_name:name,storage_path:path,mime_type:blob.type||'application/octet-stream',file_size:blob.size,source_workspace:'video_editor'}).select().single()
+  if(ins.error){await db.storage.from('personal-gallery').remove([path]);throw new Error(ins.error.message)}
+  setGalleryItems(old=>[ins.data,...old])
  }
  async function upload(){
   if(!file||!projectId||!userId)return
@@ -399,9 +415,10 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
    recorder.stop()
    const blob=await finished
    if(blob.size<1024)throw new Error('The rendered file is empty. Check the source media and try again.')
-   const ext=mime.includes('mp4')?'mp4':'webm',url=URL.createObjectURL(blob),link=document.createElement('a')
-   link.href=url;link.download=(project?.title||'ADEVERSE-Video').replace(/[^a-z0-9-_]+/gi,'-')+'-final.'+ext;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),60000)
-   setRenderProgress(100);setMessage('Video export complete · '+ext.toUpperCase()+' · '+(blob.size/1024/1024).toFixed(1)+' MB. Audio tracks were mixed into the export.')
+   const ext=mime.includes('mp4')?'mp4':'webm',fileName=(project?.title||'ADEVERSE-Video').replace(/[^a-z0-9-_]+/gi,'-')+'-final.'+ext,url=URL.createObjectURL(blob),link=document.createElement('a')
+   link.href=url;link.download=fileName;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),60000)
+   await saveRenderedToGallery(blob,fileName)
+   setRenderProgress(100);setMessage('Video export complete and saved to Personal Gallery · '+ext.toUpperCase()+' · '+(blob.size/1024/1024).toFixed(1)+' MB.')
   }catch(error){if(recorder&&recorder.state!=='inactive')recorder.stop();setMessage(error instanceof Error?error.message:'Video render failed.')}
   finally{cleanupVideos.forEach(v=>{v.pause();v.removeAttribute('src');v.load()});if(audioContext)await audioContext.close().catch(()=>{});setRendering(false)}
  }
@@ -516,7 +533,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
      <div className="ve-library-heading"><h2>{libraryTab}</h2><span>{libraryTab==='Media'?assets.length+' items':libraryTab==='Audio'?assets.filter(a=>a.mime_type.startsWith('audio/')).length+' audio files':'Workspace'}</span></div>
      {libraryTab==='Media'||libraryTab==='Audio'?<>
       <input className="ve-search" placeholder="Search media…" onChange={e=>setSearchMedia(e.target.value.toLowerCase())}/>
-      <label className="ve-import-button"><Upload size={15}/> Import media<input type="file" accept={libraryTab==='Audio'?'audio/*':'video/*,audio/*,image/*'} onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
+      <select aria-label="Import from Personal Gallery" value={gallerySelection} onChange={e=>setGallerySelection(e.target.value)}><option value="">Personal Gallery</option>{galleryItems.map(x=><option key={x.id} value={x.id}>{x.title||x.file_name}</option>)}</select><button className="ve-import-button" disabled={!gallerySelection||!projectId} onClick={()=>void importFromPersonalGallery()}>Import gallery file</button><label className="ve-import-button"><Upload size={15}/> Import media<input type="file" accept={libraryTab==='Audio'?'audio/*':'video/*,audio/*,image/*'} onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
       {file&&<div className="ve-pending-file"><span>{file.name}</span><button disabled={busy||!projectId} onClick={()=>void upload()}>{busy?'Adding…':'Add'}</button></div>}
       <div className="ve-media-grid">{assets.filter(a=>(libraryTab!=='Audio'||a.mime_type.startsWith('audio/'))&&((a.title+' '+a.file_name).toLowerCase().includes(searchMedia))).map(a=><article key={a.id} className={previewAsset?.id===a.id?'selected':''}><button className="ve-media-thumb" onClick={()=>void preview(a)}>{a.mime_type.startsWith('audio/')?<Music2/>:a.mime_type.startsWith('image/')?<Film/>:<Video/>}<small>{a.mime_type.split('/')[1]?.toUpperCase()}</small></button><b title={a.title}>{a.title}</b><div><button onClick={()=>void preview(a)}>Preview</button><button onClick={()=>void addToTimeline(a)}><Plus size={13}/> Add</button><button onClick={()=>void deleteAsset(a)} aria-label={'Delete '+a.title}><Trash2 size={12}/></button></div></article>)}</div>
       {!assets.length&&<p className="ve-empty">Import footage, audio and images to start your edit.</p>}
