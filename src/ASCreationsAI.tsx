@@ -29,13 +29,17 @@ export default function ASCreationsAI(){
  const [history,setHistory]=useState<{id:string;title:string;assistant_key:string}[]>([])
  const current=useMemo(()=>assistants.find(a=>a.key===assistantKey)||assistants[0],[assistantKey])
  async function loadHistory(){
-  const {data,error}=await supabase.from('as_ai_conversations').select('id,title,assistant_key').order('updated_at',{ascending:false}).limit(30)
+  const client=supabase
+  if(!client){setNotice('Supabase is not configured.');return}
+  const {data,error}=await client.from('as_ai_conversations').select('id,title,assistant_key').order('updated_at',{ascending:false}).limit(30)
   if(error){setNotice('AI history unavailable. Run migration 031 first. '+error.message);return}
   setHistory(data||[])
  }
  async function openConversation(id:string,key:string){
+  const client=supabase
+  if(!client){setNotice('Supabase is not configured.');return}
   setAssistantKey(key);setConversationId(id);setNotice('')
-  const {data,error}=await supabase.from('as_ai_messages').select('id,role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(100)
+  const {data,error}=await client.from('as_ai_messages').select('id,role,content').eq('conversation_id',id).order('created_at',{ascending:true}).limit(100)
   if(error){setNotice(error.message);return}
   setMessages((data||[]) as ChatMessage[])
  }
@@ -44,10 +48,12 @@ export default function ASCreationsAI(){
  async function send(e?:FormEvent){
   e?.preventDefault()
   const prompt=input.trim()
+  const client=supabase
+  if(!client){setNotice('Supabase is not configured.');return}
   if(!prompt||busy)return
   setMessages(old=>[...old,{role:'user',content:prompt}]);setInput('');setBusy(true);setNotice('')
   try{
-   const {data,error}=await supabase.functions.invoke('as-creations-ai',{body:{assistant_key:assistantKey,message:prompt,conversation_id:conversationId||null}})
+   const {data,error}=await client.functions.invoke('as-creations-ai',{body:{assistant_key:assistantKey,message:prompt,conversation_id:conversationId||null}})
    if(error)throw error
    if(data?.error)throw new Error(data.error)
    setMessages(old=>[...old,{role:'assistant',content:data.answer}])
