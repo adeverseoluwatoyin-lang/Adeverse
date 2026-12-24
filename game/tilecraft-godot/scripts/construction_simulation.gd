@@ -46,6 +46,21 @@ var project_milestones: Array[String] = []
 var material_waste_percent := 0.0
 
 
+func get_environment_brief() -> Dictionary:
+	var briefs := {
+		"Training Workshop": {"focus": "Foundations, tool handling and repeatable workmanship.", "checks": ["Clean and sound substrate", "Straight reference lines", "Consistent joints and lippage", "Coverage and final inspection"], "risk": "Keep walkways clear and store tools safely."},
+		"Bathroom": {"focus": "Wet-area tiling with drainage and waterproofing.", "checks": ["Two compatible waterproofing coats", "Corners, penetrations and drain sealed", "Falls toward drain verified", "Slip resistance and movement joints"], "risk": "Never tile over uncured waterproofing or an unverified wet-area substrate."},
+		"Kitchen": {"focus": "Kitchen floor and splash-zone finishes.", "checks": ["Grease-free substrate", "Water-resistant detailing at sink", "Cabinet and appliance transitions", "Movement joints at perimeters"], "risk": "Protect finished cabinets and isolate work around water and electricity."},
+		"Office": {"focus": "Occupied workplace floor installation.", "checks": ["Furniture and services protected", "Flatness across long sightlines", "Doorway and threshold transitions", "Safe staged access"], "risk": "Control dust, noise and access for building occupants."},
+		"Commercial Hall": {"focus": "Large-format public flooring and traffic durability.", "checks": ["Set-out from primary sightlines", "Batch and shade consistency", "Movement joints and transitions", "High-traffic slip and wear suitability"], "risk": "Plan barriers, curing time and safe pedestrian diversions."},
+		"Outdoor Patio": {"focus": "Exterior paving, drainage and weather exposure.", "checks": ["Stable exterior-rated base", "Positive drainage away from buildings", "Frost and weather suitability where relevant", "Exterior movement joints"], "risk": "Do not trap water beneath paving or create falls toward the building."},
+		"School": {"focus": "Durable, maintainable institutional flooring.", "checks": ["Safe slip resistance", "Robust transitions and edges", "Low-maintenance grout selection", "Phased work and access control"], "risk": "Keep students and staff outside the active work zone."},
+		"Hospital": {"focus": "Hygienic, cleanable healthcare finishes.", "checks": ["Approved hygienic finish system", "Sealed and cleanable junction details", "Low-porosity grout and tile suitability", "Infection-control work-zone plan"], "risk": "Follow facility infection-control and approved material requirements."},
+		"Luxury Residence": {"focus": "Premium finish, alignment and material presentation.", "checks": ["Dry layout and vein/shade planning", "Symmetrical cuts at visible edges", "Consistent joint width and lippage", "Surface protection after installation"], "risk": "Confirm natural-stone compatibility and sealing requirements before installation."}
+	}
+	return briefs.get(environment, briefs["Training Workshop"])
+
+
 func select_environment(value: String) -> Dictionary:
 	if not ENVIRONMENTS.has(value):
 		return {"ok": false, "reason": "Unknown environment."}
