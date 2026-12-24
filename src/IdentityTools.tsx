@@ -38,7 +38,7 @@ export function NinReferenceCard() {
         <label>Surname<input value={surname} maxLength={60} onChange={e=>setSurname(e.target.value)} placeholder="Surname"/></label>
         <label>First name<input value={firstName} maxLength={60} onChange={e=>setFirstName(e.target.value)} placeholder="First name"/></label>
         <label>Middle name<input value={middleName} maxLength={60} onChange={e=>setMiddleName(e.target.value)} placeholder="Middle name (optional)"/></label>
-        <label>Date of birth<input type="date" value={dob} onChange={e=>setDob(e.target.value}/></label>
+        <label>Date of birth<input type="date" value={dob} onChange={e=>setDob(e.target.value)}/></label>
         <label>Sex / Gender<select value={gender} onChange={e=>setGender(e.target.value)}><option value="">Select</option><option>Male</option><option>Female</option><option>Other / not specified</option></select></label>
       </div>
       <label>11-digit NIN<div className="nin-input"><input inputMode="numeric" autoComplete="off" maxLength={11} value={nin} onChange={e=>setNin(e.target.value.replace(/\\D/g,'').slice(0,11))} placeholder="Enter your NIN on this device"/><button type="button" onClick={()=>setShow(v=>!v)} aria-label={show?'Mask NIN':'Reveal NIN'}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
