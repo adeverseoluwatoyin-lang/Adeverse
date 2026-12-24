@@ -62,6 +62,7 @@ var worker_role_input: LineEdit
 var environment_prop_root: Node3D
 var environment_picker_ref: OptionButton
 var construction_career_label: Label
+var current_construction_contract_id := ""
 
 func _ready() -> void:
 	_setup_input()
@@ -1185,6 +1186,61 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	advance_day_button.text = "ADVANCE PROJECT BY 1 DAY"
 	advance_day_button.pressed.connect(func(): _show_construction_result(construction_sim.advance_project_day(1)))
 	box.add_child(advance_day_button)
+
+	var project_heading := Label.new()
+	project_heading.text = "CLIENT CONTRACT & PROJECT MANAGEMENT"
+	project_heading.add_theme_font_size_override("font_size", 16)
+	box.add_child(project_heading)
+	var project_client_input := LineEdit.new()
+	project_client_input.placeholder_text = "Client / company name"
+	project_client_input.text = "Walk-in Client"
+	box.add_child(project_client_input)
+	var project_type_picker := OptionButton.new()
+	for project_type in ["Bathroom renovation", "Kitchen flooring", "Office fit-out", "Commercial flooring", "Outdoor patio", "School facility", "Hospital facility", "Luxury residence"]:
+		project_type_picker.add_item(project_type)
+	box.add_child(project_type_picker)
+	var project_area_input := SpinBox.new()
+	project_area_input.min_value = 1
+	project_area_input.max_value = 100000
+	project_area_input.value = 24
+	project_area_input.prefix = "Project area m² "
+	box.add_child(project_area_input)
+	var project_days_input := SpinBox.new()
+	project_days_input.min_value = 1
+	project_days_input.max_value = 365
+	project_days_input.value = 14
+	project_days_input.prefix = "Deadline days "
+	box.add_child(project_days_input)
+	var project_budget_input := SpinBox.new()
+	project_budget_input.min_value = 1000
+	project_budget_input.max_value = 1000000000
+	project_budget_input.step = 1000
+	project_budget_input.value = 450000
+	project_budget_input.prefix = "Contract budget ₦ "
+	box.add_child(project_budget_input)
+	var accept_project_button := Button.new()
+	accept_project_button.text = "ACCEPT NEW CONSTRUCTION CONTRACT"
+	accept_project_button.pressed.connect(func():
+		var result: Dictionary = construction_sim.accept_contract(project_client_input.text, project_type_picker.get_item_text(project_type_picker.selected), project_area_input.value, int(project_days_input.value), project_budget_input.value)
+		if result.get("ok", false):
+			current_construction_contract_id = str(result["contract"]["id"])
+			construction_sim.start_contract_schedule(int(project_days_input.value))
+			result["message"] = "Contract %s accepted. Project schedule started." % current_construction_contract_id
+		_show_construction_result(result)
+	)
+	box.add_child(accept_project_button)
+	var complete_project_button := Button.new()
+	complete_project_button.text = "CLOSE CONTRACT AFTER PASSED INSPECTION"
+	complete_project_button.pressed.connect(func():
+		if current_construction_contract_id.is_empty():
+			_show_construction_result({"ok": false, "reason": "Accept a construction contract first."})
+		else:
+			var passed := bool(construction_sim.inspection.get("passed", false))
+			_show_construction_result(construction_sim.complete_contract(current_construction_contract_id, passed, construction_sim.project_day <= construction_sim.project_deadline))
+			if passed:
+				current_construction_contract_id = ""
+	)
+	box.add_child(complete_project_button)
 
 func _add_construction_action(parent: VBoxContainer, caption: String, action: Callable) -> void:
 	var button := Button.new()
