@@ -483,6 +483,7 @@ func _accept_project_contract() -> void:
 	simulated_cash = business_sim.cash
 	contract_reference += 1
 	contract_status.text = "CONTRACT TC-%d ACCEPTED\nCustomer: %s\nDeadline: %d game days\nDeposit received: %s\nProject costs reserved: %s\nBalance due after final inspection: %s\nStatus: ACTIVE." % [contract_reference - 1, accepted_customer, int(business_inputs["deadline"].value), _money(deposit_due), _money(contract_cost), _money(contract_revenue - deposit_due)]
+	_refresh_business_outputs()
 	_refresh_economy_ledger()
 
 func _refresh_economy_ledger() -> void:
