@@ -19,7 +19,7 @@ var status_label: Label
 var mouse_captured := false
 var selected_tool := "BROOM"
 const Coach = preload("res://scripts/ai_coach.gd")
-const AI_GATEWAY_URL := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/adeverse-ai"
+const AI_GATEWAY_URL := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
 var coach := Coach.new()
 var coach_label: Label
 var ai_role_picker: OptionButton
