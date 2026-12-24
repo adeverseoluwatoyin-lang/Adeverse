@@ -108,3 +108,21 @@
 @media(max-width:650px){.tiling-quality-panel .tiling-form-grid{grid-template-columns:1fr 1fr}.tiling-quote-profile{grid-template-columns:1fr}}
 
 .tiling-cut-width-control{display:flex;align-items:center;gap:7px;color:#e0bd8d;font-size:9px;font-weight:800}.tiling-cut-width-control input{width:82px;border:1px solid #d4a56866;background:#111a14;color:#f1e8d8;border-radius:7px;padding:8px;font-size:10px}
+
+
+/* ADEVERSE unified Tiling Workshop and simulation desk */
+.tiling-overlay{background:#171b21;color:#e8edf2}
+.tiling-shell{max-width:1680px;margin:0 auto;background:#171b21}
+.tiling-top{background:#1e252d;border-color:#394550}
+.tiling-intro{background:#202730;border:1px solid #3a4652;border-radius:9px;margin:14px;padding:18px}
+.tiling-tabs{position:sticky;top:0;z-index:5;background:#1e252d;border-block:1px solid #394550}
+.tiling-tabs button{border-radius:6px}
+.tiling-tabs button.active{background:#dce5ec;color:#17212a}
+.tiling-content{padding:14px}
+.tiling-workshop{grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);gap:12px}
+.tiling-card{background:#202730;border-color:#3a4652;border-radius:9px}
+.tiling-practical-layout{grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);gap:12px}
+.tiling-preview-card,.tiling-quality-panel{background:#1a222a;border-color:#3a4652}
+.tiling-primary{background:#dce5ec;color:#17212a;border-radius:7px}
+.tiling-message{background:#293640;border-color:#4a5967}
+@media(max-width:760px){.tiling-intro{margin:8px;padding:13px}.tiling-content{padding:9px}.tiling-workshop,.tiling-practical-layout,.tiling-estimator-grid{grid-template-columns:1fr}.tiling-tabs{overflow-x:auto;white-space:nowrap}.tiling-tabs button{flex:0 0 auto}.tiling-card{padding:12px}}
