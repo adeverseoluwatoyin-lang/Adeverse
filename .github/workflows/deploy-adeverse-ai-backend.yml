@@ -11,6 +11,7 @@ on:
       - "supabase/functions/adeverse-ai/**"
       - "supabase/functions/adeverse-ai-engine/**"
       - "supabase/functions/adeverse-ai-memory/**"
+      - "supabase/functions/tilecraft-ai/**"
 
 permissions:
   contents: read
@@ -44,6 +45,12 @@ jobs:
 
       - name: Deploy authenticated AI gateway
         run: supabase functions deploy adeverse-ai --project-ref "$SUPABASE_PROJECT_REF" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+
+      - name: Deploy TileCraft specialist AI gateway
+        run: supabase functions deploy tilecraft-ai --project-ref "$SUPABASE_PROJECT_REF" --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
