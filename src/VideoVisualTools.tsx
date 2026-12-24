@@ -4,7 +4,7 @@ import './video-editing-studio.css'
 type Props={clip:any;currentTime:number;onSaved:(settings:any)=>void}
 const db:any=supabase
 export function getVisualStyle(clip:any,currentTime:number){
- const v=clip?.visual_settings||{},g=v.grade||{},duration=Math.max(.01,(clip?.source_out_seconds??clip?.source_in_seconds+5)-clip?.source_in_seconds),t=Math.max(0,currentTime-(clip?.position_seconds||0))
+ const v=clip?.visual_settings||{},duration=Math.max(.01,(clip?.source_out_seconds??clip?.source_in_seconds+5)-clip?.source_in_seconds),t=Math.max(0,currentTime-(clip?.position_seconds||0))
  const frames=Array.isArray(v.keyframes)?v.keyframes:[]
  let scale=Number(v.scale??100),opacity=Number(v.opacity??100),rotation=Number(v.rotation||0)
  if(frames.length){
