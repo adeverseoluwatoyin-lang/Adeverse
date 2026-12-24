@@ -4,7 +4,8 @@ import { supabase } from './lib/supabase'
 import { ArrowLeft, Clapperboard, Film, Mic, Music2, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
 import './video-editing-studio.css'
 import SubtitleStudio from './SubtitleStudio'
-import VoiceCloneStudio from './VoiceCloneStudio'\nimport VideoVisualTools,{VisualPreview,getVisualStyle} from './VideoVisualTools'
+import VoiceCloneStudio from './VoiceCloneStudio'
+import VideoVisualTools,{VisualPreview,getVisualStyle} from './VideoVisualTools'
 
 type Project={id:string;title:string;description:string;aspect_ratio:string;frame_rate:number;status:string}
 type Asset={id:string;project_id:string;title:string;file_name:string;storage_path:string;mime_type:string;file_size:number;duration_seconds:number|null}
