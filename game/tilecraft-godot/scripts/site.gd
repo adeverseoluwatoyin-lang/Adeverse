@@ -7,12 +7,14 @@ const TILE_SIZE := 0.72
 const JOINT := 0.025
 const TilePatternService = preload("res://scripts/floor_tiling/tile_pattern_service.gd")
 const ModeConfig = preload("res://scripts/core/tilecraft_mode_config.gd")
+const PlayerControllerScript = preload("res://scripts/player/player_controller.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var camera_pitch := -0.22
 var player: CharacterBody3D
+var player_controller: Node
 var installed := 0
 var swept_count := 0
 var adhesive_count := 0
@@ -344,6 +346,11 @@ func _build_player() -> void:
 	camera.name = "ThirdPersonCamera"
 	camera.current = true
 	spring_arm.add_child(camera)
+	player_controller = Node.new()
+	player_controller.name = "PlayerController"
+	player_controller.set_script(PlayerControllerScript)
+	add_child(player_controller)
+	player_controller.call("configure", player, camera_pivot, character_left_leg, character_right_leg, character_left_arm, character_right_arm, camera_pitch)
 	var saved := ConfigFile.new()
 	if saved.load("user://tilecraft_gameplay.cfg") == OK:
 		var saved_position: Variant = saved.get_value("gameplay", "player_position", null)
@@ -914,45 +921,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				mouse_captured = true
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if event is InputEventMouseMotion and mouse_captured:
-		player.rotate_y(-event.relative.x * 0.0025)
-		camera_pitch = clampf(camera_pitch - event.relative.y * 0.0022, -0.95, 0.25)
-		camera_pivot.rotation.x = camera_pitch
-	if event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
-		player.rotate_y(-event.relative.x * 0.004)
-		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.95, 0.25)
-		camera_pivot.rotation.x = camera_pitch
+	if event is InputEventMouseMotion and mouse_captured and is_instance_valid(player_controller):
+		player_controller.call("rotate_camera", event.relative, 0.0025)
+	if event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35 and is_instance_valid(player_controller):
+		player_controller.call("rotate_camera", event.relative, 0.004)
 
 
 func _process(delta: float) -> void:
-	character_time += delta
-	if is_instance_valid(character_left_leg) and is_instance_valid(character_right_leg):
-		var moving := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_forward", "move_back")).length() > 0.1
-		var swing := sin(character_time * 9.0) * 0.48 if moving else 0.0
-		character_left_leg.rotation.x = swing
-		character_right_leg.rotation.x = -swing
-		character_left_arm.rotation.x = -swing * 0.65
-		character_right_arm.rotation.x = swing * 0.65
 	autosave_elapsed += delta
 	if autosave_elapsed >= 8.0:
 		autosave_elapsed = 0.0
 		_save_game_progress()
-
-func _physics_process(delta: float) -> void:
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := (player.global_transform.basis * Vector3(input.x, 0, input.y)).normalized()
-	var target_speed := 6.0 if Input.is_key_pressed(KEY_SHIFT) else 4.2
-	var horizontal_target := direction * target_speed
-	var acceleration := 18.0 if direction.length() > 0.01 else 22.0
-	player.velocity.x = move_toward(player.velocity.x, horizontal_target.x, acceleration * delta)
-	player.velocity.z = move_toward(player.velocity.z, horizontal_target.z, acceleration * delta)
-	if not player.is_on_floor():
-		player.velocity.y -= 22.0 * delta
-	else:
-		player.velocity.y = -0.1
-	if Input.is_action_just_pressed("jump") and player.is_on_floor():
-		player.velocity.y = 5.0
-	player.move_and_slide()
 
 func _save_game_progress() -> void:
 	var config := ConfigFile.new()
