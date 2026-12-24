@@ -309,5 +309,5 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   </main>
   <footer className="ve-editor-footer"><span><ShieldCheck size={14}/> PRIVATE PROJECT · AUTO-SAVED TIMELINE METADATA</span><span>Export rendering and advanced effects are still under development.</span></footer>
   {message&&<div className="ve-toast" role="status">{message}<button onClick={()=>setMessage('')}><X size={14}/></button></div>}
- </div></div>
+ </div>
 }
