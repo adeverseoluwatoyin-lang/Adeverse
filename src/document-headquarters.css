@@ -41,3 +41,24 @@
 @media(max-width:650px){.dh-workspace-tabs button{flex:1;justify-content:center}.dh-import-panel,.dh-generator-panel{align-items:stretch;flex-direction:column}.dh-import-panel input{max-width:none}.dh-generator-panel>div:last-child{flex-direction:column}.dh-generator-panel select,.dh-generator-panel button{width:100%}}
 
 .dh-source-badge{display:inline-block;margin-top:8px;padding:6px 9px;border-radius:7px;background:#edf4fb;color:#245b99;font-size:9px;font-weight:800;overflow-wrap:anywhere}
+
+
+/* ADEVERSE unified document and template desk */
+.dh-overlay{background:#171b21;color:#e8edf2}
+.dh-shell{max-width:1680px;margin:0 auto;padding:16px 20px;background:#171b21}
+.dh-header{background:#1e252d;border:1px solid #394550;border-radius:9px;padding:14px 18px}
+.dh-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
+.dh-sidebar{position:sticky;top:12px;background:#202730;border:1px solid #394550;border-radius:9px;padding:12px}
+.dh-main{min-width:0;background:#202730;border:1px solid #394550;border-radius:9px;padding:18px}
+.dh-workspace-tabs{display:flex;gap:7px;flex-wrap:wrap}
+.dh-workspace-tabs button,.dh-new,.dh-actions button{border-radius:7px}
+.dh-template-office,.dh-editor{min-width:0}
+.dh-heading{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+.dh-template-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.dh-template-grid article,.dh-import-panel,.dh-generator-panel,.dh-library-section,.dh-design,.dh-branding,.dh-content-images,.dh-note{background:#1a222a;border:1px solid #3b4854;border-radius:8px;padding:13px}
+.dh-editor{gap:12px}
+.dh-content-label textarea{min-height:55vh;line-height:1.65}
+.dh-fields,.dh-design-grid,.dh-branding-grid{gap:10px}
+.dh-actions{display:flex;flex-wrap:wrap;gap:8px}
+.dh-actions button.primary{background:#dce5ec;color:#17212a}
+@media(max-width:760px){.dh-shell{padding:9px}.dh-layout{grid-template-columns:1fr}.dh-sidebar{position:relative;top:auto;display:flex;overflow-x:auto;gap:6px}.dh-sidebar>*{flex:0 0 auto}.dh-main{padding:12px}.dh-heading{align-items:stretch}.dh-heading>*{max-width:100%}.dh-content-label textarea{min-height:42vh}}
