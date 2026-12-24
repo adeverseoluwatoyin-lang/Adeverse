@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 jobs:
   export-web:
@@ -37,10 +39,27 @@ jobs:
           godot --headless --path game/tilecraft-godot --export-release "Web" build/web/index.html
           test -s game/tilecraft-godot/build/web/index.html
 
-      - name: Upload browser build
+      - name: Upload browser build artifact
         uses: actions/upload-artifact@v4
         with:
           name: TileCraft-Simulator-Browser
           path: game/tilecraft-godot/build/web/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Prepare GitHub Pages files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: game/tilecraft-godot/build/web/
+
+  publish-preview:
+    name: Publish playable browser preview
+    needs: export-web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy browser preview
+        id: deployment
+        uses: actions/deploy-pages@v4
