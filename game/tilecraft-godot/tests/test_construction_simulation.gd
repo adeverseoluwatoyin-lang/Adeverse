@@ -35,6 +35,7 @@ func _initialize() -> void:
 	# Cutting safety: grinder requires eye/ear protection and dust/water control.
 	assert(not sim.prepare_cutting_station("Angle grinder", true, false, true, true)["ok"])
 	assert(sim.prepare_cutting_station("Angle grinder", true, true, true, true)["ok"])
+	assert(sim.execute_tile_cut("L-cut", 600.0, 600.0, 300.0, 300.0, 9000.0, true)["ok"])
 	# Pattern geometry and material take-off.
 	assert(sim.select_finish("Porcelain", "Brick Bond")["ok"])
 	var first: Vector2 = sim.calculate_pattern_position(0, 600.0, 600.0, 3.0)
