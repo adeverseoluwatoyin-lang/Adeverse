@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'\nimport QRCode from 'qrcode'
+import { useEffect, useState } from 'react'
+import QRCode from 'qrcode'
 import { Eye, EyeOff, Printer, ShieldCheck, Upload, IdCard } from 'lucide-react'
 import './identity-tools.css'
 
@@ -16,9 +17,9 @@ export function NinReferenceCard() {
   const [notice,setNotice]=useState('')
   const [template,setTemplate]=useState<'ivory'|'midnight'|'forest'>('ivory')
   const [qr,setQr]=useState('')
-  const valid=/^\\d{11}$/.test(nin)
+  const valid=/^\d{11}$/.test(nin)
   const fullName=[surname,firstName,middleName].filter(Boolean).join(' ')
-  useEffect(()=>{let live=true;QRCode.toDataURL('ADEVERSE PERSONAL NIN REFERENCE\\nSELF-ISSUED\\nNIN: '+(nin?'******'+nin.slice(-5):'NOT ENTERED'),{width:220,margin:1,errorCorrectionLevel:'M',color:{dark:'#142b3b',light:'#ffffff'}}).then(v=>{if(live)setQr(v)}).catch(()=>{if(live)setQr('')});return()=>{live=false}},[nin])
+  useEffect(()=>{let live=true;QRCode.toDataURL('ADEVERSE PERSONAL NIN REFERENCE\nSELF-ISSUED\nNIN: '+(nin?'******'+nin.slice(-5):'NOT ENTERED'),{width:220,margin:1,errorCorrectionLevel:'M',color:{dark:'#142b3b',light:'#ffffff'}}).then(v=>{if(live)setQr(v)}).catch(()=>{if(live)setQr('')});return()=>{live=false}},[nin])
   function choosePhoto(file?:File){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>3*1024*1024){setNotice('Use a JPG, PNG or WebP photo up to 3 MB.');return}const reader=new FileReader();reader.onload=()=>setPhoto(String(reader.result||''));reader.readAsDataURL(file)}
   function printCard(){
     if(!valid||!surname.trim()||!firstName.trim()||!dob||!gender){setNotice('Complete surname, first name, date of birth, gender and a valid 11-digit NIN.');return}
@@ -41,7 +42,7 @@ export function NinReferenceCard() {
         <label>Date of birth<input type="date" value={dob} onChange={e=>setDob(e.target.value)}/></label>
         <label>Sex / Gender<select value={gender} onChange={e=>setGender(e.target.value)}><option value="">Select</option><option>Male</option><option>Female</option><option>Other / not specified</option></select></label>
       </div>
-      <label>11-digit NIN<div className="nin-input"><input inputMode="numeric" autoComplete="off" maxLength={11} value={nin} onChange={e=>setNin(e.target.value.replace(/\\D/g,'').slice(0,11))} placeholder="Enter your NIN on this device"/><button type="button" onClick={()=>setShow(v=>!v)} aria-label={show?'Mask NIN':'Reveal NIN'}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
+      <label>11-digit NIN<div className="nin-input"><input inputMode="numeric" autoComplete="off" maxLength={11} value={nin} onChange={e=>setNin(e.target.value.replace(/\D/g,'').slice(0,11))} placeholder="Enter your NIN on this device"/><button type="button" onClick={()=>setShow(v=>!v)} aria-label={show?'Mask NIN':'Reveal NIN'}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
       <label className="identity-upload"><Upload size={15}/> Upload passport photograph<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>choosePhoto(e.target.files?.[0])}/></label>
       {photo&&<div className="nin-photo-tools"><img src={photo} alt="Passport preview"/><button type="button" onClick={()=>setPhoto('')}>Remove photograph</button></div>}
       <label>Card finish<select value={template} onChange={e=>setTemplate(e.target.value as any)}><option value="ivory">Ivory & bronze</option><option value="midnight">Midnight blue</option><option value="forest">Heritage forest</option></select></label>
