@@ -13,6 +13,7 @@ const MobileInputService = preload("res://scripts/player/mobile_input_service.gd
 const TileTargetingService = preload("res://scripts/floor_tiling/tile_targeting_service.gd")
 const TilingWorkflowService = preload("res://scripts/floor_tiling/tiling_workflow_service.gd")
 const QualityInspectionService = preload("res://scripts/floor_tiling/quality_inspection_service.gd")
+const FloorQualityService = preload("res://scripts/floor_tiling/floor_quality_service.gd")
 const TilePrecisionService = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 
 var camera: Camera3D
@@ -916,6 +917,14 @@ func _save_game_progress() -> void:
 			"tile_placed": bool(bay.get_meta("tile_placed", false)),
 			"installed": bool(bay.get_meta("installed", false)),
 			"coverage": int(bay.get_meta("coverage", 0)),
+			"level_checked": bool(bay.get_meta("level_checked", false)),
+			"level_ok": bool(bay.get_meta("level_ok", false)),
+			"alignment_deviation_mm": float(bay.get_meta("alignment_deviation_mm", 0.0)),
+			"joint_deviation_mm": float(bay.get_meta("joint_deviation_mm", 0.0)),
+			"joint_width_mm": float(bay.get_meta("joint_width_mm", 0.0)),
+			"spacers_inserted": bool(bay.get_meta("spacers_inserted", false)),
+			"levelling_clip_fitted": bool(bay.get_meta("levelling_clip_fitted", false)),
+			"lippage_mm": float(bay.get_meta("lippage_mm", 0.0)),
 			"grid_x": int(bay.get_meta("grid_x", 0)),
 			"grid_z": int(bay.get_meta("grid_z", 0))
 		})
@@ -947,7 +956,7 @@ func _load_game_progress() -> void:
 	for i in tile_nodes.size():
 		var bay: MeshInstance3D = tile_nodes[i]
 		var saved: Dictionary = saved_bays[i]
-		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage"]:
+		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm"]:
 			bay.set_meta(key, saved.get(key, 0 if key == "coverage" else false))
 		if bay.get_meta("swept", false):
 			swept_count += 1
@@ -1056,7 +1065,13 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 			quality_message += " Issues: " + ", ".join(PackedStringArray(issues))
 	status_label.text = "SOLID SEAT — %d%% coverage. %s / %s. %s" % [coverage, construction_sim.material, construction_sim.pattern, quality_message]
 	if installed == GRID_X * GRID_Z:
-		status_label.text = "TRAINING FLOOR COMPLETE! All 64 tiles passed the coverage check."
+		var floor_inspection: Dictionary = FloorQualityService.inspect_floor(tile_nodes, GRID_X * GRID_Z)
+		status_label.text = str(floor_inspection.get("message", "Final floor inspection unavailable."))
+		if not bool(floor_inspection.get("passed", false)):
+			status_label.text += " Correct failed bays and inspect again before handover or final payment."
+			_save_game_progress()
+			return
+		status_label.text += " Training floor approved for handover."
 		if contract_accepted:
 			var deposit_rate: float = business_inputs["deposit"].value / 100.0
 			var final_balance := contract_revenue * (1.0 - deposit_rate)
