@@ -61,6 +61,7 @@ var game_day_input: SpinBox
 var worker_role_input: LineEdit
 var environment_prop_root: Node3D
 var environment_picker_ref: OptionButton
+var construction_career_label: Label
 
 func _ready() -> void:
 	_setup_input()
@@ -1001,6 +1002,11 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	construction_status.text = "Choose an environment, then complete the workflow in order. Training actions use sample readings; real work must follow product data sheets and site codes."
 	box.add_child(construction_status)
 
+	construction_career_label = Label.new()
+	construction_career_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	construction_career_label.text = "CAREER: %s | XP: %d | REPUTATION: %d\nActive projects: %d | Completed projects: %d" % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, construction_sim.active_contracts.size(), construction_sim.completed_contracts.size()]
+	box.add_child(construction_career_label)
+
 	# Advanced practical stations: adhesive mixer, trowel, cutting safety and quantity take-off.
 	var station_title := Label.new()
 	station_title.text = "ADVANCED PRACTICAL STATIONS"
@@ -1097,3 +1103,5 @@ func _show_construction_result(result: Dictionary) -> void:
 		message += "\nInspection: %s%% — %s" % [str(result["score"]), "PASSED" if result["passed"] else "FAILED"]
 	construction_status.text = ("SUCCESS: " if result.get("ok", result.get("passed", false)) else "ACTION REQUIRED: ") + message
 	construction_sim.save_state()
+	if construction_career_label != null:
+		construction_career_label.text = "CAREER: %s | XP: %d | REPUTATION: %d\\nActive projects: %d | Completed projects: %d\\nSchedule: Day %d / %d" % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, construction_sim.active_contracts.size(), construction_sim.completed_contracts.size(), construction_sim.project_day, construction_sim.project_deadline]
