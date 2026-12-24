@@ -983,22 +983,30 @@ func _sweep_bay(bay: MeshInstance3D) -> void:
 	if not bool(result.get("ok", false)):
 		return
 	swept_count += 1
-	bay.material_override = _make_surface_material(Color("#8f8d82"))func _inspect_level(bay: MeshInstance3D) -> void:
+	bay.material_override = _make_surface_material(Color("#8f8d82"))
+
+func _inspect_level(bay: MeshInstance3D) -> void:
 	var result: Dictionary = TilingWorkflowService.inspect_level(bay)
-	status_label.text = str(result.get("message", "Level inspection failed."))func _apply_adhesive(bay: MeshInstance3D) -> void:
+	status_label.text = str(result.get("message", "Level inspection failed."))
+
+func _apply_adhesive(bay: MeshInstance3D) -> void:
 	var result: Dictionary = TilingWorkflowService.apply_adhesive(bay)
 	status_label.text = str(result.get("message", "Adhesive application failed."))
 	if not bool(result.get("ok", false)):
 		return
 	if bool(result.get("added", false)):
 		adhesive_count += 1
-	bay.material_override = _make_surface_material(Color("#b7a27f"))func _place_tile(bay: MeshInstance3D) -> void:
+	bay.material_override = _make_surface_material(Color("#b7a27f"))
+
+func _place_tile(bay: MeshInstance3D) -> void:
 	var result: Dictionary = TilingWorkflowService.place_tile(bay)
 	status_label.text = str(result.get("message", "Tile placement failed."))
 	if not bool(result.get("ok", false)):
 		return
 	bay.material_override = tile_materials[0]
-	bay.position.y = 0.045func _seat_tile(bay: MeshInstance3D) -> void:
+	bay.position.y = 0.045
+
+func _seat_tile(bay: MeshInstance3D) -> void:
 	var result: Dictionary = TilingWorkflowService.seat_tile(bay)
 	status_label.text = str(result.get("message", "Tile seating failed."))
 	if not bool(result.get("ok", false)):
@@ -1031,7 +1039,9 @@ func _sweep_bay(bay: MeshInstance3D) -> void:
 			contract_cost = 0.0
 			accepted_customer = ""
 			_refresh_business_outputs()
-			_refresh_economy_ledger()func _selected_tile_material(x: int, z: int) -> Material:
+			_refresh_economy_ledger()
+
+func _selected_tile_material(x: int, z: int) -> Material:
 	var palette := {
 		"Ceramic": [Color("#d9d2c6"), Color("#c9c0b2"), Color("#e7e0d4")],
 		"Porcelain": [Color("#e4e5e3"), Color("#cbd2d3"), Color("#f1f0eb")],
