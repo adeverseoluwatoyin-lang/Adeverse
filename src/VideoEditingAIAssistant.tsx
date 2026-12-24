@@ -28,8 +28,11 @@ export default function VideoEditingAIAssistant({projectId,userId,clips,assets,o
    const response=await fetch(import.meta.env.VITE_SUPABASE_URL+'/functions/v1/adeverse-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({assistant_key:'video',conversation_id:null,message:instructions+'\n\nPROJECT CONTEXT:\n'+JSON.stringify(context)+'\n\nUSER INSTRUCTION:\n'+instruction})})
    if(!response.ok){const p=await response.json().catch(()=>({}));throw new Error(p?.error||'AI request failed ('+response.status+').')}
    if(!response.body)throw new Error('AI response stream is unavailable.')
-   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',raw=''
-   while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop()||'';for(const line of lines){if(!line.trim())continue;const packet=JSON.parse(line);if(packet.type==='delta'&&typeof packet.text==='string')raw+=packet.text;if(packet.type==='error')throw new Error(packet.error||'AI request failed.')}}
+   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',raw='',receivedDone=false
+   const consume=(line:string)=>{if(!line.trim())return;const packet=JSON.parse(line);if(packet.type==='delta'&&typeof packet.text==='string')raw+=packet.text;if(packet.type==='error')throw new Error(packet.error||'AI request failed.');if(packet.type==='done'){receivedDone=true;if(typeof packet.answer==='string')raw=packet.answer}}
+   while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\\n');buffer=lines.pop()||'';for(const line of lines)consume(line)}
+   buffer+=decoder.decode();if(buffer.trim())consume(buffer)
+   if(!receivedDone)throw new Error('The AI response stream ended unexpectedly. Please retry.')
    const parsed=parseReply(raw);if(!parsed){setAnswer(raw||'The AI returned an empty response. Please try again.');return}
    setAnswer(parsed.message);setPending(parsed.actions)
   }catch(err){setNotice(err instanceof Error?err.message:'AI editing request failed.')}finally{setBusy(false)}
