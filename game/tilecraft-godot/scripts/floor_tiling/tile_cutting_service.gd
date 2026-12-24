@@ -16,4 +16,5 @@ static func cut_tile(bay: MeshInstance3D, finished_width_mm: float) -> Dictionar
 	bay.set_meta("offcut_width_mm", offcut)
 	bay.set_meta("cut_waste_m2", (offcut * TILE_SIZE_MM) / 1000000.0)
 	bay.set_meta("cut_edge_deviation_mm", 0.4 if offcut > 0.0 else 0.0)
+	bay.set_meta("cut_edge_deviation_mm", 0.4 if offcut > 0.0 else 0.0)
 	return {"ok": true, "finished_width_mm": finished_width_mm, "offcut_width_mm": offcut, "message": "Tile cut to %.0f mm. Offcut: %.0f mm (%.3f m² simulated waste)." % [finished_width_mm, offcut, float(bay.get_meta("cut_waste_m2", 0.0))]}
