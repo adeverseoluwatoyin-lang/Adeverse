@@ -308,7 +308,7 @@ func _build_character_visual() -> void:
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
-	player.position = Vector3(0, 1.0, 3.0)
+	player.position = Vector3(0, 0.0, 3.0)
 	add_child(player)
 	var collider := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
