@@ -58,7 +58,7 @@ func _initialize() -> void:
 	assert(seat.coverage >= 90)
 	assert(bay.get_meta("installed", false))
 	assert(Grout.apply_grout(bay).ok)
-	assert(not Grout.apply_grout(bay).ok or bay.get_meta("grout_applied", false))
+	assert(not Grout.apply_grout(bay).ok)
 	assert(Grout.clean_grout(bay).ok)
 	assert(not Grout.clean_grout(bay).ok)
 	var grout_quantity: Dictionary = Grout.estimate_quantity_kg(20.0, 600.0, 600.0, 3.0, 8.0)
