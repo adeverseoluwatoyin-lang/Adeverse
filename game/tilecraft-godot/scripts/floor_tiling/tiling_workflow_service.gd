@@ -15,6 +15,7 @@ static func inspect_level(bay: MeshInstance3D) -> Dictionary:
 	var z := int(bay.get_meta("grid_z", 0))
 	var deviation := (x * 3 + z * 5) % 7
 	bay.set_meta("level_checked", true)
+	bay.set_meta("level_ok", deviation > 1)
 	if deviation <= 1:
 		return {"ok": true, "level_ok": false, "message": "LEVEL CHECK: LOW SPOT detected. A real job needs patching or levelling before tiling."}
 	return {"ok": true, "level_ok": true, "message": "LEVEL CHECK: within this training bay's tolerance. Adhesive can be applied."}
