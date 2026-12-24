@@ -75,7 +75,7 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p game/tilecraft-godot/build
-          godot --headless --verbose --path game/tilecraft-godot --export-debug "Android" game/tilecraft-godot/build/TileCraftSimulator-debug.apk
+          godot --headless --verbose --path game/tilecraft-godot --export-debug "Android" build/TileCraftSimulator-debug.apk
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
