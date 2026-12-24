@@ -383,8 +383,8 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
     if(active){
      const target=active.clip.source_in_seconds+(t-active.clip.position_seconds)*Math.max(.25,Math.min(4,active.clip.playback_rate??1))
      if(Math.abs(active.el.currentTime-target)>.07){active.el.currentTime=Math.min(active.el.duration-.01,Math.max(0,target));await new Promise<void>(resolve=>{const done=()=>{active.el.removeEventListener('seeked',done);resolve()};active.el.addEventListener('seeked',done);window.setTimeout(done,120)})}
-     const style=getVisualStyle(active.clip,t),scale=Number(active.clip.visual_settings?.scale??100)/100
-     ctx.save();ctx.globalAlpha=Number(style.opacity??1);ctx.filter=String(style.filter||'none');ctx.translate(width/2,height/2);ctx.rotate((Number(active.clip.visual_settings?.rotation)||0)*Math.PI/180)
+     const style=getVisualStyle(active.clip,t),scale=Number(style.scale??1)
+     ctx.save();if(style.wipeDirection){const cut=width*Math.max(0,Math.min(1,Number(style.wipeProgress??1)));ctx.beginPath();ctx.rect(style.wipeDirection==='left'?width-cut:0,0,cut,height);ctx.clip()}ctx.globalAlpha=Number(style.opacity??1);ctx.filter=String(style.filter||'none');ctx.translate(width/2,height/2);ctx.rotate((Number(style.rotation)||0)*Math.PI/180)
      const w=width*scale,h=height*scale,srcW=active.el.videoWidth||width,srcH=active.el.videoHeight||height,ratio=Math.min(w/srcW,h/srcH),dw=srcW*ratio,dh=srcH*ratio
      ctx.drawImage(active.el,-dw/2,-dh/2,dw,dh);ctx.restore()
      const v=active.clip.visual_settings||{},title=v.title
