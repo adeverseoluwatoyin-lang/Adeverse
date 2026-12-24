@@ -6,6 +6,8 @@ static func apply_grout(bay: MeshInstance3D, joint_width_mm: float = 3.0, grout_
 		return {"ok": false, "message": "Install and seat the tile before grouting."}
 	if not bool(bay.get_meta("spacers_inserted", false)):
 		return {"ok": false, "message": "Fit and verify tile spacers before grouting."}
+	if bool(bay.get_meta("grout_applied", false)):
+		return {"ok": false, "message": "Grout is already applied. Clean the tile face before inspection."}
 	if joint_width_mm < 2.0 or joint_width_mm > 8.0 or grout_depth_mm < 2.0 or grout_depth_mm > 20.0:
 		return {"ok": false, "message": "Training limits: joint 2–8 mm; grout depth 2–20 mm."}
 	bay.set_meta("grout_applied", true)
