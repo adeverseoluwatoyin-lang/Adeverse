@@ -11,6 +11,8 @@ export const photoTemplates = [
     "subtitle": "A day made for beautiful memories",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -19,10 +21,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -31,10 +35,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -43,10 +49,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -55,10 +63,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -67,10 +77,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -79,10 +91,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -91,10 +105,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -103,10 +119,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -115,10 +133,12 @@ export const photoTemplates = [
     "name": "Birthday Design · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "HAPPY BIRTHDAY",
     "subtitle": "A day made for beautiful memories",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -131,6 +151,8 @@ export const photoTemplates = [
     "subtitle": "Two hearts · One beautiful story",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -143,6 +165,8 @@ export const photoTemplates = [
     "subtitle": "Two hearts · One beautiful story",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -151,10 +175,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Modern",
     "width": 1200,
     "height": 1600,
-    "headline": "CONGRATULATIONS",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -163,10 +189,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Luxury",
     "width": 1200,
     "height": 1600,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -175,10 +203,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Minimal",
     "width": 1200,
     "height": 1600,
-    "headline": "YOUR BRAND",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -187,10 +217,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Bold",
     "width": 1200,
     "height": 1600,
-    "headline": "YOU ARE INVITED",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -199,10 +231,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Elegant",
     "width": 1200,
     "height": 1600,
-    "headline": "THE BIG EVENT",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -211,10 +245,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Creative",
     "width": 1200,
     "height": 1600,
-    "headline": "PLEASE JOIN US",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -223,10 +259,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Premium",
     "width": 1200,
     "height": 1600,
-    "headline": "THE EDITION",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -235,10 +273,12 @@ export const photoTemplates = [
     "name": "Wedding Invitation · Studio",
     "width": 1200,
     "height": 1600,
-    "headline": "MADE FOR YOU",
+    "headline": "SAVE THE DATE",
     "subtitle": "Two hearts · One beautiful story",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -251,6 +291,8 @@ export const photoTemplates = [
     "subtitle": "The future is yours to shape",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -259,10 +301,12 @@ export const photoTemplates = [
     "name": "Graduation · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -275,6 +319,8 @@ export const photoTemplates = [
     "subtitle": "The future is yours to shape",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -283,10 +329,12 @@ export const photoTemplates = [
     "name": "Graduation · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -295,10 +343,12 @@ export const photoTemplates = [
     "name": "Graduation · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -307,10 +357,12 @@ export const photoTemplates = [
     "name": "Graduation · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -319,10 +371,12 @@ export const photoTemplates = [
     "name": "Graduation · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -331,10 +385,12 @@ export const photoTemplates = [
     "name": "Graduation · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -343,10 +399,12 @@ export const photoTemplates = [
     "name": "Graduation · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -355,10 +413,12 @@ export const photoTemplates = [
     "name": "Graduation · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "CONGRATULATIONS",
     "subtitle": "The future is yours to shape",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -371,6 +431,8 @@ export const photoTemplates = [
     "subtitle": "Celebrating love and commitment",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -379,10 +441,12 @@ export const photoTemplates = [
     "name": "Anniversary · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -391,10 +455,12 @@ export const photoTemplates = [
     "name": "Anniversary · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -407,6 +473,8 @@ export const photoTemplates = [
     "subtitle": "Celebrating love and commitment",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -415,10 +483,12 @@ export const photoTemplates = [
     "name": "Anniversary · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -427,10 +497,12 @@ export const photoTemplates = [
     "name": "Anniversary · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -439,10 +511,12 @@ export const photoTemplates = [
     "name": "Anniversary · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -451,10 +525,12 @@ export const photoTemplates = [
     "name": "Anniversary · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -463,10 +539,12 @@ export const photoTemplates = [
     "name": "Anniversary · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -475,10 +553,12 @@ export const photoTemplates = [
     "name": "Anniversary · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "FOREVER & ALWAYS",
     "subtitle": "Celebrating love and commitment",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -491,6 +571,8 @@ export const photoTemplates = [
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -499,10 +581,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -511,10 +595,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -523,10 +609,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -539,6 +627,8 @@ export const photoTemplates = [
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -547,10 +637,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -559,10 +651,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -571,10 +665,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -583,10 +679,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -595,10 +693,12 @@ export const photoTemplates = [
     "name": "Business Advertisement · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "YOUR BRAND",
     "subtitle": "Quality · Creativity · Excellence",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -611,6 +711,8 @@ export const photoTemplates = [
     "subtitle": "Date · Time · Venue",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -619,10 +721,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -631,10 +735,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -643,10 +749,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -655,10 +763,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -671,6 +781,8 @@ export const photoTemplates = [
     "subtitle": "Date · Time · Venue",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -679,10 +791,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -691,10 +805,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -703,10 +819,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -715,10 +833,12 @@ export const photoTemplates = [
     "name": "Event Flyer · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "YOU ARE INVITED",
     "subtitle": "Date · Time · Venue",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -731,6 +851,8 @@ export const photoTemplates = [
     "subtitle": "A moment worth celebrating",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -739,10 +861,12 @@ export const photoTemplates = [
     "name": "Event Poster · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -751,10 +875,12 @@ export const photoTemplates = [
     "name": "Event Poster · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -763,10 +889,12 @@ export const photoTemplates = [
     "name": "Event Poster · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -775,10 +903,12 @@ export const photoTemplates = [
     "name": "Event Poster · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -787,10 +917,12 @@ export const photoTemplates = [
     "name": "Event Poster · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -803,6 +935,8 @@ export const photoTemplates = [
     "subtitle": "A moment worth celebrating",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -811,10 +945,12 @@ export const photoTemplates = [
     "name": "Event Poster · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -823,10 +959,12 @@ export const photoTemplates = [
     "name": "Event Poster · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -835,10 +973,12 @@ export const photoTemplates = [
     "name": "Event Poster · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "THE BIG EVENT",
     "subtitle": "A moment worth celebrating",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -851,6 +991,8 @@ export const photoTemplates = [
     "subtitle": "Your presence will mean a lot",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -859,10 +1001,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Editorial",
     "width": 1200,
     "height": 800,
-    "headline": "SAVE THE DATE",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -871,10 +1015,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Modern",
     "width": 1200,
     "height": 800,
-    "headline": "CONGRATULATIONS",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -883,10 +1029,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Luxury",
     "width": 1200,
     "height": 800,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -895,10 +1043,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Minimal",
     "width": 1200,
     "height": 800,
-    "headline": "YOUR BRAND",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -907,10 +1057,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Bold",
     "width": 1200,
     "height": 800,
-    "headline": "YOU ARE INVITED",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -919,10 +1071,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Elegant",
     "width": 1200,
     "height": 800,
-    "headline": "THE BIG EVENT",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -935,6 +1089,8 @@ export const photoTemplates = [
     "subtitle": "Your presence will mean a lot",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -943,10 +1099,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Premium",
     "width": 1200,
     "height": 800,
-    "headline": "THE EDITION",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -955,10 +1113,12 @@ export const photoTemplates = [
     "name": "Invitation Card · Studio",
     "width": 1200,
     "height": 800,
-    "headline": "MADE FOR YOU",
+    "headline": "PLEASE JOIN US",
     "subtitle": "Your presence will mean a lot",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -971,6 +1131,8 @@ export const photoTemplates = [
     "subtitle": "Ideas · People · Culture",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -979,10 +1141,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -991,10 +1155,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -1003,10 +1169,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -1015,10 +1183,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -1027,10 +1197,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -1039,10 +1211,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -1051,10 +1225,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -1067,6 +1243,8 @@ export const photoTemplates = [
     "subtitle": "Ideas · People · Culture",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -1075,10 +1253,12 @@ export const photoTemplates = [
     "name": "Magazine Cover · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "THE EDITION",
     "subtitle": "Ideas · People · Culture",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -1091,6 +1271,8 @@ export const photoTemplates = [
     "subtitle": "Professional profile portrait",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -1099,10 +1281,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -1111,10 +1295,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -1123,10 +1309,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -1135,10 +1323,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -1147,10 +1337,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -1159,10 +1351,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -1171,10 +1365,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -1183,10 +1379,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -1195,10 +1393,12 @@ export const photoTemplates = [
     "name": "Professional Portrait · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "YOUR NAME",
     "subtitle": "Professional profile portrait",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -1211,6 +1411,8 @@ export const photoTemplates = [
     "subtitle": "Moments that stay with us",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -1219,10 +1421,12 @@ export const photoTemplates = [
     "name": "Photo Story · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -1231,10 +1435,12 @@ export const photoTemplates = [
     "name": "Photo Story · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -1243,10 +1449,12 @@ export const photoTemplates = [
     "name": "Photo Story · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -1255,10 +1463,12 @@ export const photoTemplates = [
     "name": "Photo Story · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -1267,10 +1477,12 @@ export const photoTemplates = [
     "name": "Photo Story · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -1279,10 +1491,12 @@ export const photoTemplates = [
     "name": "Photo Story · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -1291,10 +1505,12 @@ export const photoTemplates = [
     "name": "Photo Story · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -1303,10 +1519,12 @@ export const photoTemplates = [
     "name": "Photo Story · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -1315,10 +1533,12 @@ export const photoTemplates = [
     "name": "Photo Story · Studio",
     "width": 1080,
     "height": 1350,
-    "headline": "MADE FOR YOU",
+    "headline": "OUR MEMORIES",
     "subtitle": "Moments that stay with us",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -1331,6 +1551,8 @@ export const photoTemplates = [
     "subtitle": "Share your moment",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -1339,10 +1561,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Editorial",
     "width": 1080,
     "height": 1080,
-    "headline": "SAVE THE DATE",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -1351,10 +1575,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Modern",
     "width": 1080,
     "height": 1080,
-    "headline": "CONGRATULATIONS",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -1363,10 +1589,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Luxury",
     "width": 1080,
     "height": 1080,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -1375,10 +1603,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Minimal",
     "width": 1080,
     "height": 1080,
-    "headline": "YOUR BRAND",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -1387,10 +1617,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Bold",
     "width": 1080,
     "height": 1080,
-    "headline": "YOU ARE INVITED",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -1399,10 +1631,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Elegant",
     "width": 1080,
     "height": 1080,
-    "headline": "THE BIG EVENT",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -1411,10 +1645,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Creative",
     "width": 1080,
     "height": 1080,
-    "headline": "PLEASE JOIN US",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -1423,10 +1659,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Premium",
     "width": 1080,
     "height": 1080,
-    "headline": "THE EDITION",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -1435,10 +1673,12 @@ export const photoTemplates = [
     "name": "Social Media Square · Studio",
     "width": 1080,
     "height": 1080,
-    "headline": "MADE FOR YOU",
+    "headline": "MAKE IT COUNT",
     "subtitle": "Share your moment",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -1451,6 +1691,8 @@ export const photoTemplates = [
     "subtitle": "Memories in every frame",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -1459,10 +1701,12 @@ export const photoTemplates = [
     "name": "Social Story · Editorial",
     "width": 1080,
     "height": 1920,
-    "headline": "SAVE THE DATE",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -1471,10 +1715,12 @@ export const photoTemplates = [
     "name": "Social Story · Modern",
     "width": 1080,
     "height": 1920,
-    "headline": "CONGRATULATIONS",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -1483,10 +1729,12 @@ export const photoTemplates = [
     "name": "Social Story · Luxury",
     "width": 1080,
     "height": 1920,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -1495,10 +1743,12 @@ export const photoTemplates = [
     "name": "Social Story · Minimal",
     "width": 1080,
     "height": 1920,
-    "headline": "YOUR BRAND",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -1507,10 +1757,12 @@ export const photoTemplates = [
     "name": "Social Story · Bold",
     "width": 1080,
     "height": 1920,
-    "headline": "YOU ARE INVITED",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -1519,10 +1771,12 @@ export const photoTemplates = [
     "name": "Social Story · Elegant",
     "width": 1080,
     "height": 1920,
-    "headline": "THE BIG EVENT",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -1531,10 +1785,12 @@ export const photoTemplates = [
     "name": "Social Story · Creative",
     "width": 1080,
     "height": 1920,
-    "headline": "PLEASE JOIN US",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -1543,10 +1799,12 @@ export const photoTemplates = [
     "name": "Social Story · Premium",
     "width": 1080,
     "height": 1920,
-    "headline": "THE EDITION",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -1555,10 +1813,12 @@ export const photoTemplates = [
     "name": "Social Story · Studio",
     "width": 1080,
     "height": 1920,
-    "headline": "MADE FOR YOU",
+    "headline": "THE STORY",
     "subtitle": "Memories in every frame",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   },
   {
@@ -1571,6 +1831,8 @@ export const photoTemplates = [
     "subtitle": "Discover the difference",
     "background": "#14283d",
     "foreground": "#ffffff",
+    "layout": "bottom",
+    "fontFamily": "Arial",
     "variant": 1
   },
   {
@@ -1579,10 +1841,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Editorial",
     "width": 1080,
     "height": 1350,
-    "headline": "SAVE THE DATE",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#f3e5c8",
     "foreground": "#253047",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 2
   },
   {
@@ -1591,10 +1855,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Modern",
     "width": 1080,
     "height": 1350,
-    "headline": "CONGRATULATIONS",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#183f3a",
     "foreground": "#fff4d8",
+    "layout": "center",
+    "fontFamily": "Verdana",
     "variant": 3
   },
   {
@@ -1603,10 +1869,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Luxury",
     "width": 1080,
     "height": 1350,
-    "headline": "FOREVER & ALWAYS",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#39213e",
     "foreground": "#fff0f5",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 4
   },
   {
@@ -1615,10 +1883,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Minimal",
     "width": 1080,
     "height": 1350,
-    "headline": "YOUR BRAND",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#e9eef5",
     "foreground": "#172b4d",
+    "layout": "right",
+    "fontFamily": "Trebuchet MS",
     "variant": 5
   },
   {
@@ -1627,10 +1897,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Bold",
     "width": 1080,
     "height": 1350,
-    "headline": "YOU ARE INVITED",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#7b382b",
     "foreground": "#fff7e9",
+    "layout": "bottom",
+    "fontFamily": "Impact",
     "variant": 6
   },
   {
@@ -1639,10 +1911,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Elegant",
     "width": 1080,
     "height": 1350,
-    "headline": "THE BIG EVENT",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#202b39",
     "foreground": "#e9c477",
+    "layout": "top",
+    "fontFamily": "Georgia",
     "variant": 7
   },
   {
@@ -1651,10 +1925,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Creative",
     "width": 1080,
     "height": 1350,
-    "headline": "PLEASE JOIN US",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#d7e8e3",
     "foreground": "#173b36",
+    "layout": "center",
+    "fontFamily": "Arial",
     "variant": 8
   },
   {
@@ -1663,10 +1939,12 @@ export const photoTemplates = [
     "name": "Product Advertisement · Premium",
     "width": 1080,
     "height": 1350,
-    "headline": "THE EDITION",
+    "headline": "MADE FOR YOU",
     "subtitle": "Discover the difference",
     "background": "#263c58",
     "foreground": "#f4f0e8",
+    "layout": "left",
+    "fontFamily": "Times New Roman",
     "variant": 9
   },
   {
@@ -1679,6 +1957,8 @@ export const photoTemplates = [
     "subtitle": "Discover the difference",
     "background": "#f5d9c9",
     "foreground": "#412b3a",
+    "layout": "right",
+    "fontFamily": "Verdana",
     "variant": 10
   }
 ] as const
