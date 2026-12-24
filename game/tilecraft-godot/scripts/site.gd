@@ -825,8 +825,11 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 		return
 	bay.set_meta("installed", true)
 	installed += 1
-	bay.material_override = tile_materials[(x + z) % tile_materials.size()]
-	status_label.text = "SOLID SEAT — %d%% coverage. Tile accepted. Continue to the next bay." % coverage
+	bay.material_override = _selected_tile_material(x, z)
+	_apply_tile_pattern_transform(bay, x, z)
+	bay.set_meta("finish_material", construction_sim.material)
+	bay.set_meta("laying_pattern", construction_sim.pattern)
+	status_label.text = "SOLID SEAT — %d%% coverage. %s / %s tile accepted." % [coverage, construction_sim.material, construction_sim.pattern]
 	if installed == GRID_X * GRID_Z:
 		status_label.text = "TRAINING FLOOR COMPLETE! All 64 tiles passed the coverage check."
 		if contract_accepted:
@@ -843,6 +846,41 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 			accepted_customer = ""
 			_refresh_business_outputs()
 			_refresh_economy_ledger()
+
+func _selected_tile_material(x: int, z: int) -> Material:
+	var palette := {
+		"Ceramic": [Color("#d9d2c6"), Color("#c9c0b2"), Color("#e7e0d4")],
+		"Porcelain": [Color("#e4e5e3"), Color("#cbd2d3"), Color("#f1f0eb")],
+		"Marble": [Color("#e8e3d9"), Color("#b9b9b4"), Color("#d8d1c5")],
+		"Granite": [Color("#777c7d"), Color("#96928a"), Color("#5d6265")],
+		"Mosaic": [Color("#7ca9a4"), Color("#c5a36f"), Color("#8d9bb1")],
+		"Terrazzo": [Color("#d4c9b7"), Color("#b9c3bd"), Color("#d7d8d2")],
+		"Natural Stone": [Color("#a99a82"), Color("#8d897d"), Color("#c0b39c")]
+	}
+	var colours: Array = palette.get(construction_sim.material, palette["Ceramic"])
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = colours[(x * 3 + z) % colours.size()]
+	mat.roughness = 0.32 if construction_sim.material in ["Marble", "Granite"] else 0.58
+	return mat
+
+func _apply_tile_pattern_transform(tile: MeshInstance3D, x: int, z: int) -> void:
+	tile.rotation.y = 0.0
+	tile.position.x = (x - 3.5) * TILE_SIZE
+	tile.position.z = (z - 3.5) * TILE_SIZE
+	match construction_sim.pattern:
+		"Brick Bond":
+			if z % 2 == 1:
+				tile.position.x += TILE_SIZE * 0.22
+		"Diagonal":
+			tile.rotation.y = PI / 4.0
+		"Herringbone":
+			tile.rotation.y = PI / 2.0 if (x + z) % 2 == 1 else 0.0
+		"Basketweave":
+			tile.rotation.y = PI / 2.0 if (int(x / 2) + int(z / 2)) % 2 == 1 else 0.0
+		"Hexagonal":
+			tile.scale = Vector3(0.94, 1.0, 0.94)
+		_:
+			tile.scale = Vector3.ONE
 
 func _make_surface_material(colour: Color) -> Material:
 	var mat := StandardMaterial3D.new()
