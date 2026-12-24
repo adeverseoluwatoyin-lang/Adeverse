@@ -21,6 +21,8 @@ var selected_tool := "BROOM"
 const Coach = preload("res://scripts/ai_coach.gd")
 var coach := Coach.new()
 var coach_label: Label
+var ai_role_picker: OptionButton
+var ai_question_input: LineEdit
 
 func _ready() -> void:
 	_setup_input()
@@ -137,11 +139,19 @@ func _build_hud() -> void:
 	help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(help_label)
 	coach_label = Label.new()
-	coach_label.text = "TILECRAFT MENTOR: Ask for practical guidance."
+	coach_label.text = "TILECRAFT AI: Choose a specialist and ask a question."
 	coach_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(coach_label)
+	ai_role_picker = OptionButton.new()
+	for role in ["Master Tiler", "Site Supervisor", "Client", "Apprentice", "Shop Assistant", "Design Consultant", "Project Manager", "Safety Officer"]:
+		ai_role_picker.add_item(role)
+	box.add_child(ai_role_picker)
+	ai_question_input = LineEdit.new()
+	ai_question_input.placeholder_text = "Ask about tiling, materials, site work..."
+	ai_question_input.text_submitted.connect(func(_text): _ask_ai_mentor())
+	box.add_child(ai_question_input)
 	var ask_coach := Button.new()
-	ask_coach.text = "ASK AI MENTOR"
+	ask_coach.text = "SEND TO TILECRAFT AI"
 	ask_coach.pressed.connect(_ask_ai_mentor)
 	box.add_child(ask_coach)
 	var crosshair := Label.new()
@@ -373,4 +383,9 @@ func _make_surface_material(colour: Color) -> Material:
 
 func _ask_ai_mentor() -> void:
 	var context := {"installed": installed, "swept": swept_count, "adhesive": adhesive_count, "selected_tool": selected_tool}
-	coach_label.text = "TILECRAFT MENTOR: " + coach.answer(context)
+	var question := ai_question_input.text.strip_edges()
+	var role := ai_role_picker.get_item_text(ai_role_picker.selected)
+	if question.is_empty():
+		question = "What should I do next on this training site?"
+	coach_label.text = role.to_upper() + ": " + coach.answer_role(role, question, context)
+	ai_question_input.clear()
