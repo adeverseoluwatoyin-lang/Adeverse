@@ -15,3 +15,5 @@
 .photo-toolbar button:disabled,.photo-toolbar label:has(input:disabled){opacity:.45;cursor:not-allowed}
 .photo-controls input[type=color]{height:38px;cursor:pointer}
 @media(max-width:650px){.photo-ai-compose{grid-template-columns:1fr}.photo-ai-title{align-items:flex-start;flex-wrap:wrap}.photo-ai-title button{margin-left:34px}.photo-toolbar{gap:7px}.photo-toolbar button,.photo-toolbar label{font-size:12px;padding:9px}}
+
+.photo-toolbar select,.photo-toolbar>input{max-width:210px;min-width:130px;padding:9px 10px;border:1px solid #34465d;border-radius:9px;background:#091727;color:#eaf2ff;font:inherit;font-size:12px}.photo-toolbar>input{box-sizing:border-box}.photo-toolbar button:disabled{opacity:.45;cursor:not-allowed}.photo-templates{max-height:440px;overflow:auto;padding-right:3px}
