@@ -145,6 +145,14 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   return()=>window.clearInterval(timer)
  },[recording])
  useEffect(()=>()=>{recordingStream.current?.getTracks().forEach(track=>track.stop());if(recorderRef.current?.state==='recording')recorderRef.current.stop()},[])
+ async function saveProjectCheckpoint(){
+  if(!projectId)return
+  setBusy(true)
+  const {error}=await db.from('video_projects').update({updated_at:new Date().toISOString()}).eq('id',projectId)
+  if(error)setMessage('Project save failed: '+error.message)
+  else setMessage('Project saved. Your media, timeline clips, settings and versions remain available in Saved projects.')
+  setBusy(false)
+ }
  async function createProject(e:FormEvent){
   e.preventDefault();if(!userId||!title.trim())return
   setBusy(true);const {data,error}=await db.from('video_projects').insert({owner_id:userId,title:title.trim(),description,aspect_ratio:ratio,frame_rate:Number(fps)}).select().single()
@@ -524,7 +532,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
    <button className="ve-brand" onClick={onClose}><ArrowLeft size={17}/><Clapperboard size={20}/><span><b>ADEVERSE</b><small>VIDEO STUDIO</small></span></button>
    <div className="ve-project-name"><Film size={15}/><span>{project?.title||'Untitled editing project'}</span><small>{project?project.aspect_ratio+' · '+project.frame_rate+' fps':'New project'}</small></div><select aria-label="Continue unfinished video project" className="ve-project-resume" value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Saved projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select>
    <nav className="ve-mode-tabs">{['Media','Cut','Edit','Color','Audio','Export'].map(tab=><button key={tab} className={workspaceTab===tab?'active':''} onClick={()=>{setWorkspaceTab(tab);if(tab==='Media'||tab==='Audio')setLibraryTab(tab);if(tab==='Color')setInspectorTab('Color');if(tab==='Export')setMessage('Run Export Doctor, then use Render video below to create a WebM or MP4 delivery.')}}>{tab}</button>)}</nav>
-   <div className="ve-top-actions"><span>1080p · {project?.frame_rate||24} fps</span><button onClick={()=>{setWorkspaceTab('Export');document.getElementById('ve-render-panel')?.scrollIntoView({behavior:'smooth',block:'center'})}} className="ve-export-btn">Export</button><button className="ve-icon-btn" onClick={onClose} aria-label="Close editor"><X size={17}/></button></div>
+   <div className="ve-top-actions"><span>1080p · {project?.frame_rate||24} fps</span><button disabled={!projectId||busy} onClick={()=>void saveProjectCheckpoint()}>Save project</button><button onClick={()=>{setWorkspaceTab('Export');document.getElementById('ve-render-panel')?.scrollIntoView({behavior:'smooth',block:'center'})}} className="ve-export-btn">Export</button><button className="ve-icon-btn" onClick={onClose} aria-label="Close editor"><X size={17}/></button></div>
   </header>
   <main className="ve-editor-main">
    <aside className="ve-library">
