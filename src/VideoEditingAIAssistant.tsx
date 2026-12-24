@@ -1,8 +1,8 @@
+import './video-editing-ai-assistant.css'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Bot, Check, LoaderCircle, Send, Sparkles } from 'lucide-react'
 import { supabase } from './lib/supabase'
-
 type Clip = { id:string; asset_id:string; track_type:string; track_number:number; position_seconds:number; source_in_seconds:number; source_out_seconds:number|null; title:string; volume?:number; fade_in_seconds?:number; fade_out_seconds?:number; playback_rate?:number; visual_settings?:any }
 type Asset = { id:string; title:string; mime_type:string; duration_seconds:number|null }
 type Action = { type:'update_clip'|'delete_clip'|'add_title'; clip_id:string; reason?:string; patch?:Record<string,unknown>; title?:string; titleColor?:string; titleSize?:number; titleAlign?:string }
@@ -18,7 +18,8 @@ export default function VideoEditingAIAssistant({projectId,userId,clips,assets,o
  async function ask(e?:FormEvent){
   e?.preventDefault();const instruction=draft.trim();if(!instruction||busy)return
   if(!projectId||!userId){setNotice('Open a project before using the AI editor.');return}
-  const {data,error}=await supabase!.auth.getSession(),token=data.session?.access_token
+  if(!supabase){setNotice('Supabase is not configured.');return}
+  const {data,error}=await supabase.auth.getSession(),token=data.session?.access_token
   if(error||!token){setNotice('Your ADEVERSE session has expired. Sign in again.');return}
   setBusy(true);setNotice('');setPending([]);setAnswer('');setDraft('')
   const context={project_id:projectId,clips:clips.map(c=>({id:c.id,title:c.title,track_type:c.track_type,track_number:c.track_number,position_seconds:c.position_seconds,source_in_seconds:c.source_in_seconds,source_out_seconds:c.source_out_seconds,volume:c.volume,fade_in_seconds:c.fade_in_seconds,fade_out_seconds:c.fade_out_seconds,playback_rate:c.playback_rate,visual_settings:c.visual_settings,asset:assets.find(a=>a.id===c.asset_id)?.title||'Unknown media'})),assets:assets.map(a=>({id:a.id,title:a.title,mime_type:a.mime_type,duration_seconds:a.duration_seconds}))}
