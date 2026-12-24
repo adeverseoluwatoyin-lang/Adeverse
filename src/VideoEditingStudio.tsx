@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { DragEvent, FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { ArrowLeft, Clapperboard, Film, FolderPlus, Music2, Play, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
 import './video-editing-studio.css'
@@ -216,7 +216,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const storyCards=useMemo(()=>[...clips].sort((a,b)=>a.position_seconds-b.position_seconds).map((c,i)=>({...c,sceneNumber:i+1,asset:assets.find(a=>a.id===c.asset_id)})),[clips,assets])
  const ordered=useMemo(()=>[...clips].sort((a,b)=>a.track_type.localeCompare(b.track_type)||a.position_seconds-b.position_seconds),[clips])
  const timelineDuration=Math.max(60,...clips.map(c=>c.position_seconds+Math.max(5,(c.source_out_seconds??c.source_in_seconds+5)-c.source_in_seconds)))
- async function dropClipOnTrack(event:React.DragEvent<HTMLDivElement>,track:'video'|'audio'|'overlay'){
+ async function dropClipOnTrack(event:DragEvent<HTMLDivElement>,track:'video'|'audio'|'overlay'){
   event.preventDefault()
   const id=event.dataTransfer.getData('text/plain')
   const clip=clips.find(c=>c.id===id)
