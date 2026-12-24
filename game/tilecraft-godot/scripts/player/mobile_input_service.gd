@@ -27,13 +27,13 @@ static func build_controls(layer: CanvasLayer, select_tool: Callable, work_actio
 	work.pressed.connect(work_action)
 	layer.add_child(work)
 
-	var tool_names := ["BROOM", "LEVEL", "TROWEL", "TILE", "MALLET", "SPACER", "CLIP", "ALIGN"]
+	var tool_names := ["BROOM", "LEVEL", "TROWEL", "TILE", "MALLET", "SPACER", "CLIP", "ALIGN", "INSPECT"]
 	for i in tool_names.size():
 		var tool_button := Button.new()
 		tool_button.text = str(i + 1)
 		tool_button.custom_minimum_size = Vector2(52, 48)
 		tool_button.tooltip_text = tool_names[i]
-		tool_button.position = Vector2(-456 + i * 58, -72)
+		tool_button.position = Vector2(-514 + i * 57, -72)
 		tool_button.size = Vector2(52, 48)
 		tool_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 		tool_button.pressed.connect(select_tool.bind(tool_names[i]))
