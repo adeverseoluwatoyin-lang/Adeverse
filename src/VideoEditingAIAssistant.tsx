@@ -30,7 +30,7 @@ export default function VideoEditingAIAssistant({projectId,userId,clips,assets,o
    if(!response.body)throw new Error('AI response stream is unavailable.')
    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',raw='',receivedDone=false
    const consume=(line:string)=>{if(!line.trim())return;const packet=JSON.parse(line);if(packet.type==='delta'&&typeof packet.text==='string')raw+=packet.text;if(packet.type==='error')throw new Error(packet.error||'AI request failed.');if(packet.type==='done'){receivedDone=true;if(typeof packet.answer==='string')raw=packet.answer}}
-   while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\\n');buffer=lines.pop()||'';for(const line of lines)consume(line)}
+   while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop()||'';for(const line of lines)consume(line)}
    buffer+=decoder.decode();if(buffer.trim())consume(buffer)
    if(!receivedDone)throw new Error('The AI response stream ended unexpectedly. Please retry.')
    const parsed=parseReply(raw);if(!parsed){setAnswer(raw||'The AI returned an empty response. Please try again.');return}
