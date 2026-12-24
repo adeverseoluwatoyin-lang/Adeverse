@@ -324,7 +324,7 @@ func _build_inventory_and_expenses(box: VBoxContainer) -> void:
 	box.add_child(purchase_button)
 	inventory_output = Label.new()
 	inventory_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(inventory_output)
+	box.add_child(inventory_output)
 	var supply_title := Label.new()
 	supply_title.text = "SUPPLIERS & PURCHASE ORDERS"
 	supply_title.add_theme_font_size_override("font_size", 16)
