@@ -18,6 +18,9 @@ var help_label: Label
 var status_label: Label
 var mouse_captured := false
 var selected_tool := "BROOM"
+const Coach = preload("res://scripts/ai_coach.gd")
+var coach := Coach.new()
+var coach_label: Label
 
 func _ready() -> void:
 	_setup_input()
@@ -133,6 +136,14 @@ func _build_hud() -> void:
 	help_label = Label.new()
 	help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(help_label)
+	coach_label = Label.new()
+	coach_label.text = "TILECRAFT MENTOR: Ask for practical guidance."
+	coach_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(coach_label)
+	var ask_coach := Button.new()
+	ask_coach.text = "ASK AI MENTOR"
+	ask_coach.pressed.connect(_ask_ai_mentor)
+	box.add_child(ask_coach)
 	var crosshair := Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -359,3 +370,7 @@ func _make_surface_material(colour: Color) -> Material:
 	mat.albedo_color = colour
 	mat.roughness = 0.88
 	return mat
+
+func _ask_ai_mentor() -> void:
+	var context := {"installed": installed, "swept": swept_count, "adhesive": adhesive_count, "selected_tool": selected_tool}
+	coach_label.text = "TILECRAFT MENTOR: " + coach.answer(context)
