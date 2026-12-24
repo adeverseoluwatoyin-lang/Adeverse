@@ -98,3 +98,79 @@
  .photo-side-menu button span{font-size:10px}
  .sidebar-open .photo-controls{width:calc(100% - 78px);left:calc(50% + 39px)}
 }
+
+
+/* ADEVERSE Photo Studio — desktop-class darkroom workspace */
+.photo-studio-overlay{background:#15191f;color:#e8ebef;font-family:ui-sans-serif,system-ui,sans-serif;overflow:auto}
+.photo-studio{width:min(1920px,100%);max-width:none;box-sizing:border-box;margin:0 auto;padding:18px 22px 30px}
+.photo-head{position:relative;top:auto;z-index:5;display:flex;gap:16px;align-items:center;padding:10px 0 17px;background:#15191f;border-bottom:1px solid #343a43}
+.photo-head>div{min-width:0}
+.photo-head small{color:#a9b3c0;letter-spacing:1.8px;font-size:10px}
+.photo-head h1{font-size:clamp(21px,2vw,30px);font-weight:650;letter-spacing:-.6px;margin:5px 0}
+.photo-head p{font-size:13px;color:#a4adb9;line-height:1.4}
+.photo-head>span{margin-left:auto;color:#8d99a8}
+.photo-head>button,.photo-toolbar button,.photo-toolbar label{border:1px solid #424b57;background:#242b34;color:#e7ebf0;border-radius:7px;padding:9px 12px}
+.photo-dock-toggle{margin-left:0!important;font-size:12px;white-space:nowrap}
+.photo-toolbar{position:relative;top:auto;z-index:4;display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 15px;background:#15191f}
+.photo-toolbar button,.photo-toolbar label,.photo-toolbar select,.photo-toolbar>input{font-size:12px;min-height:38px}
+.photo-toolbar select,.photo-toolbar>input{background:#202731;border:1px solid #424b57;border-radius:7px;color:#e8ebef;padding:8px 10px}
+.photo-toolbar .photo-export{background:#d7e2ed;color:#17202b;border-color:#d7e2ed;font-weight:750}
+.photo-layout{display:grid!important;grid-template-columns:190px minmax(0,1fr) 290px;grid-template-areas:"library preview tools";gap:14px;align-items:start;min-height:calc(100vh - 180px);padding-bottom:0}
+.photo-side-menu{grid-area:library;position:sticky;left:auto;top:12px;bottom:auto;transform:none;width:auto;display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #343d48;border-radius:10px;background:#1c222b;box-shadow:none}
+.photo-side-menu button{width:100%;min-height:40px;padding:9px 11px;font-size:12px;color:#c4ccd6;border-radius:6px}
+.photo-side-menu button.active{background:#344352;border-color:#71879b;color:#fff}
+.photo-controls{grid-area:tools;position:sticky;left:auto;bottom:auto;transform:none;width:auto!important;max-width:none;max-height:calc(100vh - 30px);overflow:auto;display:flex;flex-direction:column;gap:9px;padding:10px;border:1px solid #343d48;border-radius:10px;background:#1c222b;box-shadow:none;backdrop-filter:none}
+.photo-controls>.photo-accordion,.photo-controls>.photo-accordion[open]{grid-column:auto;align-self:stretch;border:1px solid #343e49;background:#202731;border-radius:8px}
+.photo-accordion>summary{position:static;background:#202731;padding:13px 12px;font-size:12px}
+.photo-accordion>summary span{margin-left:auto}
+.photo-accordion>label,.photo-accordion>.photo-group,.photo-accordion>.photo-templates,.photo-accordion>button{margin-left:12px;margin-right:12px}
+.photo-accordion>label{font-size:11px}
+.photo-accordion input[type=range]{accent-color:#aebfce}
+.photo-group>div{grid-template-columns:1fr 1fr}
+.photo-group button,.photo-templates button{background:#293441;border-color:#414e5d;color:#dbe2e9}
+.photo-group button.selected,.photo-templates button.selected{background:#435666;border-color:#b4c6d5;color:white}
+.photo-preview{grid-area:preview;position:relative;top:auto;align-self:stretch;min-width:0;min-height:calc(100vh - 200px);max-height:none;margin:0 0 14px;padding:12px;border:1px solid #343d48;border-radius:10px;background:#1c222b}
+.photo-preview-head{color:#aeb9c5}
+.photo-canvas{min-height:clamp(440px,66vh,900px);padding:16px;background:#171c23;border-radius:7px}
+.photo-canvas canvas{max-width:100%;max-height:72vh;object-fit:contain;box-shadow:0 12px 40px #0009}
+.photo-collage-panel,.photo-layer-panel,.photo-ai{background:#202731;border-color:#3a4653;border-radius:8px}
+.photo-message{color:#b9d2e4}
+.tools-closed .photo-controls{display:flex}
+.sidebar-closed .photo-side-menu{display:flex}
+.photo-layout.tools-closed{grid-template-columns:190px minmax(0,1fr) 290px}
+.photo-layout.sidebar-closed{grid-template-columns:190px minmax(0,1fr) 290px}
+.photo-layout.sidebar-open .photo-controls{left:auto;width:auto}
+.photo-controls>h3{color:#b7c7d5}
+@media(max-width:1100px){
+ .photo-layout,.photo-layout.tools-closed,.photo-layout.sidebar-closed{grid-template-columns:150px minmax(0,1fr) 260px;gap:9px}
+ .photo-studio{padding:12px}
+ .photo-head{flex-wrap:wrap}
+ .photo-head>span{display:none}
+ .photo-canvas{min-height:55vh}
+}
+@media(max-width:760px){
+ .photo-studio{padding:10px 10px 24px}
+ .photo-head{gap:8px;align-items:flex-start}
+ .photo-head>button{font-size:11px;padding:8px}
+ .photo-head>div{flex:1 1 100%;order:-1}
+ .photo-head h1{font-size:21px}
+ .photo-head p{font-size:12px}
+ .photo-toolbar{gap:6px}
+ .photo-toolbar>*{max-width:100%;min-width:0}
+ .photo-toolbar select,.photo-toolbar>input{flex:1 1 135px}
+ .photo-layout,.photo-layout.tools-closed,.photo-layout.sidebar-closed{display:flex!important;flex-direction:column;gap:10px;min-height:0}
+ .photo-preview{order:0;width:100%;box-sizing:border-box;min-height:0;padding:9px}
+ .photo-canvas{min-height:44vh;max-height:58vh;padding:8px}
+ .photo-canvas canvas{max-height:52vh}
+ .photo-side-menu{order:1;position:relative;top:auto;bottom:auto;left:auto;transform:none;width:100%;box-sizing:border-box;flex-direction:row;overflow-x:auto;padding:6px}
+ .photo-side-menu button{flex:1 0 auto;width:auto;min-width:82px;min-height:42px;justify-content:center}
+ .photo-controls{order:2;position:relative;top:auto;left:auto;bottom:auto;transform:none;width:100%!important;max-width:none;max-height:none;box-sizing:border-box;display:flex;flex-direction:column;overflow:visible;padding:8px}
+ .photo-controls>.photo-accordion,.photo-controls>.photo-accordion[open]{width:100%;box-sizing:border-box}
+ .photo-accordion>summary{position:static}
+ .photo-accordion[open]>.photo-group>div{max-height:none;overflow:visible}
+ .photo-accordion[open]>.photo-templates{max-height:320px}
+ .photo-layer-workspace{grid-template-columns:1fr}
+ .photo-ai-compose{grid-template-columns:1fr}
+ .tools-closed .photo-controls{display:flex}
+ .sidebar-closed .photo-side-menu{display:flex}
+}
