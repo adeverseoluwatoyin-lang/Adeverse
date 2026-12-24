@@ -132,7 +132,11 @@ func load_state(path: String = "user://tilecraft_business.cfg") -> bool:
 		return false
 	cash = float(config.get_value("business", "cash", STARTING_CASH))
 	inventory = config.get_value("business", "inventory", inventory)
-	transactions = config.get_value("business", "transactions", [])
+	transactions.clear()
+	var saved_transactions: Array = config.get_value("business", "transactions", [])
+	for entry in saved_transactions:
+		if entry is Dictionary:
+			transactions.append(entry)
 	total_expenses = float(config.get_value("business", "total_expenses", 0.0))
 	total_income = float(config.get_value("business", "total_income", 0.0))
 	return true
