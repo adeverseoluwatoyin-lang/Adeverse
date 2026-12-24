@@ -3,6 +3,30 @@ import {supabase} from './lib/supabase'
 import './video-editing-studio.css'
 type Props={clip:any;currentTime:number;onSaved:(settings:any)=>void}
 const db:any=supabase
+export function getVisualStyle(clip:any,currentTime:number){
+ const v=clip?.visual_settings||{},g=v.grade||{},duration=Math.max(.01,(clip?.source_out_seconds??clip?.source_in_seconds+5)-clip?.source_in_seconds),t=Math.max(0,currentTime-(clip?.position_seconds||0))
+ const frames=Array.isArray(v.keyframes)?v.keyframes:[]
+ let scale=Number(v.scale??100),opacity=Number(v.opacity??100),rotation=Number(v.rotation||0)
+ if(frames.length){
+  const before=[...frames].filter((x:any)=>x.time<=t).sort((a:any,b:any)=>b.time-a.time)[0],after=[...frames].filter((x:any)=>x.time>t).sort((a:any,b:any)=>a.time-b.time)[0]
+  if(before&&after){const p=Math.max(0,Math.min(1,(t-before.time)/Math.max(.001,after.time-before.time)));scale=before.scale+(after.scale-before.scale)*p;opacity=before.opacity+(after.opacity-before.opacity)*p;rotation=before.rotation+(after.rotation-before.rotation)*p}
+  else if(before){scale=before.scale;opacity=before.opacity;rotation=before.rotation}
+  else if(after){scale=after.scale;opacity=after.opacity;rotation=after.rotation}
+ }
+ const filters=['brightness('+(1+Number(g.exposure||0)/100)+')','contrast('+(g.contrast??100)+'%)','saturate('+(g.saturation??100)+'%)','blur('+(g.blur||0)+'px)']
+ const look=g.look||'none'
+ if(look==='mono')filters.push('grayscale(1)')
+ if(look==='vintage')filters.push('sepia(.35)')
+ if(look==='warm')filters.push('sepia(.22)')
+ if(look==='cool')filters.push('hue-rotate(12deg)')
+ if(look==='dramatic'||look==='cinema')filters.push('contrast(1.2)')
+ let transition=1,kind=v.transitionIn||'none',out=v.transitionOut||'none'
+ const d=.8
+ if(t<d&&kind!=='none'){const p=Math.max(0,t/d);transition=p;if(kind==='zoom')scale*=.85+p*.15}
+ if(t>duration-d&&out!=='none'){const p=Math.max(0,(duration-t)/d);transition=Math.min(transition,p);if(out==='zoom')scale*=.85+Math.max(0,1-p)*.15}
+ const wipe=kind==='wipe-left'||kind==='wipe-right'?'inset(0 '+(kind==='wipe-left'?100*(1-transition):0)+'% 0 '+(kind==='wipe-right'?100*(1-transition):0)+'%)':undefined
+ return {filter:filters.join(' '),opacity:Math.max(0,Math.min(1,opacity/100*transition)),transform:'scale('+(scale/100)+') rotate('+rotation+'deg)',clipPath:wipe,transition:'filter .2s ease,opacity .08s linear,transform .08s linear'}
+}
 export function VisualPreview({clip}:{clip:any}){
  const v=clip?.visual_settings||{},g=v.grade||{}
  if(!v.title)return null
