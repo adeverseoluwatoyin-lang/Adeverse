@@ -1,0 +1,46 @@
+name: TileCraft Browser Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "game/tilecraft-godot/**"
+      - ".github/workflows/tilecraft-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-web:
+    name: Export browser game
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Verify Godot and import project
+        run: |
+          godot --version
+          godot --headless --editor --path game/tilecraft-godot --quit
+
+      - name: Export browser build
+        run: |
+          mkdir -p game/tilecraft-godot/build/web
+          godot --headless --path game/tilecraft-godot --export-release "Web" game/tilecraft-godot/build/web/index.html
+          test -s game/tilecraft-godot/build/web/index.html
+
+      - name: Upload browser build
+        uses: actions/upload-artifact@v4
+        with:
+          name: TileCraft-Simulator-Browser
+          path: game/tilecraft-godot/build/web/
+          if-no-files-found: error
+          retention-days: 30
