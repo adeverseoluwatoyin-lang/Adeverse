@@ -47,5 +47,16 @@ func _initialize() -> void:
 	assert(sim.record_project_milestone("Substrate preparation")["ok"])
 	assert(sim.advance_project_day(15)["overdue"])
 
+	# Offline persistence survives a fresh simulation instance.
+	assert(sim.save_state("user://tilecraft_construction_test.cfg"))
+	var restored = Construction.new()
+	assert(restored.load_state("user://tilecraft_construction_test.cfg"))
+	assert(restored.career_xp == sim.career_xp)
+	assert(restored.reputation == sim.reputation)
+	assert(restored.environment == sim.environment)
+	assert(restored.pattern == sim.pattern)
+	assert(restored.completed_contracts.size() == sim.completed_contracts.size())
+
+
 	print("TILECRAFT CONSTRUCTION TESTS: ALL PASSED")
 	quit(0)
