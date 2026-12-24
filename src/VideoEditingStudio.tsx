@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent, FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import { ArrowLeft, Clapperboard, Film, Music2, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
@@ -17,7 +17,8 @@ const mediaKind=(mime:string)=>mime.startsWith('audio/')?'audio':mime.startsWith
 export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const [userId,setUserId]=useState(''),[projects,setProjects]=useState<Project[]>([]),[projectId,setProjectId]=useState(''),[assets,setAssets]=useState<Asset[]>([]),[clips,setClips]=useState<Clip[]>([])
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[file,setFile]=useState<File|null>(null),[assetTitle,setAssetTitle]=useState('')
- const [previewUrl,setPreviewUrl]=useState(''),[previewAsset,setPreviewAsset]=useState<Asset|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
+ const [previewUrl,setPreviewUrl]=useState(''),[previewAsset,setPreviewAsset]=useState<Asset|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[isPlaying,setIsPlaying]=useState(false)
+ const videoRef=useRef<HTMLVideoElement|null>(null)
  const [workspaceTab,setWorkspaceTab]=useState('Media'),[libraryTab,setLibraryTab]=useState('Media'),[inspectorTab,setInspectorTab]=useState('Video'),[searchMedia,setSearchMedia]=useState(''),[selectedClipId,setSelectedClipId]=useState('')
  const [ratio,setRatio]=useState('16:9'),[fps,setFps]=useState('30'),[currentTime,setCurrentTime]=useState(0),[timelineZoom,setTimelineZoom]=useState(4),[snapEnabled,setSnapEnabled]=useState(true)
  const [beatMarkers,setBeatMarkers]=useState<BeatMarker[]>([]),[snapshots,setSnapshots]=useState<Snapshot[]>([]),[editDna,setEditDna]=useState<EditDNA[]>([])
@@ -53,6 +54,15 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  useEffect(()=>{void load()},[])
  useEffect(()=>{if(projectId)void loadProject(projectId)},[projectId])
  useEffect(()=>()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)},[previewUrl])
+ useEffect(()=>{
+  const video=videoRef.current,clip=clips.find(x=>x.id===selectedClipId)
+  if(!video||!previewAsset?.mime_type.startsWith('video/')||!clip||isPlaying)return
+  const offset=currentTime-clip.position_seconds
+  if(offset>=0&&offset<Math.max(0,(clip.source_out_seconds??previewAsset.duration_seconds??0)-clip.source_in_seconds)){
+   const target=clip.source_in_seconds+offset
+   if(Number.isFinite(target)&&Math.abs(video.currentTime-target)>.18)video.currentTime=target
+  }
+ },[currentTime,selectedClipId,clips,previewAsset,isPlaying])
  async function createProject(e:FormEvent){
   e.preventDefault();if(!userId||!title.trim())return
   setBusy(true);const {data,error}=await db.from('video_projects').insert({owner_id:userId,title:title.trim(),description,aspect_ratio:ratio,frame_rate:Number(fps)}).select().single()
@@ -253,8 +263,8 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
    <section className="ve-stage">
     {!project&&<form className="ve-new-project" onSubmit={createProject}><h2>Start a new edit</h2><p>Create your project workspace before importing footage.</p><label>Project name<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Summer campaign"/></label><div><label>Aspect ratio<select value={ratio} onChange={e=>setRatio(e.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option><option>21:9</option></select></label><label>Frame rate<select value={fps} onChange={e=>setFps(e.target.value)}><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option></select></label></div><label>Description<input value={description} onChange={e=>setDescription(e.target.value)} placeholder="What are you creating?"/></label><button disabled={busy}>{busy?'Creating…':'Create project'}</button></form>}
     <div className="ve-stage-toolbar"><span>{project?.title||'Create a project to begin'}</span><div><select aria-label="Preview aspect ratio" value={project?.aspect_ratio||ratio} onChange={e=>{setRatio(e.target.value);if(projectId)void db.from('video_projects').update({aspect_ratio:e.target.value}).eq('id',projectId).then(({error}:any)=>{if(error)setMessage(error.message);else setProjects(old=>old.map(p=>p.id===projectId?{...p,aspect_ratio:e.target.value}:p))})}}><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option><option>21:9</option></select><span>Fit</span></div></div>
-    <div className="ve-canvas"><div className="ve-canvas-inner" style={{aspectRatio:(project?.aspect_ratio||'16:9').replace(':',' / ')}}>{previewUrl&&previewAsset?(previewAsset.mime_type.startsWith('video/')?<video src={previewUrl} controls playsInline onTimeUpdate={e=>setCurrentTime(e.currentTarget.currentTime)}/>:previewAsset.mime_type.startsWith('audio/')?<div className="ve-audio-preview"><Music2/><audio src={previewUrl} controls/></div>:<img src={previewUrl} alt={previewAsset.title}/>):<div className="ve-canvas-empty"><Film/><b>Preview monitor</b><span>Select a clip or import media to preview your footage.</span></div>}</div></div>
-    <div className="ve-transport"><span>{formatTime(currentTime)} / {formatTime(timelineDuration)}</span><button onClick={()=>setCurrentTime(0)} title="Go to start">|◀</button><button onClick={()=>setCurrentTime(Math.max(0,currentTime-1))} title="Back one second">◀</button><button onClick={()=>setCurrentTime(Math.min(timelineDuration,currentTime+1))} title="Forward one second">▶</button><button onClick={()=>setCurrentTime(timelineDuration)} title="Go to end">▶|</button><input type="range" min="0" max={timelineDuration} step=".05" value={Math.min(currentTime,timelineDuration)} onChange={e=>setCurrentTime(Number(e.target.value))}/></div>
+    <div className="ve-canvas"><div className="ve-canvas-inner" style={{aspectRatio:(project?.aspect_ratio||'16:9').replace(':',' / ')}}>{previewUrl&&previewAsset?(previewAsset.mime_type.startsWith('video/')?<video key={previewAsset.id} ref={videoRef} src={previewUrl} controls playsInline onLoadedMetadata={e=>{const clip=clips.find(x=>x.id===selectedClipId);if(clip)e.currentTarget.currentTime=clip.source_in_seconds+Math.max(0,currentTime-clip.position_seconds)}} onPlay={()=>setIsPlaying(true)} onPause={()=>setIsPlaying(false)} onEnded={()=>setIsPlaying(false)} onTimeUpdate={e=>{const clip=clips.find(x=>x.id===selectedClipId);setCurrentTime(clip?clip.position_seconds+(e.currentTarget.currentTime-clip.source_in_seconds):e.currentTarget.currentTime)}}/>:previewAsset.mime_type.startsWith('audio/')?<div className="ve-audio-preview"><Music2/><audio src={previewUrl} controls/></div>:<img src={previewUrl} alt={previewAsset.title}/>):<div className="ve-canvas-empty"><Film/><b>Preview monitor</b><span>Select a clip or import media to preview your footage.</span></div>}</div></div>
+    <div className="ve-transport"><span>{formatTime(currentTime)} / {formatTime(timelineDuration)}</span><button onClick={()=>setCurrentTime(0)} title="Go to start">|◀</button><button onClick={()=>setCurrentTime(Math.max(0,currentTime-1))} title="Back one second">◀</button><button onClick={()=>{const v=videoRef.current;if(!v)return;if(isPlaying){v.pause();setIsPlaying(false)}else{void v.play().catch(()=>setMessage('Playback could not start. Tap the video preview to allow playback.'))}}} title={isPlaying?'Pause preview':'Play preview'}>{isPlaying?'Ⅱ':'▶'}</button><button onClick={()=>setCurrentTime(Math.min(timelineDuration,currentTime+1))} title="Forward one second">▶</button><button onClick={()=>setCurrentTime(timelineDuration)} title="Go to end">▶|</button><input type="range" min="0" max={timelineDuration} step=".05" value={Math.min(currentTime,timelineDuration)} onChange={e=>setCurrentTime(Number(e.target.value))}/></div>
    </section>
    <aside className="ve-inspector">
     <nav>{['Video','Audio','Color','Effects'].map(tab=><button key={tab} className={inspectorTab===tab?'active':''} onClick={()=>setInspectorTab(tab)}>{tab}</button>)}</nav>
