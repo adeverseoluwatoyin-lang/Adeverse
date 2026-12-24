@@ -62,10 +62,20 @@ jobs:
       - name: Import project resources
         run: godot --headless --editor --path game/tilecraft-godot --quit
 
+      - name: Diagnose Android export configuration
+        run: |
+          echo "Godot editor settings:"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          echo "Android SDK packages:"
+          ls -la "$ANDROID_HOME/platforms/android-35"
+          ls -la "$ANDROID_HOME/build-tools/35.0.0"
+          echo "Installed Godot Android templates:"
+          find "$HOME/.local/share/godot" -maxdepth 5 -type f -iname "*android*" | head -40 || true
+
       - name: Export debug APK
         run: |
           mkdir -p game/tilecraft-godot/build
-          godot --headless --path game/tilecraft-godot --export-debug "Android" game/tilecraft-godot/build/TileCraftSimulator-debug.apk
+          godot --headless --verbose --path game/tilecraft-godot --export-debug "Android" game/tilecraft-godot/build/TileCraftSimulator-debug.apk
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
