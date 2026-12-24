@@ -1,33 +1,40 @@
 # TileCraft Simulator — Pro Tiler Sim
 
-A separate Godot 4 game project inside ADEVERSE. It does not replace the existing React/Three.js Tiling Workshop.
+A standalone Godot 4 game project inside ADEVERSE. It is being developed as one shared game codebase with separate Android and browser delivery targets. It does not replace the existing React/Three.js Tiling Workshop.
 
-## Current milestone
-- 3D construction shell and first-person character.
-- WASD movement, mouse look, jump and mouse capture/release.
+## Current playable prototype
+- 3D training room, first-person character, movement, jump and mouse look.
 - 8 × 8 training floor with 64 tile bays.
-- Click floor bays to install tiles and track progress.
-- Basic collision, lighting and HUD.
+- Tool selection: broom, spirit level, notched trowel, tile placement and rubber mallet.
+- Ordered workflow: sweep → inspect level → spread adhesive → place tile → seat and check coverage.
+- Deterministic hidden mortar-coverage results: below 90% fails and requires lifting/reapplying; 90% or higher passes.
+- HUD progress for swept bays, adhesive bays and installed tiles.
+- Godot headless validation runs automatically on pushes and pull requests touching this project.
 
-## Run
-1. Install Godot 4.3 or newer.
+## Run locally
+1. Install Godot 4.4 or newer.
 2. Import this folder as a project.
-3. Open project.godot and run the project.
+3. Open `project.godot` and run the main scene.
 
-## Controls
-- Right-click or left-click to capture mouse.
+## Desktop controls
+- Right-click or left-click to capture the mouse.
 - WASD to move; mouse to look; Space to jump.
-- Left-click a floor bay to install a tile.
-- Escape to release mouse.
+- Keys 1–5 select Broom, Level, Trowel, Tile and Mallet.
+- Left-click a floor bay to use the selected tool.
+- Escape releases the mouse.
 
-## Roadmap
-1. First-person site foundation (current).
-2. Tool belt, substrate preparation, level/heatmap and adhesive mixing.
-3. Trowel ridges, spacers, mallet and hollow-spot quality model.
-4. Cutting, grouting, cleaning and inspection.
-5. Contracts, supply shop, career and business management.
-6. AI clients, supervisor, instructor and worker dialogue.
-7. Residential, commercial, outdoor, institutional and luxury environments.
-8. Mobile touch controls, optimisation and export testing.
+## Delivery targets
+- **Android:** export a standalone APK/AAB from the same Godot project. Android export templates and signing configuration will be added when the project is ready for device testing.
+- **Website:** export a browser build (HTML5/WebAssembly) and integrate its generated files into ADEVERSE. Browser compatibility and performance will be tested separately; the current prototype is not yet published as a playable web build.
+- **Shared gameplay:** both targets will use the same game scenes and deterministic gameplay rules. Platform-specific input and performance settings may differ.
 
-Physics and quality rules will be deterministic game systems. AI supports dialogue and coaching, not measurements or safety overrides.
+## Development roadmap
+1. First-person training site and tool workflow (in progress).
+2. Surface heatmap, levelling/repair, adhesive mixing and pot-life.
+3. Spacers, tile alignment, cutting, grouting and cleaning.
+4. Quality inspection, contracts, supply shop and career progression.
+5. Residential, commercial, outdoor, institutional and luxury environments.
+6. Mobile touch controls, optimisation, Android export and browser export testing.
+7. AI clients, supervisor, instructor and worker dialogue.
+
+Measurements, physics, quality scoring and safety checks remain deterministic game systems. AI is limited to dialogue, coaching and scenario assistance; it cannot invent measurements or override safety rules.
