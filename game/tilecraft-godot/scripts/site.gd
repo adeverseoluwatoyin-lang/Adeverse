@@ -138,6 +138,55 @@ func _build_hud() -> void:
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	crosshair.add_theme_font_size_override("font_size", 26)
 	layer.add_child(crosshair)
+	if DisplayServer.is_touchscreen_available():
+		_build_touch_controls(layer)
+	_refresh_hud()
+
+func _build_touch_controls(layer: CanvasLayer) -> void:
+	var dpad := Control.new()
+	dpad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	layer.add_child(dpad)
+	_add_move_button(dpad, "▲", "move_forward", Vector2(88, -190))
+	_add_move_button(dpad, "◀", "move_left", Vector2(18, -122))
+	_add_move_button(dpad, "▼", "move_back", Vector2(88, -122))
+	_add_move_button(dpad, "▶", "move_right", Vector2(158, -122))
+	var jump := Button.new()
+	jump.text = "JUMP"
+	jump.position = Vector2(-104, -188)
+	jump.size = Vector2(84, 58)
+	jump.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	jump.button_down.connect(func(): Input.action_press("jump"))
+	jump.button_up.connect(func(): Input.action_release("jump"))
+	layer.add_child(jump)
+	var work := Button.new()
+	work.text = "WORK"
+	work.position = Vector2(-104, -118)
+	work.size = Vector2(84, 58)
+	work.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	work.pressed.connect(_use_selected_tool)
+	layer.add_child(work)
+	var tool_names := ["BROOM", "LEVEL", "TROWEL", "TILE", "MALLET"]
+	for i in tool_names.size():
+		var tool_button := Button.new()
+		tool_button.text = str(i + 1)
+		tool_button.tooltip_text = tool_names[i]
+		tool_button.position = Vector2(-390 + i * 58, -72)
+		tool_button.size = Vector2(52, 48)
+		tool_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		tool_button.pressed.connect(_select_tool.bind(tool_names[i]))
+		layer.add_child(tool_button)
+
+func _add_move_button(parent: Control, caption: String, action: String, offset: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.position = offset
+	button.size = Vector2(64, 64)
+	button.button_down.connect(func(): Input.action_press(action))
+	button.button_up.connect(func(): Input.action_release(action))
+	parent.add_child(button)
+
+func _select_tool(tool_name: String) -> void:
+	selected_tool = tool_name
 	_refresh_hud()
 
 func _refresh_hud() -> void:
@@ -184,6 +233,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and mouse_captured:
 		player.rotate_y(-event.relative.x * 0.0025)
 		camera.rotate_x(-event.relative.y * 0.0025)
+		camera.rotation.x = clamp(camera.rotation.x, -1.35, 1.35)
+	if event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
+		player.rotate_y(-event.relative.x * 0.004)
+		camera.rotate_x(-event.relative.y * 0.004)
 		camera.rotation.x = clamp(camera.rotation.x, -1.35, 1.35)
 
 func _physics_process(delta: float) -> void:
