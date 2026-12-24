@@ -11,6 +11,7 @@ const PlayerControllerScript = preload("res://scripts/player/player_controller.g
 const GameplaySaveService = preload("res://scripts/saving/gameplay_save_service.gd")
 const MobileInputService = preload("res://scripts/player/mobile_input_service.gd")
 const TileTargetingService = preload("res://scripts/floor_tiling/tile_targeting_service.gd")
+const TilingWorkflowService = preload("res://scripts/floor_tiling/tiling_workflow_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -977,68 +978,38 @@ func _use_selected_tool() -> void:
 	_save_game_progress()
 
 func _sweep_bay(bay: MeshInstance3D) -> void:
-	if bay.get_meta("swept", false):
-		status_label.text = "This bay is already clean."
+	var result: Dictionary = TilingWorkflowService.sweep(bay)
+	status_label.text = str(result.get("message", "Sweep failed."))
+	if not bool(result.get("ok", false)):
 		return
-	bay.set_meta("swept", true)
 	swept_count += 1
-	bay.material_override = _make_surface_material(Color("#8f8d82"))
-	status_label.text = "Dust cleared. Substrate is ready for a level inspection."
-
-func _inspect_level(bay: MeshInstance3D) -> void:
-	if not bay.get_meta("swept", false):
-		status_label.text = "Sweep first. Dust can hide substrate defects."
+	bay.material_override = _make_surface_material(Color("#8f8d82"))func _inspect_level(bay: MeshInstance3D) -> void:
+	var result: Dictionary = TilingWorkflowService.inspect_level(bay)
+	status_label.text = str(result.get("message", "Level inspection failed."))func _apply_adhesive(bay: MeshInstance3D) -> void:
+	var result: Dictionary = TilingWorkflowService.apply_adhesive(bay)
+	status_label.text = str(result.get("message", "Adhesive application failed."))
+	if not bool(result.get("ok", false)):
 		return
-	var x: int = bay.get_meta("grid_x")
-	var z: int = bay.get_meta("grid_z")
-	var deviation := (x * 3 + z * 5) % 7
-	if deviation <= 1:
-		status_label.text = "LEVEL CHECK: LOW SPOT detected. A real job needs patching or levelling before tiling."
-	else:
-		status_label.text = "LEVEL CHECK: within this training bay's tolerance. Adhesive can be applied."
-	bay.set_meta("level_checked", true)
-
-func _apply_adhesive(bay: MeshInstance3D) -> void:
-	if not bay.get_meta("swept", false):
-		status_label.text = "Preparation required: sweep this bay first."
-		return
-	if bay.get_meta("installed", false):
-		status_label.text = "This tile is already installed."
-		return
-	if not bay.get_meta("adhesive", false):
+	if bool(result.get("added", false)):
 		adhesive_count += 1
-	bay.set_meta("adhesive", true)
-	bay.set_meta("tile_placed", false)
-	bay.material_override = _make_surface_material(Color("#b7a27f"))
-	status_label.text = "Adhesive spread. In the full workflow, notch direction and open time will matter."
-
-func _place_tile(bay: MeshInstance3D) -> void:
-	if not bay.get_meta("adhesive", false):
-		status_label.text = "No adhesive. Sweep and trowel this bay before placing a tile."
+	bay.material_override = _make_surface_material(Color("#b7a27f"))func _place_tile(bay: MeshInstance3D) -> void:
+	var result: Dictionary = TilingWorkflowService.place_tile(bay)
+	status_label.text = str(result.get("message", "Tile placement failed."))
+	if not bool(result.get("ok", false)):
 		return
-	if bay.get_meta("installed", false):
-		status_label.text = "Already installed. Inspect it with the mallet."
-		return
-	bay.set_meta("tile_placed", true)
 	bay.material_override = tile_materials[0]
-	bay.position.y = 0.045
-	status_label.text = "Tile placed. Use the rubber mallet to seat it and test mortar coverage."
-
-func _seat_tile(bay: MeshInstance3D) -> void:
-	if not bay.get_meta("tile_placed", false):
-		status_label.text = "Place a tile first."
+	bay.position.y = 0.045func _seat_tile(bay: MeshInstance3D) -> void:
+	var result: Dictionary = TilingWorkflowService.seat_tile(bay)
+	status_label.text = str(result.get("message", "Tile seating failed."))
+	if not bool(result.get("ok", false)):
 		return
-	var x: int = bay.get_meta("grid_x")
-	var z: int = bay.get_meta("grid_z")
-	var coverage := 86 + ((x * 7 + z * 11) % 15)
-	bay.set_meta("coverage", coverage)
-	if coverage < 90:
-		bay.set_meta("tile_placed", false)
+	var coverage := int(result.get("coverage", 0))
+	if not bool(result.get("installed", false)):
 		bay.position.y = 0.015
 		bay.material_override = _make_surface_material(Color("#c58b45"))
-		status_label.text = "HOLLOW SOUND — %d%% coverage. Lift tile, add adhesive and reset it." % coverage
 		return
-	bay.set_meta("installed", true)
+	var x: int = bay.get_meta("grid_x")
+	var z: int = bay.get_meta("grid_z")
 	installed += 1
 	bay.material_override = _selected_tile_material(x, z)
 	_apply_tile_pattern_transform(bay, x, z)
@@ -1060,9 +1031,7 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 			contract_cost = 0.0
 			accepted_customer = ""
 			_refresh_business_outputs()
-			_refresh_economy_ledger()
-
-func _selected_tile_material(x: int, z: int) -> Material:
+			_refresh_economy_ledger()func _selected_tile_material(x: int, z: int) -> Material:
 	var palette := {
 		"Ceramic": [Color("#d9d2c6"), Color("#c9c0b2"), Color("#e7e0d4")],
 		"Porcelain": [Color("#e4e5e3"), Color("#cbd2d3"), Color("#f1f0eb")],
