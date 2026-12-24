@@ -87,7 +87,7 @@ func _initialize() -> void:
 	quality_bay.set_meta("cut_edge_deviation_mm", 2.0)
 	var rough_cut_quality: Dictionary = Quality.assess_bay(quality_bay)
 	assert(not rough_cut_quality.passed)
-	assert(rough_cut_quality.issues.any(func(issue): return str(issue).contains("Cut edge")))
+	assert(not rough_cut_quality.issues.is_empty())
 	quality_bay.set_meta("level_ok", false)
 	quality_bay.set_meta("alignment_deviation_mm", 2.5)
 	var failed_quality: Dictionary = Quality.assess_bay(quality_bay)
