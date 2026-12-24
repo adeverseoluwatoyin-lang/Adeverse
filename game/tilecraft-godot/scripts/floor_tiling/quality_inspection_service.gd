@@ -14,12 +14,12 @@ static func assess_bay(bay: MeshInstance3D) -> Dictionary:
 	var lippage := maxf(0.0, float(bay.get_meta("lippage_mm", 0.0)))
 	var level_ok := bool(bay.get_meta("level_checked", false))
 	var cut_edge_error := maxf(0.0, float(bay.get_meta("cut_edge_deviation_mm", 0.0)))
-	var cut_score := clampf(1.0 - cut_edge_error / 3.0, 0.0, 1.0) * 10.0
 	var coverage_score := coverage * 0.25
-	var alignment_score := clampf(1.0 - alignment_error / 3.0, 0.0, 1.0) * 20.0
-	var joint_score := clampf(1.0 - joint_error / 3.0, 0.0, 1.0) * 20.0
-	var lippage_score := clampf(1.0 - lippage / 2.0, 0.0, 1.0) * 10.0
+	var alignment_score := clampf(1.0 - alignment_error / 3.0, 0.0, 1.0) * 18.0
+	var joint_score := clampf(1.0 - joint_error / 3.0, 0.0, 1.0) * 18.0
+	var lippage_score := clampf(1.0 - lippage / 2.0, 0.0, 1.0) * 9.0
 	var substrate_score := 20.0 if level_ok else 0.0
+	var cut_score := clampf(1.0 - cut_edge_error / 3.0, 0.0, 1.0) * 10.0
 	var total := snappedf(coverage_score + alignment_score + joint_score + lippage_score + substrate_score + cut_score, 0.1)
 	var issues: Array[String] = []
 	if coverage < 90.0:
@@ -32,6 +32,8 @@ static func assess_bay(bay: MeshInstance3D) -> Dictionary:
 		issues.append("Tile edges have excessive lippage.")
 	if not level_ok:
 		issues.append("Substrate level inspection is missing.")
+	if bool(bay.get_meta("tile_cut", false)) and cut_edge_error > 1.0:
+		issues.append("Cut edge is rough or outside the training tolerance; recut and finish the edge.")
 	var passed := total >= PASS_SCORE and issues.is_empty()
 	var grade := "A" if total >= 95.0 else ("B" if total >= 85.0 else ("C" if passed else "REWORK"))
 	return {
@@ -43,7 +45,8 @@ static func assess_bay(bay: MeshInstance3D) -> Dictionary:
 		"alignment_score": snappedf(alignment_score, 0.1),
 		"joint_score": snappedf(joint_score, 0.1),
 		"lippage_score": snappedf(lippage_score, 0.1),
-		"substrate_score": substrate_score,\n\t\t"cut_edge_score": snappedf(cut_score, 0.1),
+		"substrate_score": substrate_score,
+		"cut_edge_score": snappedf(cut_score, 0.1),
 		"issues": issues,
 		"message": "Quality %s — %.1f/100." % [grade, total]
 	}
