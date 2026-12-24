@@ -64,6 +64,7 @@ var environment_prop_root: Node3D
 var environment_picker_ref: OptionButton
 var construction_career_label: Label
 var current_construction_contract_id := ""
+var autosave_elapsed := 0.0
 
 func _ready() -> void:
 	_setup_input()
@@ -772,6 +773,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		player.rotate_y(-event.relative.x * 0.004)
 		camera.rotate_x(-event.relative.y * 0.004)
 		camera.rotation.x = clamp(camera.rotation.x, -1.35, 1.35)
+
+
+func _process(delta: float) -> void:
+	autosave_elapsed += delta
+	if autosave_elapsed >= 8.0:
+		autosave_elapsed = 0.0
+		_save_game_progress()
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
