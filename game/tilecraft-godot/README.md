@@ -1,9 +1,9 @@
-# TileCraft Simulator — Pro Tiler Sim
+# TILECRAFT — Tiling & Construction Simulator
 
 A standalone Godot 4 game project inside ADEVERSE. It is being developed as one shared game codebase with separate Android and browser delivery targets. It does not replace the existing React/Three.js Tiling Workshop.
 
 ## Current playable prototype
-- 3D first-person training site with mobile touch controls, movement, jump, and mouse look.
+- 3D training site with a visible third-person worker avatar, spring-arm camera, movement, sprint, jump and mobile touch controls.
 - Nine environment layouts with distinct fixture sets and environment-specific quality/safety briefs.
 - 8 × 8 training floor with 64 tile bays.
 - Tool selection: broom, spirit level, notched trowel, tile placement and rubber mallet.
@@ -31,14 +31,19 @@ A standalone Godot 4 game project inside ADEVERSE. It is being developed as one 
 - **Browser:** a separate GitHub Actions workflow exports the Web preset and uploads a browser-build artifact. Hosting and embedding that artifact inside the ADEVERSE web app remain a separate integration step.
 - **Shared gameplay:** both targets will use the same game scenes and deterministic gameplay rules. Platform-specific input and performance settings may differ.
 
+## Architecture
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the target module boundaries, migration status, performance rules and release acceptance checklist. The active prototype is being migrated incrementally; the legacy site coordinator is intentionally retained until its responsibilities can be extracted safely.
+
 ## Development roadmap
-1. First-person training site, tool workflow and nine environment-specific fixture layouts (implemented; further art/scene polish remains).
-2. Surface heatmap, levelling/repair, adhesive mixing and pot-life.
-3. Spacers, tile alignment, cutting, grouting and cleaning.
-4. Quality inspection, contracts, supply shop and career progression.
-5. Residential, commercial, outdoor, institutional and luxury environment briefs and starter layouts (implemented; full bespoke scene art and unique task mechanics remain).
-6. Mobile touch controls and autosave (implemented); Android and browser export workflows (in validation).
-7. AI clients, supervisor, instructor and worker dialogue.
+1. Stabilise the visible third-person player, camera and touch controls.
+2. Split the large site coordinator into focused player, world, UI and save modules.
+3. Complete tactile floor tiling: measurement, preparation, adhesive, placement, spacers, cutting, grouting, cleaning and inspection.
+4. Build a distinct wall-tiling workflow and wall-surface interaction.
+5. Expand construction activities: screeding, blockwork, plastering, roofing and finishing.
+6. Build reusable room/building scenes and the tile/material/tool catalogues.
+7. Complete career progression, contracts and construction-business operations.
+8. Add autonomous workers and other NPC behaviour.
+9. Validate performance and reliability on Android and Web, then run real-device/browser gameplay tests.
 
 Measurements, physics, quality scoring and safety checks remain deterministic game systems. AI is limited to dialogue, coaching and scenario assistance; it cannot invent measurements or override safety rules.
 
@@ -61,3 +66,9 @@ The game now contains an HTTP client for ADEVERSE's existing authenticated `adev
 The game deliberately does not store credentials. The ADEVERSE host must call `configure_ai_session(access_token)` with the current signed-in Supabase user's access token, and call `clear_ai_session()` on sign-out. Until the website authentication bridge supplies that token, the game uses its offline mentor. The standalone Android build will need an authenticated sign-in/session handoff before live AI can be enabled there.
 
 The backend now recognises a dedicated TileCraft assistant in both the AI engine and conversation-memory service. Deployment and runtime configuration still need verification in Supabase; repository commits alone do not deploy Edge Functions.
+
+
+## Focused services added during architecture migration
+- `scripts/core/tilecraft_mode_config.gd`: validates the three supported modes and determines their initial gameplay page.
+- `scripts/floor_tiling/tile_pattern_service.gd`: centralises reusable tile layout rules for straight, brick-bond, diagonal, herringbone, basketweave and hexagonal patterns.
+- `scripts/measurements/tiling_measurement_service.gd`: provides deterministic room-area and tile-quantity calculations with input validation.
