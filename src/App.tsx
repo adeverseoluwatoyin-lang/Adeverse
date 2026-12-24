@@ -7,6 +7,7 @@ import DocumentHeadquarters from './DocumentHeadquarters'
 import TilingWorkshop from './TilingWorkshop'
 import ASCreationsHQ from './ASCreationsHQ'
 import VideoEditingStudio from './VideoEditingStudio'
+import PhotoEditingStudio from './PhotoEditingStudio'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
@@ -68,6 +69,7 @@ function App() {
   const [tilingOpen, setTilingOpen] = useState(false)
   const [asCreationsOpen, setAsCreationsOpen] = useState(false)
   const [videoStudioOpen, setVideoStudioOpen] = useState(false)
+  const [photoStudioOpen, setPhotoStudioOpen] = useState(false)
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
@@ -109,6 +111,7 @@ function App() {
     if (name === 'Tiling Simulator & Virtual Tiling Career') { setTilingOpen(true); setNotice(''); return }
     if (name === 'A&S Creations HQ') { setAsCreationsOpen(true); setNotice(''); return }
     if (name === 'Video Editing Studio') { setVideoStudioOpen(true); setNotice(''); return }
+    if (name === 'Photo Editing Studio') { setPhotoStudioOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
@@ -244,6 +247,7 @@ function App() {
       {tilingOpen && <TilingWorkshop onClose={() => setTilingOpen(false)} />}
       {asCreationsOpen && <ASCreationsHQ onClose={() => setAsCreationsOpen(false)} />}
       {videoStudioOpen && <VideoEditingStudio onClose={() => setVideoStudioOpen(false)} />}
+      {photoStudioOpen && <PhotoEditingStudio onClose={() => setPhotoStudioOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
