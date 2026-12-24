@@ -66,3 +66,5 @@ export default function VideoEditingAIAssistant({projectId,userId,clips,assets,o
  <form className="ve-ai-compose" onSubmit={ask}><textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder="e.g. Move the second clip after the first, reduce music volume to 35%, and add a title…" rows={3}/><button disabled={busy||!draft.trim()}>{busy?<LoaderCircle size={17} className="ve-ai-spin"/>:<Send size={17}/>} {busy?'Working…':'Ask AI editor'}</button></form>
  {notice&&<p className="ve-ai-notice">{notice}</p>}<small className="ve-ai-footnote">Nothing changes until you approve. Supported edits: timeline position, trims, audio levels, fades, speed, titles and clip removal. Full AI rendering, automatic captions and background removal are not yet supported.</small></div>}</section>
 }
+
+import './video-editing-ai-assistant.css'
