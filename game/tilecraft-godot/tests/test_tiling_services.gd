@@ -7,6 +7,7 @@ const Workflow = preload("res://scripts/floor_tiling/tiling_workflow_service.gd"
 const Quality = preload("res://scripts/floor_tiling/quality_inspection_service.gd")
 const FloorQuality = preload("res://scripts/floor_tiling/floor_quality_service.gd")
 const Precision = preload("res://scripts/floor_tiling/tile_precision_service.gd")
+const Cutting = preload("res://scripts/floor_tiling/tile_cutting_service.gd")
 
 func _initialize() -> void:
 	var room := Measurements.floor_area(4.0, 5.0)
@@ -46,6 +47,10 @@ func _initialize() -> void:
 	assert(Precision.insert_spacers(bay).ok)
 	assert(Precision.correct_alignment(bay).ok)
 	assert(Precision.apply_leveling_clip(bay).ok)
+	var cut_result: Dictionary = Cutting.cut_tile(bay, 300.0)
+	assert(cut_result.ok and cut_result.finished_width_mm == 300.0)
+	assert(cut_result.offcut_width_mm == 420.0)
+	assert(not Cutting.cut_tile(bay, 20.0).ok)
 	var seat: Dictionary = Workflow.seat_tile(bay)
 	assert(seat.ok and seat.installed)
 	assert(seat.coverage >= 90)
