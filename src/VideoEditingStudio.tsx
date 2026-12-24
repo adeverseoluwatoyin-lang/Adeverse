@@ -44,7 +44,8 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const [ratio,setRatio]=useState('16:9'),[fps,setFps]=useState('30'),[currentTime,setCurrentTime]=useState(0),[timelineZoom,setTimelineZoom]=useState(4),[snapEnabled,setSnapEnabled]=useState(true),[selectedAudioTrack,setSelectedAudioTrack]=useState(1)
  const [beatMarkers,setBeatMarkers]=useState<BeatMarker[]>([]),[snapshots,setSnapshots]=useState<Snapshot[]>([]),[editDna,setEditDna]=useState<EditDNA[]>([])
  const [snapshotLabel,setSnapshotLabel]=useState('Before experimentation'),[dnaName,setDnaName]=useState('My Edit DNA'),[analysing,setAnalysing]=useState(false),[preflight,setPreflight]=useState<any>(null)
- const [recording,setRecording]=useState(false),[recordingSeconds,setRecordingSeconds]=useState(0)\n const [rendering,setRendering]=useState(false),[renderProgress,setRenderProgress]=useState(0)
+ const [recording,setRecording]=useState(false),[recordingSeconds,setRecordingSeconds]=useState(0)
+ const [rendering,setRendering]=useState(false),[renderProgress,setRenderProgress]=useState(0)
  const recorderRef=useRef<MediaRecorder|null>(null),recordingChunks=useRef<Blob[]>([]),recordingStream=useRef<MediaStream|null>(null),recordingStarted=useRef(0)
  const [ttsText,setTtsText]=useState('Hello! Welcome to ADEVERSE Video Editing Studio.');const [ttsVoices,setTtsVoices]=useState<SpeechSynthesisVoice[]>([]);const [ttsVoiceURI,setTtsVoiceURI]=useState('');const [ttsRate,setTtsRate]=useState(1);const [ttsPitch,setTtsPitch]=useState(1);const [ttsStatus,setTtsStatus]=useState('Choose a voice available on this device.')
  const [voicePreset,setVoicePreset]=useState('deep');const [voicePitch,setVoicePitch]=useState(0.8);const [voiceIntensity,setVoiceIntensity]=useState(.65);const [voiceFx,setVoiceFx]=useState<string[]>(['eq','reverb']);const [voiceBusy,setVoiceBusy]=useState(false);
