@@ -6,6 +6,7 @@ import ExecutiveOffice from './ExecutiveOffice'
 import DocumentHeadquarters from './DocumentHeadquarters'
 import TilingWorkshop from './TilingWorkshop'
 import ASCreationsHQ from './ASCreationsHQ'
+import VideoEditingStudio from './VideoEditingStudio'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
@@ -32,7 +33,7 @@ const departments: Department[] = [
   { name: 'Personal Executive Office', group: 'PERSONAL & ACADEMIC', description: 'Bring tasks, plans, correspondence and personal projects into one command centre.', icon: Crown, status: 'Foundation', tone: 'gold' },
   { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Planned', tone: 'silver' },
   { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Foundation', tone: 'violet' },
-  { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Shape footage, sound, captions and motion into finished stories.', icon: Video, status: 'Planned', tone: 'violet' },
+  { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Organise footage, build multi-track edits, trim clips and prepare video projects.', icon: Video, status: 'Foundation', tone: 'violet' },
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Retouch, compose, restore and bring your visual ideas to life.', icon: Image, status: 'Planned', tone: 'cyan' },
   { name: 'Music & Writing Studio', group: 'CREATIVE STUDIOS', description: 'Compose, record, write and develop original creative work.', icon: AudioWaveform, status: 'Planned', tone: 'violet' },
   { name: 'A&S Creations HQ', group: 'CREATIVE STUDIOS', description: 'A professional workspace for client projects, design and creative services.', icon: Sparkles, status: 'Foundation', tone: 'gold' },
@@ -66,6 +67,7 @@ function App() {
   const [documentsOpen, setDocumentsOpen] = useState(false)
   const [tilingOpen, setTilingOpen] = useState(false)
   const [asCreationsOpen, setAsCreationsOpen] = useState(false)
+  const [videoStudioOpen, setVideoStudioOpen] = useState(false)
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
@@ -106,6 +108,7 @@ function App() {
     if (name === 'Document & Template Headquarters') { setDocumentsOpen(true); setNotice(''); return }
     if (name === 'Tiling Simulator & Virtual Tiling Career') { setTilingOpen(true); setNotice(''); return }
     if (name === 'A&S Creations HQ') { setAsCreationsOpen(true); setNotice(''); return }
+    if (name === 'Video Editing Studio') { setVideoStudioOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
@@ -240,6 +243,7 @@ function App() {
       {documentsOpen && <DocumentHeadquarters onClose={() => setDocumentsOpen(false)} />}
       {tilingOpen && <TilingWorkshop onClose={() => setTilingOpen(false)} />}
       {asCreationsOpen && <ASCreationsHQ onClose={() => setAsCreationsOpen(false)} />}
+      {videoStudioOpen && <VideoEditingStudio onClose={() => setVideoStudioOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
