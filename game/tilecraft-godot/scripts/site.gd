@@ -59,6 +59,7 @@ var business_activity_output: Label
 var supplier_picker: OptionButton
 var game_day_input: SpinBox
 var worker_role_input: LineEdit
+var environment_prop_root: Node3D
 
 func _ready() -> void:
 	_setup_input()
@@ -111,11 +112,63 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, colour: Color, collision 
 		parent.add_child(body)
 	return instance
 
+
+func _apply_environment_visuals() -> void:
+	var floor_colours := {
+		"Training Workshop": Color("#777b7c"), "Bathroom": Color("#b8c7c8"),
+		"Kitchen": Color("#c8c2b6"), "Office": Color("#8b8174"),
+		"Commercial Hall": Color("#9a9da1"), "Outdoor Patio": Color("#827b68"),
+		"School": Color("#b7b0a0"), "Hospital": Color("#dce3e2"),
+		"Luxury Residence": Color("#c7b69b")
+	}
+	var wall_colours := {
+		"Training Workshop": Color("#c5c2b9"), "Bathroom": Color("#e3eeee"),
+		"Kitchen": Color("#e7e1d5"), "Office": Color("#c5c1b8"),
+		"Commercial Hall": Color("#c4c8cc"), "Outdoor Patio": Color("#b8b4a8"),
+		"School": Color("#e4dfcf"), "Hospital": Color("#f2f5f2"),
+		"Luxury Residence": Color("#eee3d2")
+	}
+	for node in get_children():
+		if node is MeshInstance3D and node.name == "EnvironmentFloor":
+			(node as MeshInstance3D).material_override = _make_surface_material(floor_colours.get(construction_sim.environment, Color("#777b7c")))
+		elif node is MeshInstance3D and str(node.name).begins_with("EnvironmentWall"):
+			(node as MeshInstance3D).material_override = _make_surface_material(wall_colours.get(construction_sim.environment, Color("#c5c2b9")))
+	if is_instance_valid(environment_prop_root):
+		environment_prop_root.queue_free()
+	environment_prop_root = Node3D.new()
+	environment_prop_root.name = "EnvironmentProps"
+	add_child(environment_prop_root)
+	var prop_colour := Color("#9ca8aa")
+	match construction_sim.environment:
+		"Bathroom":
+			_box(environment_prop_root, Vector3(1.2, 0.12, 0.75), Vector3(-2.7, 0.35, -2.6), Color("#f3f5f2"))
+			_box(environment_prop_root, Vector3(0.9, 0.9, 0.12), Vector3(2.7, 0.55, -3.3), Color("#9bb9c1"))
+			_box(environment_prop_root, Vector3(0.5, 0.18, 0.5), Vector3(2.7, 0.12, -2.2), Color("#d8dfe0"))
+		"Kitchen":
+			_box(environment_prop_root, Vector3(2.8, 0.9, 0.65), Vector3(-2.5, 0.45, -2.9), Color("#dedbd2"))
+			_box(environment_prop_root, Vector3(2.9, 0.12, 0.72), Vector3(-2.5, 0.96, -2.9), Color("#666d70"))
+			_box(environment_prop_root, Vector3(0.75, 1.8, 0.65), Vector3(2.8, 0.9, -3.0), Color("#c4c8c5"))
+		"Office", "Commercial Hall", "School", "Hospital":
+			for i in 3:
+				_box(environment_prop_root, Vector3(1.1, 0.75, 0.65), Vector3(-2.8 + i * 2.0, 0.38, -2.9), prop_colour)
+				_box(environment_prop_root, Vector3(1.1, 0.08, 0.65), Vector3(-2.8 + i * 2.0, 0.8, -2.9), Color("#555f66"))
+		"Outdoor Patio":
+			for i in 4:
+				_box(environment_prop_root, Vector3(0.55, 0.65, 0.55), Vector3(-2.8 + i * 1.7, 0.32, -2.8), Color("#71866d"))
+		"Luxury Residence":
+			_box(environment_prop_root, Vector3(2.5, 0.55, 0.9), Vector3(-2.7, 0.28, -2.8), Color("#b6a18b"))
+			_box(environment_prop_root, Vector3(2.5, 0.08, 0.9), Vector3(-2.7, 0.58, -2.8), Color("#e7e0d4"))
+			_box(environment_prop_root, Vector3(1.2, 1.8, 0.12), Vector3(2.9, 0.9, -3.8), Color("#7e9ba1"))
+
 func _build_site() -> void:
-	_box(self, Vector3(8.4, 0.2, 8.4), Vector3(0, -0.12, 0), Color("#777b7c"))
-	_box(self, Vector3(8.4, 3.2, 0.16), Vector3(0, 1.5, -4.1), Color("#c5c2b9"))
-	_box(self, Vector3(0.16, 3.2, 8.4), Vector3(-4.1, 1.5, 0), Color("#b7b5ad"))
-	_box(self, Vector3(0.16, 3.2, 8.4), Vector3(4.1, 1.5, 0), Color("#b7b5ad"))
+	var room_floor := _box(self, Vector3(8.4, 0.2, 8.4), Vector3(0, -0.12, 0), Color("#777b7c"))
+	room_floor.name = "EnvironmentFloor"
+	var back_wall := _box(self, Vector3(8.4, 3.2, 0.16), Vector3(0, 1.5, -4.1), Color("#c5c2b9"))
+	back_wall.name = "EnvironmentWallBack"
+	var left_wall := _box(self, Vector3(0.16, 3.2, 8.4), Vector3(-4.1, 1.5, 0), Color("#b7b5ad"))
+	left_wall.name = "EnvironmentWallLeft"
+	var right_wall := _box(self, Vector3(0.16, 3.2, 8.4), Vector3(4.1, 1.5, 0), Color("#b7b5ad"))
+	right_wall.name = "EnvironmentWallRight"
 	for x in GRID_X:
 		for z in GRID_Z:
 			var bay := _box(self, Vector3(TILE_SIZE - JOINT, 0.025, TILE_SIZE - JOINT), Vector3((x - 3.5) * TILE_SIZE, 0.015, (z - 3.5) * TILE_SIZE), Color("#a58e70"), false)
@@ -872,6 +925,7 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	box.add_child(environment_picker)
 	environment_picker.item_selected.connect(func(index: int):
 		var result: Dictionary = construction_sim.select_environment(environment_picker.get_item_text(index))
+		_apply_environment_visuals()
 		_show_construction_result(result)
 	)
 	var finish_picker := OptionButton.new()
@@ -900,6 +954,88 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	construction_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	construction_status.text = "Choose an environment, then complete the workflow in order. Training actions use sample readings; real work must follow product data sheets and site codes."
 	box.add_child(construction_status)
+
+	# Advanced practical stations: adhesive mixer, trowel, cutting safety and quantity take-off.
+	var station_title := Label.new()
+	station_title.text = "ADVANCED PRACTICAL STATIONS"
+	station_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(station_title)
+	var powder_input := SpinBox.new()
+	powder_input.min_value = 1
+	powder_input.max_value = 100
+	powder_input.value = 20
+	powder_input.prefix = "Powder kg "
+	box.add_child(powder_input)
+	var water_input := SpinBox.new()
+	water_input.min_value = 0.2
+	water_input.max_value = 40
+	water_input.step = 0.1
+	water_input.value = 6
+	water_input.prefix = "Water L "
+	box.add_child(water_input)
+	var measure_button := Button.new()
+	measure_button.text = "MEASURE ADHESIVE COMPONENTS"
+	measure_button.pressed.connect(func(): _show_construction_result(construction_sim.measure_adhesive_components(powder_input.value, water_input.value)))
+	box.add_child(measure_button)
+	var mix_button := Button.new()
+	mix_button.text = "MIX WITH PADDLE (3 MIN)"
+	mix_button.pressed.connect(func(): _show_construction_result(construction_sim.mix_with_paddle(180.0, true)))
+	box.add_child(mix_button)
+	var slake_button := Button.new()
+	slake_button.text = "SLAKE 10 MIN + REMIX"
+	slake_button.pressed.connect(func(): _show_construction_result(construction_sim.slake_and_remix(10.0, 60.0)))
+	box.add_child(slake_button)
+	var notch_picker := OptionButton.new()
+	for notch in ["6 mm square", "8 mm square", "10 mm square", "12 mm square", "U-notch", "V-notch"]:
+		notch_picker.add_item(notch)
+	box.add_child(notch_picker)
+	var back_butter_check := CheckBox.new()
+	back_butter_check.text = "Back-butter tile where required"
+	back_butter_check.button_pressed = true
+	box.add_child(back_butter_check)
+	var notch_button := Button.new()
+	notch_button.text = "SET TROWEL NOTCH & BACK-BUTTER"
+	notch_button.pressed.connect(func(): _show_construction_result(construction_sim.select_trowel_notch(notch_picker.get_item_text(notch_picker.selected), back_butter_check.button_pressed)))
+	box.add_child(notch_button)
+	var trowel_button := Button.new()
+	trowel_button.text = "CHECK RIDGE COLLAPSE & 95% COVERAGE"
+	trowel_button.pressed.connect(func(): _show_construction_result(construction_sim.validate_trowel_installation(0.36, 95.0, true)))
+	box.add_child(trowel_button)
+	var cut_tool_picker := OptionButton.new()
+	for tool_name in ["Manual snap cutter", "Wet tile saw", "Angle grinder"]:
+		cut_tool_picker.add_item(tool_name)
+	box.add_child(cut_tool_picker)
+	var cut_safety_button := Button.new()
+	cut_safety_button.text = "RUN CUTTING-STATION SAFETY CHECK"
+	cut_safety_button.pressed.connect(func(): _show_construction_result(construction_sim.prepare_cutting_station(cut_tool_picker.get_item_text(cut_tool_picker.selected), true, true, true, true)))
+	box.add_child(cut_safety_button)
+	var takeoff_area := SpinBox.new()
+	takeoff_area.min_value = 1
+	takeoff_area.max_value = 100000
+	takeoff_area.value = 24
+	takeoff_area.prefix = "Floor area m² "
+	box.add_child(takeoff_area)
+	var takeoff_button := Button.new()
+	takeoff_button.text = "CALCULATE TILE / ADHESIVE / GROUT TAKE-OFF"
+	takeoff_button.pressed.connect(func():
+		var result: Dictionary = construction_sim.estimate_material_quantities(takeoff_area.value, 600.0, 600.0, 10.0, 4.0, 0.25)
+		_show_construction_result(result)
+		if result.get("ok", false):
+			construction_status.text += "\nTiles incl. waste: %d | Adhesive bags: %d | Grout: %.1f kg" % [result["tile_count"], result["adhesive_bags"], result["grout_kg"]]
+	)
+	box.add_child(takeoff_button)
+	var schedule_button := Button.new()
+	schedule_button.text = "START 14-DAY PROJECT SCHEDULE"
+	schedule_button.pressed.connect(func(): _show_construction_result(construction_sim.start_contract_schedule(14)))
+	box.add_child(schedule_button)
+	var milestone_button := Button.new()
+	milestone_button.text = "RECORD SUBSTRATE PREPARATION MILESTONE"
+	milestone_button.pressed.connect(func(): _show_construction_result(construction_sim.record_project_milestone("Substrate preparation")))
+	box.add_child(milestone_button)
+	var advance_day_button := Button.new()
+	advance_day_button.text = "ADVANCE PROJECT BY 1 DAY"
+	advance_day_button.pressed.connect(func(): _show_construction_result(construction_sim.advance_project_day(1)))
+	box.add_child(advance_day_button)
 
 func _add_construction_action(parent: VBoxContainer, caption: String, action: Callable) -> void:
 	var button := Button.new()
