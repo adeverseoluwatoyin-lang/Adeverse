@@ -1,5 +1,5 @@
 extends Node
-## Interactive eight-person AI construction crew. The Edge Function remains the only provider gateway.
+## Interactive eight-person construction work crew. The Edge Function remains the only provider gateway.
 
 const ENDPOINT := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
 const OfflineCoach = preload("res://scripts/ai_coach.gd")
@@ -40,7 +40,7 @@ func _build_crew_avatars() -> void:
 	if not site is Node3D:
 		return
 	var root := Node3D.new()
-	root.name = "AIConstructionCrewAvatars"
+	root.name = "ConstructionWorkCrewAvatars"
 	site.add_child(root)
 	var positions := [
 		Vector3(-3.55, 0.0, 2.7), Vector3(3.55, 0.0, 2.7),
@@ -97,7 +97,7 @@ func _build_interface() -> void:
 	layer.layer = 20
 	add_child(layer)
 	var toggle := Button.new()
-	toggle.text = "AI CREW  ·  8 SPECIALISTS"
+	toggle.text = "WORK CREWS  ·  8 ROLES"
 	toggle.position = Vector2(18, 198)
 	toggle.custom_minimum_size = Vector2(250, 44)
 	layer.add_child(toggle)
@@ -114,7 +114,7 @@ func _build_interface() -> void:
 	var header := HBoxContainer.new()
 	outer.add_child(header)
 	var title := Label.new()
-	title.text = "TILECRAFT AI CONSTRUCTION CREW"
+	title.text = "TILECRAFT WORK CREWS"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 16)
 	header.add_child(title)
@@ -162,7 +162,7 @@ func _build_interface() -> void:
 	add_child(http)
 	_refresh_token()
 	_on_role_changed(0)
-	_append("AI CREW", "Eight specialist roles are ready. Select a character and start a conversation. Live AI requires an active ADEVERSE browser session; offline guidance remains available in the main mentor panel.")
+	_append("WORK CREWS", "Your eight work-crew roles are ready. Select a character and start a conversation. Live AI requires an active ADEVERSE browser session; offline guidance remains available in the main mentor panel.")
 
 func _refresh_token() -> void:
 	if OS.has_feature("web") and ClassDB.class_exists("JavaScriptBridge"):
