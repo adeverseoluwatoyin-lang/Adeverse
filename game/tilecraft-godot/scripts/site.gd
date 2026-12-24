@@ -849,7 +849,7 @@ func _refresh_hud() -> void:
 	_refresh_mode_objective()
 	hud_label.text = "Installed: %d/64   Swept: %d/64   Adhesive: %d/64" % [installed, swept_count, adhesive_count]
 	status_label.text = "SELECTED TOOL: %s  |  %s" % [selected_tool, _tool_hint()]
-	help_label.text = "1 Broom  •  2 Level  •  3 Trowel  •  4 Tile  •  5 Mallet\nWASD move • Shift sprint • Mouse/right-side drag look • Left click/WORK interact • Esc release mouse"
+	help_label.text = "1 Broom  •  2 Level  •  3 Trowel  •  4 Tile  •  5 Mallet  •  6 Spacers  •  7 Levelling clip  •  8 Align  •  9 Inspect\nWASD move • Shift sprint • Mouse/right-side drag look • Left click/WORK interact • Esc release mouse"
 
 func _tool_hint() -> String:
 	match selected_tool:
@@ -869,6 +869,8 @@ func _tool_hint() -> String:
 			return "Fit a levelling clip to reduce tile-edge lippage."
 		"ALIGN":
 			return "Fine-adjust the tile position to reduce alignment deviation."
+		"INSPECT":
+			return "Run the final floor inspection and approve project handover."
 	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -882,6 +884,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_6: selected_tool = "SPACER"
 			KEY_7: selected_tool = "CLIP"
 			KEY_8: selected_tool = "ALIGN"
+			KEY_9: selected_tool = "INSPECT"
 			KEY_ESCAPE:
 				mouse_captured = false
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1003,6 +1006,8 @@ func _use_selected_tool() -> void:
 		"ALIGN":
 			var alignment_result: Dictionary = TilePrecisionService.correct_alignment(bay)
 			status_label.text = str(alignment_result.get("message", "Alignment correction failed."))
+		"INSPECT":
+			_run_final_inspection()
 	_refresh_hud()
 	_save_game_progress()
 
@@ -1065,27 +1070,31 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 			quality_message += " Issues: " + ", ".join(PackedStringArray(issues))
 	status_label.text = "SOLID SEAT — %d%% coverage. %s / %s. %s" % [coverage, construction_sim.material, construction_sim.pattern, quality_message]
 	if installed == GRID_X * GRID_Z:
-		var floor_inspection: Dictionary = FloorQualityService.inspect_floor(tile_nodes, GRID_X * GRID_Z)
-		status_label.text = str(floor_inspection.get("message", "Final floor inspection unavailable."))
-		if not bool(floor_inspection.get("passed", false)):
-			status_label.text += " Correct failed bays and inspect again before handover or final payment."
-			_save_game_progress()
-			return
-		status_label.text += " Training floor approved for handover."
-		if contract_accepted:
-			var deposit_rate: float = business_inputs["deposit"].value / 100.0
-			var final_balance := contract_revenue * (1.0 - deposit_rate)
-			business_sim.cash = simulated_cash
-			if final_balance > 0.0:
-				business_sim.receive_income("Customer final contract payment", final_balance)
-			simulated_cash = business_sim.cash
-			contract_accepted = false
-			contract_status.text = "PROJECT COMPLETED & TRAINING INSPECTION PASSED\nCustomer: %s\nFinal payment received: %s\nContract closed. This is a training simulation, not a real customer transaction." % [accepted_customer, _money(final_balance)]
-			contract_revenue = 0.0
-			contract_cost = 0.0
-			accepted_customer = ""
-			_refresh_business_outputs()
-			_refresh_economy_ledger()
+		status_label.text = "All 64 tiles installed. Select INSPECT for final quality approval."
+		_save_game_progress()
+
+func _run_final_inspection() -> void:
+	var result: Dictionary = FloorQualityService.inspect_floor(tile_nodes, GRID_X * GRID_Z)
+	status_label.text = str(result.get("message", "Final floor inspection unavailable."))
+	if not bool(result.get("passed", false)):
+		status_label.text += " Correct failed bays using ALIGN, SPACER or CLIP, then inspect again."
+		return
+	status_label.text += " Training floor approved for handover."
+	if contract_accepted:
+		var deposit_rate: float = business_inputs["deposit"].value / 100.0
+		var final_balance := contract_revenue * (1.0 - deposit_rate)
+		business_sim.cash = simulated_cash
+		if final_balance > 0.0:
+			business_sim.receive_income("Customer final contract payment", final_balance)
+		simulated_cash = business_sim.cash
+		contract_accepted = false
+		contract_status.text = "PROJECT COMPLETED & TRAINING INSPECTION PASSED\nCustomer: %s\nFinal payment received: %s\nContract closed. This is a training simulation, not a real customer transaction." % [accepted_customer, _money(final_balance)]
+		contract_revenue = 0.0
+		contract_cost = 0.0
+		accepted_customer = ""
+		_refresh_business_outputs()
+		_refresh_economy_ledger()
+	_save_game_progress()
 
 func _selected_tile_material(x: int, z: int) -> Material:
 	var palette := {
