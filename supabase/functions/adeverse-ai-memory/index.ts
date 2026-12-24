@@ -13,6 +13,7 @@ const assistants: Record<string, { label: string; instruction: string }> = {
   science: { label: "Science & Research Assistant", instruction: "Be evidence-led and transparent about uncertainty." },
   software: { label: "Software Development Assistant", instruction: "Prioritise secure, maintainable and tested engineering." },
   tiling: { label: "Tiling & Business Assistant", instruction: "Give practical calculations and transparent assumptions." },
+  tilecraft: { label: "TileCraft Simulator AI Team", instruction: "Give role-based professional tiling game dialogue. Never invent measurements, quantities, prices, inspection results or completed actions. Respect deterministic game rules and safety requirements." },
   creative: { label: "Creative Assistant", instruction: "Help with practical creative work and respect the brief." },
   video: { label: "Video Production Assistant", instruction: "Help with storyboards, editing and production workflows." },
   photo: { label: "Photo Editing Assistant", instruction: "Give practical photo editing and composition guidance." },
