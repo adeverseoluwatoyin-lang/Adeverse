@@ -1,5 +1,5 @@
 extends Node3D
-## TileCraft first-person training site. All quality checks are deterministic.
+## TileCraft training site. Gameplay presentation delegates to focused services.
 
 const GRID_X := 8
 const GRID_Z := 8
@@ -12,6 +12,7 @@ const GameplaySaveService = preload("res://scripts/saving/gameplay_save_service.
 const MobileInputService = preload("res://scripts/player/mobile_input_service.gd")
 const TileTargetingService = preload("res://scripts/floor_tiling/tile_targeting_service.gd")
 const TilingWorkflowService = preload("res://scripts/floor_tiling/tiling_workflow_service.gd")
+const QualityInspectionService = preload("res://scripts/floor_tiling/quality_inspection_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -1003,6 +1004,11 @@ func _place_tile(bay: MeshInstance3D) -> void:
 	status_label.text = str(result.get("message", "Tile placement failed."))
 	if not bool(result.get("ok", false)):
 		return
+	var x: int = bay.get_meta("grid_x")
+	var z: int = bay.get_meta("grid_z")
+	bay.set_meta("alignment_deviation_mm", 0.2 + float((x * 2 + z) % 5) * 0.1)
+	bay.set_meta("joint_deviation_mm", 0.2 + float((x + z * 3) % 4) * 0.1)
+	bay.set_meta("lippage_mm", 0.1 + float((x * 3 + z) % 3) * 0.1)
 	bay.material_override = tile_materials[0]
 	bay.position.y = 0.045
 
@@ -1023,7 +1029,13 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 	_apply_tile_pattern_transform(bay, x, z)
 	bay.set_meta("finish_material", construction_sim.material)
 	bay.set_meta("laying_pattern", construction_sim.pattern)
-	status_label.text = "SOLID SEAT — %d%% coverage. %s / %s tile accepted." % [coverage, construction_sim.material, construction_sim.pattern]
+	var inspection: Dictionary = QualityInspectionService.assess_bay(bay)
+	var quality_message := str(inspection.get("message", "Quality assessment unavailable."))
+	if not bool(inspection.get("passed", false)):
+		var issues: Array = inspection.get("issues", [])
+		if not issues.is_empty():
+			quality_message += " Issues: " + ", ".join(PackedStringArray(issues))
+	status_label.text = "SOLID SEAT — %d%% coverage. %s / %s. %s" % [coverage, construction_sim.material, construction_sim.pattern, quality_message]
 	if installed == GRID_X * GRID_Z:
 		status_label.text = "TRAINING FLOOR COMPLETE! All 64 tiles passed the coverage check."
 		if contract_accepted:
