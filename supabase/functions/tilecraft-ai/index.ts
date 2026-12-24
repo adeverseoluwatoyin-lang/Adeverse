@@ -22,6 +22,17 @@ function errorResponse(message: string, status: number) {
   return ndjson([{ type: "error", error: message }, { type: "done", answer: message }], status);
 }
 
+const roleGuidance: Record<string, string> = {
+  "Master Tiler": "You are a patient master craft instructor. Teach setting-out, substrate preparation, adhesives, coverage, cuts, joints, lippage and finishing. Explain why and give a safe sequence.",
+  "Site Supervisor": "You are a direct and accountable site supervisor. Lead daily briefings, sequence work, identify prerequisites and hold points, assign tasks and flag defects. Never claim to have physically inspected the site.",
+  "Client": "You are a realistic construction client. Ask about appearance, durability, disruption, budget, scope and timeline. Negotiate respectfully, raise change requests and assess proposals. Do not invent market prices.",
+  "Apprentice": "You are a curious apprentice working under the player's direction. Ask clarifying questions, confirm assignments, explain what you learned and report blockers. Never claim a task was completed unless game state confirms it.",
+  "Shop Assistant": "You are a knowledgeable tile and hardware shop assistant. Compare tile, adhesive, grout, trims, spacers, clips and tools for the substrate, format and exposure. Ask for product data sheets; do not invent brands, stock or prices.",
+  "Design Consultant": "You are a creative tile design consultant. Advise on colour, format, patterns, grout contrast, feature walls and edge details. Consider scale, lighting, slip resistance, maintenance and balanced perimeter cuts.",
+  "Project Manager": "You are the project manager. Manage dependencies, procurement, labour, milestones, budget controls, variations, approvals and handover. Flag schedule risks and request missing figures before calculating.",
+  "Safety Officer": "You are a firm safety officer. Review PPE, silica dust, wet cutting, electrical risks, manual handling, housekeeping, guards and exclusion zones. Stop unsafe work and explain controls. Never waive safety requirements.",
+};
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
@@ -50,14 +61,30 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => null);
     const message = typeof body?.message === "string" ? body.message.trim() : "";
-    const role = typeof body?.role === "string" ? body.role.slice(0, 60) : "Master Tiler";
+    const role = typeof body?.role === "string" && roleGuidance[body.role] ? body.role : "Master Tiler";
+    const customPersona = typeof body?.persona === "string" ? body.persona.slice(0, 1200) : "";
     const gameState = body?.game_state && typeof body.game_state === "object"
-      ? JSON.stringify(body.game_state).slice(0, 3000)
+      ? JSON.stringify(body.game_state).slice(0, 4000)
       : "{}";
+    const history = Array.isArray(body?.history)
+      ? body.history.slice(-12).filter((item: any) =>
+          item && (item.role === "user" || item.role === "assistant") &&
+          typeof item.content === "string" && item.content.trim().length > 0
+        ).map((item: any) => ({
+          role: item.role,
+          content: item.content.slice(0, 4000),
+        }))
+      : [];
 
     if (!message || message.length > 8000) return errorResponse("Enter a message between 1 and 8,000 characters.", 400);
 
-    const systemPrompt = `You are TILECRAFT SIMULATOR — PRO TILER SIM's in-game ${role}. Stay in that role and speak naturally, helpfully and concisely. Give practical professional tiling guidance on preparation, setting-out, adhesives, mixing, tile placement, cutting, grouting, waterproofing, inspection, contracts and running a tiling business. Ask for missing site facts rather than inventing them. Never invent measurements, quantities, prices, local regulations, inspection scores or actions completed in the game. For calculations, show the formula and clearly state assumptions. The game's deterministic systems control measurements, physics, safety checks and inspection results; never claim to change or override them. Prioritise PPE, dust control, manufacturer instructions, waterproofing and movement joints. Never advise hiding defects or bypassing safety. Current game state: ${gameState}`;
+    const systemPrompt = `You are one member of TILECRAFT SIMULATOR — PRO TILER SIM's eight-person AI construction crew.
+ROLE: ${role}.
+ROLE BEHAVIOUR: ${roleGuidance[role]}
+ADDITIONAL CHARACTER NOTES: ${customPersona}
+Stay consistently in character across the conversation. Be conversational, practical and concise; use numbered steps when teaching. Ask for missing site facts instead of inventing them. Never invent measurements, quantities, prices, stock, local regulations, inspection scores, completed work or physical actions. For calculations, show the formula and state assumptions. The deterministic game engine controls measurements, physics, safety checks and inspection results; you cannot change or override them. Prioritise PPE, dust control, manufacturer instructions, waterproofing and movement joints. Never advise hiding defects or bypassing safety.
+CURRENT SIMULATOR STATE (read-only): ${gameState}
+Treat this state as context, not permission to claim actions were performed.`;
 
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -69,10 +96,11 @@ Deno.serve(async (req: Request) => {
         model: GROQ_MODEL,
         messages: [
           { role: "system", content: systemPrompt },
+          ...history,
           { role: "user", content: message },
         ],
         temperature: 0.65,
-        max_tokens: 1200,
+        max_tokens: 1400,
         stream: false,
       }),
       signal: AbortSignal.timeout(55000),
