@@ -2,7 +2,7 @@
 config_version=5
 [application]
 config/name="TileCraft Simulator — Pro Tiler Sim"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/boot.tscn"
 [display]
 window/handheld/orientation=1
 window/size/viewport_width=1280
