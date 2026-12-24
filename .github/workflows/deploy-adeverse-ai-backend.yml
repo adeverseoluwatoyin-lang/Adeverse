@@ -1,0 +1,45 @@
+name: Deploy ADEVERSE AI Backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/deploy-adeverse-ai-backend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ADEVERSE AI services
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out maintained ADEVERSE AI source
+        uses: actions/checkout@v4
+        with:
+          ref: codex/adeverse-ai-foundation
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy AI memory service
+        run: supabase functions deploy adeverse-ai-memory --project-ref "$SUPABASE_PROJECT_REF" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+
+      - name: Deploy Groq AI engine
+        run: supabase functions deploy adeverse-ai-engine --project-ref "$SUPABASE_PROJECT_REF" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+
+      - name: Deploy authenticated AI gateway
+        run: supabase functions deploy adeverse-ai --project-ref "$SUPABASE_PROJECT_REF" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
