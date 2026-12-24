@@ -19,10 +19,14 @@ var status_label: Label
 var mouse_captured := false
 var selected_tool := "BROOM"
 const Coach = preload("res://scripts/ai_coach.gd")
+const AI_GATEWAY_URL := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/adeverse-ai"
 var coach := Coach.new()
 var coach_label: Label
 var ai_role_picker: OptionButton
 var ai_question_input: LineEdit
+var ai_http: HTTPRequest
+var ai_access_token := ""
+var ai_request_pending := false
 
 func _ready() -> void:
 	_setup_input()
@@ -30,6 +34,10 @@ func _ready() -> void:
 	_build_site()
 	_build_player()
 	_build_hud()
+	ai_http = HTTPRequest.new()
+	ai_http.timeout = 60.0
+	ai_http.request_completed.connect(_on_ai_request_completed)
+	add_child(ai_http)
 
 func _setup_input() -> void:
 	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "jump": KEY_SPACE}
@@ -381,11 +389,55 @@ func _make_surface_material(colour: Color) -> Material:
 	mat.roughness = 0.88
 	return mat
 
+## The ADEVERSE website can provide the signed-in Supabase access token at runtime.
+## Never hard-code or save a user's access token in the game project.
+func configure_ai_session(access_token: String) -> void:
+	ai_access_token = access_token.strip_edges()
+
+func clear_ai_session() -> void:
+	ai_access_token = ""
+
 func _ask_ai_mentor() -> void:
+	if ai_request_pending:
+		coach_label.text = "TILECRAFT AI: Please wait for the current reply."
+		return
 	var context := {"installed": installed, "swept": swept_count, "adhesive": adhesive_count, "selected_tool": selected_tool}
 	var question := ai_question_input.text.strip_edges()
 	var role := ai_role_picker.get_item_text(ai_role_picker.selected)
 	if question.is_empty():
 		question = "What should I do next on this training site?"
-	coach_label.text = role.to_upper() + ": " + coach.answer_role(role, question, context)
 	ai_question_input.clear()
+	if ai_access_token.is_empty():
+		coach_label.text = role.to_upper() + " (OFFLINE MENTOR): " + coach.answer_role(role, question, context) + "\nSign in through ADEVERSE to enable live AI chat."
+		return
+	var prompt := "[TileCraft role: %s] [Current game state: %s] User asks: %s" % [role, JSON.stringify(context), question]
+	var headers := PackedStringArray([
+		"Content-Type: application/json",
+		"Authorization: Bearer " + ai_access_token
+	])
+	var payload := {
+		"assistant_key": "tilecraft",
+		"message": prompt
+	}
+	ai_request_pending = true
+	coach_label.text = role.to_upper() + ": Thinking..."
+	var error := ai_http.request(AI_GATEWAY_URL, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
+	if error != OK:
+		ai_request_pending = false
+		coach_label.text = "TILECRAFT AI: Could not start the request. Offline mentor remains available."
+
+func _on_ai_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	ai_request_pending = false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		coach_label.text = "TILECRAFT AI: Live service unavailable (%d). Check your sign-in or connection; try again later." % response_code
+		return
+	var response_text := body.get_string_from_utf8()
+	var final_answer := ""
+	for raw_line in response_text.split("\n"):
+		var parsed: Variant = JSON.parse_string(raw_line)
+		if parsed is Dictionary and parsed.get("type") == "done":
+			final_answer = str(parsed.get("answer", ""))
+	if final_answer.is_empty():
+		coach_label.text = "TILECRAFT AI: The service returned an unreadable reply. Offline mentor remains available."
+	else:
+		coach_label.text = final_answer
