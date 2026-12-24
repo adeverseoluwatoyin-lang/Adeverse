@@ -14,10 +14,10 @@ static func assess_bay(bay: MeshInstance3D) -> Dictionary:
 	var lippage := maxf(0.0, float(bay.get_meta("lippage_mm", 0.0)))
 	var level_ok := bool(bay.get_meta("level_checked", false))
 	var cut_edge_error := maxf(0.0, float(bay.get_meta("cut_edge_deviation_mm", 0.0)))
-	var coverage_score := coverage * 0.25
-	var alignment_score := clampf(1.0 - alignment_error / 3.0, 0.0, 1.0) * 18.0
+	var coverage_score := coverage * 0.20
+	var alignment_score := clampf(1.0 - alignment_error / 3.0, 0.0, 1.0) * 15.0
 	var joint_score := clampf(1.0 - joint_error / 3.0, 0.0, 1.0) * 18.0
-	var lippage_score := clampf(1.0 - lippage / 2.0, 0.0, 1.0) * 9.0
+	var lippage_score := clampf(1.0 - lippage / 2.0, 0.0, 1.0) * 10.0
 	var substrate_score := 20.0 if level_ok else 0.0
 	var cut_score := clampf(1.0 - cut_edge_error / 3.0, 0.0, 1.0) * 10.0
 	var grout_score := 10.0 if bool(bay.get_meta("grout_applied", false)) else 0.0
