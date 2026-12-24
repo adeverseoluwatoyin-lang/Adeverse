@@ -81,3 +81,22 @@
 .ve-export-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.ve-export-settings label{display:grid;gap:6px;color:#a9bfd8;font-size:10px;font-weight:700}.ve-export-settings select{min-width:0;width:100%;padding:10px;background:#0d1724;border:1px solid #35506e;border-radius:7px;color:#e8f2ff;font:inherit}.ve-export-settings select:focus{outline:2px solid #4a9be8;outline-offset:1px}@media(max-width:650px){.ve-export-settings{grid-template-columns:1fr}}
 
 .ve-project-resume{max-width:190px;min-width:120px;padding:8px 10px;border:1px solid #344b64;border-radius:9px;background:#13263b;color:#edf5ff;font-size:12px}.ve-import-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 11px;border:1px solid #3a5876;border-radius:9px;background:#18334e;color:#eef6ff;font-size:12px;cursor:pointer}.ve-library-content select{max-width:100%;padding:8px;border:1px solid #344b64;border-radius:8px;background:#101f31;color:#edf5ff}@media(max-width:760px){.ve-project-resume{max-width:145px}.ve-topbar{flex-wrap:wrap}}
+
+/* Keep the primary timeline clear; advanced creator tools open on demand. */
+.ve-creator-drawer{margin-top:12px;border:1px solid #34516e;border-radius:13px;background:linear-gradient(145deg,#14253a,#101925);overflow:hidden}
+.ve-creator-drawer>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;list-style:none;cursor:pointer;padding:14px 16px;color:#e8f3ff}
+.ve-creator-drawer>summary::-webkit-details-marker{display:none}
+.ve-creator-drawer>summary>span{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1d4568;color:#9bd5ff;font-size:18px}
+.ve-creator-drawer>summary>b{font-size:13px}
+.ve-creator-drawer>summary>small{width:100%;padding-left:40px;color:#92a9c3;font-size:10px}
+.ve-creator-drawer>summary:after{content:'＋';margin-left:auto;color:#9bd5ff;font-size:18px}
+.ve-creator-drawer[open]>summary:after{content:'−'}
+.ve-creator-drawer[open]>.ve-extra-tools>*{margin-top:12px}
+.ve-creator-drawer>summary:focus-visible{outline:2px solid #70baff;outline-offset:-3px}
+.ve-topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px)}
+.ve-editor-main{min-width:0}
+.ve-library,.ve-inspector,.ve-timeline-panel{min-width:0}
+.ve-library-content{min-width:0}
+.ve-media-grid article{min-width:0}
+.ve-media-grid article>b{overflow-wrap:anywhere}
+@media(max-width:760px){.ve-topbar{position:relative}.ve-mode-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}.ve-mode-tabs button{flex:0 0 auto}.ve-creator-drawer>summary{padding:12px}.ve-creator-drawer>summary>small{padding-left:0}}
