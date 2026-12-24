@@ -8,6 +8,7 @@ const JOINT := 0.025
 const TilePatternService = preload("res://scripts/floor_tiling/tile_pattern_service.gd")
 const ModeConfig = preload("res://scripts/core/tilecraft_mode_config.gd")
 const PlayerControllerScript = preload("res://scripts/player/player_controller.gd")
+const GameplaySaveService = preload("res://scripts/saving/gameplay_save_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -934,7 +935,6 @@ func _process(delta: float) -> void:
 		_save_game_progress()
 
 func _save_game_progress() -> void:
-	var config := ConfigFile.new()
 	var bays: Array[Dictionary] = []
 	for bay in tile_nodes:
 		bays.append({
@@ -946,24 +946,26 @@ func _save_game_progress() -> void:
 			"grid_x": int(bay.get_meta("grid_x", 0)),
 			"grid_z": int(bay.get_meta("grid_z", 0))
 		})
-	config.set_value("gameplay", "bays", bays)
-	config.set_value("gameplay", "installed", installed)
-	config.set_value("gameplay", "swept_count", swept_count)
-	config.set_value("gameplay", "adhesive_count", adhesive_count)
-	config.set_value("gameplay", "selected_tool", selected_tool)
+	var data := {
+		"bays": bays,
+		"installed": installed,
+		"swept_count": swept_count,
+		"adhesive_count": adhesive_count,
+		"selected_tool": selected_tool,
+		"environment": construction_sim.environment,
+		"material": construction_sim.material,
+		"pattern": construction_sim.pattern
+	}
 	if is_instance_valid(player):
-		config.set_value("gameplay", "player_position", player.position)
-		config.set_value("gameplay", "player_rotation", player.rotation)
-	config.set_value("gameplay", "environment", construction_sim.environment)
-	config.set_value("gameplay", "material", construction_sim.material)
-	config.set_value("gameplay", "pattern", construction_sim.pattern)
-	config.save("user://tilecraft_gameplay.cfg")
+		data["player_position"] = player.position
+		data["player_rotation"] = player.rotation
+	GameplaySaveService.save_session(data)
 
 func _load_game_progress() -> void:
-	var config := ConfigFile.new()
-	if config.load("user://tilecraft_gameplay.cfg") != OK:
+	var saved_data: Dictionary = GameplaySaveService.load_session()
+	if saved_data.is_empty():
 		return
-	var saved_bays: Array = config.get_value("gameplay", "bays", [])
+	var saved_bays: Array = saved_data.get("bays", [])
 	if saved_bays.size() != tile_nodes.size():
 		return
 	installed = 0
@@ -973,7 +975,7 @@ func _load_game_progress() -> void:
 		var bay: MeshInstance3D = tile_nodes[i]
 		var saved: Dictionary = saved_bays[i]
 		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage"]:
-			bay.set_meta(key, saved.get(key, false if key != "coverage" else 0))
+			bay.set_meta(key, saved.get(key, 0 if key == "coverage" else false))
 		if bay.get_meta("swept", false):
 			swept_count += 1
 		if bay.get_meta("adhesive", false):
@@ -989,7 +991,7 @@ func _load_game_progress() -> void:
 			bay.position.y = 0.045
 		else:
 			bay.position.y = 0.015
-	selected_tool = str(config.get_value("gameplay", "selected_tool", "BROOM"))
+	selected_tool = str(saved_data.get("selected_tool", "BROOM"))
 
 func _get_target_bay() -> MeshInstance3D:
 	var origin := camera.global_position
