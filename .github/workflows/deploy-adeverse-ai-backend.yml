@@ -19,7 +19,7 @@ jobs:
       - name: Check out maintained ADEVERSE AI source
         uses: actions/checkout@v4
         with:
-          ref: codex/adeverse-ai-foundation
+          ref: main
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
