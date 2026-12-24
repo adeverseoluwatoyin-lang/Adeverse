@@ -866,6 +866,8 @@ func _tool_hint() -> String:
 			return "Fit 3 mm spacers and establish consistent grout joints."
 		"CLIP":
 			return "Fit a levelling clip to reduce tile-edge lippage."
+		"ALIGN":
+			return "Fine-adjust the tile position to reduce alignment deviation."
 	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -878,6 +880,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_5: selected_tool = "MALLET"
 			KEY_6: selected_tool = "SPACER"
 			KEY_7: selected_tool = "CLIP"
+			KEY_8: selected_tool = "ALIGN"
 			KEY_ESCAPE:
 				mouse_captured = false
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -988,6 +991,9 @@ func _use_selected_tool() -> void:
 		"CLIP":
 			var clip_result: Dictionary = TilePrecisionService.apply_leveling_clip(bay)
 			status_label.text = str(clip_result.get("message", "Levelling clip failed."))
+		"ALIGN":
+			var alignment_result: Dictionary = TilePrecisionService.correct_alignment(bay)
+			status_label.text = str(alignment_result.get("message", "Alignment correction failed."))
 	_refresh_hud()
 	_save_game_progress()
 
