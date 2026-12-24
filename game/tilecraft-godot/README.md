@@ -38,3 +38,16 @@ A standalone Godot 4 game project inside ADEVERSE. It is being developed as one 
 7. AI clients, supervisor, instructor and worker dialogue.
 
 Measurements, physics, quality scoring and safety checks remain deterministic game systems. AI is limited to dialogue, coaching and scenario assistance; it cannot invent measurements or override safety rules.
+
+## AI system status
+The first in-game mentor entry point is now present. It gives contextual, offline coaching based on the current tool and training progress. This is a deterministic local coaching prototype, not yet a live generative AI connection.
+
+Planned AI roles:
+- **Master Tiler / Instructor:** explain techniques, material choices and safe workflows.
+- **Site Supervisor:** guide job sequencing and raise checklist reminders.
+- **Client:** discuss requirements, budgets, deadlines and change requests.
+- **Apprentice / Workers:** receive tasks and report progress.
+- **Shop Assistant:** explain product differences and stock choices.
+- **Design Consultant:** discuss patterns, finishes and visual combinations.
+
+The game engine remains authoritative for dimensions, quantities, physics, tile coverage, inspections and safety rules. Any future language-model integration will be optional, routed through a secure ADEVERSE server/Edge Function, and must not expose provider secrets in Android or browser builds. The game must remain playable if the AI service is unavailable.
