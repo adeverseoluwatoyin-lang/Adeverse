@@ -261,6 +261,14 @@ func _build_player() -> void:
 	camera.position.y = 1.55
 	camera.current = true
 	player.add_child(camera)
+	var saved := ConfigFile.new()
+	if saved.load("user://tilecraft_gameplay.cfg") == OK:
+		var saved_position: Variant = saved.get_value("gameplay", "player_position", null)
+		var saved_rotation: Variant = saved.get_value("gameplay", "player_rotation", null)
+		if saved_position is Vector3:
+			player.position = saved_position
+		if saved_rotation is Vector3:
+			player.rotation = saved_rotation
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -796,6 +804,12 @@ func _save_game_progress() -> void:
 	config.set_value("gameplay", "swept_count", swept_count)
 	config.set_value("gameplay", "adhesive_count", adhesive_count)
 	config.set_value("gameplay", "selected_tool", selected_tool)
+	if is_instance_valid(player):
+		config.set_value("gameplay", "player_position", player.position)
+		config.set_value("gameplay", "player_rotation", player.rotation)
+	config.set_value("gameplay", "environment", construction_sim.environment)
+	config.set_value("gameplay", "material", construction_sim.material)
+	config.set_value("gameplay", "pattern", construction_sim.pattern)
 	config.save("user://tilecraft_gameplay.cfg")
 
 func _load_game_progress() -> void:
