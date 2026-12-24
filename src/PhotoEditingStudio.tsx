@@ -42,8 +42,7 @@ export default function PhotoEditingStudio({onClose}:{onClose:()=>void}){
   const ratio=ratios[s.crop]||img.naturalWidth/img.naturalHeight
   let cw=img.naturalWidth,ch=img.naturalHeight
   if(cw/ch>ratio)cw=ch*ratio;else ch=cw/ratio
-  const t=templates.find(x=>x[0]===s.template),mw=t?.[2]??Math.min(1800,Math.round(cw)),mh=t?.[3]??Math.min(1800,Math.round(ch))
-  const scale=Math.min(mw/cw,mh/ch),w=cw*scale,h=ch*scale;c.width=mw;c.height=mh
+  const t=templates.find(x=>x[0]===s.template),scale=t?Math.min(t[2]/cw,t[3]/ch):Math.min(1,1800/Math.max(cw,ch)),mw=t?.[2]??Math.round(cw*scale),mh=t?.[3]??Math.round(ch*scale),w=cw*scale,h=ch*scale;c.width=mw;c.height=mh
   const ctx=c.getContext('2d');if(!ctx)return
   const raw=selected[3].match(/[a-z-]+([^)]*)/g)??[]
   const fx=raw.map(v=>{const m=v.match(/^([a-z-]+)(([-d.]+)(.*))$/);if(!m)return v;const n=Number(m[2]);return m[1]+'('+(1+(n-1)*s.intensity/100)+m[3]+')'}).join(' ')
