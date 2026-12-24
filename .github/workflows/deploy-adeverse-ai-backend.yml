@@ -7,6 +7,10 @@ on:
       - main
     paths:
       - ".github/workflows/deploy-adeverse-ai-backend.yml"
+      - "supabase/config.toml"
+      - "supabase/functions/adeverse-ai/**"
+      - "supabase/functions/adeverse-ai-engine/**"
+      - "supabase/functions/adeverse-ai-memory/**"
 
 permissions:
   contents: read
