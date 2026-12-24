@@ -20,6 +20,9 @@ var mouse_captured := false
 var selected_tool := "BROOM"
 const Coach = preload("res://scripts/ai_coach.gd")
 const BusinessSim = preload("res://scripts/business_simulation.gd")
+const ConstructionSim = preload("res://scripts/construction_simulation.gd")
+var construction_sim = ConstructionSim.new()
+var construction_status: Label
 var business_sim = BusinessSim.new()
 const AI_GATEWAY_URL := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
 var coach := Coach.new()
@@ -194,6 +197,7 @@ func _build_hud() -> void:
 	ask_coach.pressed.connect(_ask_ai_mentor)
 	box.add_child(ask_coach)
 	_build_business_desk(layer)
+	_build_construction_desk(layer)
 	var crosshair := Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -845,3 +849,68 @@ func _on_ai_request_completed(result: int, response_code: int, _headers: PackedS
 		coach_label.text = "TILECRAFT AI: The service returned an unreadable reply. Offline mentor remains available."
 	else:
 		coach_label.text = final_answer
+
+
+func _build_construction_desk(layer: CanvasLayer) -> void:
+	var panel := PanelContainer.new()
+	panel.position = Vector2(860, 18)
+	panel.custom_minimum_size = Vector2(390, 560)
+	layer.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(370, 540)
+	panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 360
+	scroll.add_child(box)
+	var heading := Label.new()
+	heading.text = "PRO CONSTRUCTION CENTRE"
+	heading.add_theme_font_size_override("font_size", 18)
+	box.add_child(heading)
+	var environment_picker := OptionButton.new()
+	for item in ConstructionSim.ENVIRONMENTS:
+		environment_picker.add_item(item)
+	box.add_child(environment_picker)
+	environment_picker.item_selected.connect(func(index: int):
+		var result: Dictionary = construction_sim.select_environment(environment_picker.get_item_text(index))
+		_show_construction_result(result)
+	)
+	var finish_picker := OptionButton.new()
+	for item in ConstructionSim.MATERIALS:
+		finish_picker.add_item(item)
+	box.add_child(finish_picker)
+	var pattern_picker := OptionButton.new()
+	for item in ConstructionSim.PATTERNS:
+		pattern_picker.add_item(item)
+	box.add_child(pattern_picker)
+	var select_finish_button := Button.new()
+	select_finish_button.text = "APPLY TILE MATERIAL & PATTERN"
+	select_finish_button.pressed.connect(func():
+		_show_construction_result(construction_sim.select_finish(finish_picker.get_item_text(finish_picker.selected), pattern_picker.get_item_text(pattern_picker.selected)))
+	)
+	box.add_child(select_finish_button)
+	_add_construction_action(box, "1 • PREPARE / LEVEL / PRIME SURFACE", func(): return construction_sim.prepare_surface(true, 2.0, true))
+	_add_construction_action(box, "2 • WATERPROOFING INSPECTION", func(): return construction_sim.apply_waterproofing(2, 100.0, true, true))
+	_add_construction_action(box, "3 • MOISTURE TEST (3%)", func(): return construction_sim.record_moisture_test(3.0))
+	_add_construction_action(box, "4 • MIX ADHESIVE (30% RATIO)", func(): return construction_sim.mix_adhesive(0.30, 60.0))
+	_add_construction_action(box, "5 • PLACE TILE + SPACERS + CLIPS", func(): return construction_sim.place_tile(96.0, true, true, 0.4))
+	_add_construction_action(box, "6 • RECORD PRECISION L-CUT", func(): return construction_sim.record_tile_cut("L-cut", 95.0, true))
+	_add_construction_action(box, "7 • GROUT & CLEAN HAZE", func(): return construction_sim.finish_grout(98.0, true, true))
+	_add_construction_action(box, "8 • PROFESSIONAL SITE INSPECTION", func(): return construction_sim.inspect_project(true, true, true, 100.0))
+	construction_status = Label.new()
+	construction_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	construction_status.text = "Choose an environment, then complete the workflow in order. Training actions use sample readings; real work must follow product data sheets and site codes."
+	box.add_child(construction_status)
+
+func _add_construction_action(parent: VBoxContainer, caption: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.pressed.connect(func(): _show_construction_result(action.call()))
+	parent.add_child(button)
+
+func _show_construction_result(result: Dictionary) -> void:
+	if construction_status == null:
+		return
+	var message := str(result.get("message", result.get("reason", "Action recorded.")))
+	if result.has("score"):
+		message += "\nInspection: %s%% — %s" % [str(result["score"]), "PASSED" if result["passed"] else "FAILED"]
+	construction_status.text = ("SUCCESS: " if result.get("ok", result.get("passed", false)) else "ACTION REQUIRED: ") + message
