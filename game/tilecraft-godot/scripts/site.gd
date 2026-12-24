@@ -1104,4 +1104,4 @@ func _show_construction_result(result: Dictionary) -> void:
 	construction_status.text = ("SUCCESS: " if result.get("ok", result.get("passed", false)) else "ACTION REQUIRED: ") + message
 	construction_sim.save_state()
 	if construction_career_label != null:
-		construction_career_label.text = "CAREER: %s | XP: %d | REPUTATION: %d\\nActive projects: %d | Completed projects: %d\\nSchedule: Day %d / %d" % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, construction_sim.active_contracts.size(), construction_sim.completed_contracts.size(), construction_sim.project_day, construction_sim.project_deadline]
+		construction_career_label.text = "CAREER: %s | XP: %d | REPUTATION: %d\nActive projects: %d | Completed projects: %d\nSchedule: Day %d / %d" % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, construction_sim.active_contracts.size(), construction_sim.completed_contracts.size(), construction_sim.project_day, construction_sim.project_deadline]
