@@ -46,6 +46,19 @@ jobs:
       - name: Install Android build template
         run: godot --headless --editor --path game/tilecraft-godot --install-android-build-template --quit
 
+      - name: Configure Godot Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          test -d "$ANDROID_HOME/platform-tools"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          test -d "$ANDROID_HOME/platforms/android-35"
+          
       - name: Import project resources
         run: godot --headless --editor --path game/tilecraft-godot --quit
 
