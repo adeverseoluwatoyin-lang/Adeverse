@@ -308,8 +308,8 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   if(!projectId||!clips.some(x=>x.track_type==='video')){setMessage('Add at least one video clip to V1 before rendering.');return}
   if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream){setMessage('This browser cannot record a canvas stream. Try a current Chrome browser on HTTPS.');return}
   setRendering(true);setRenderProgress(0);setMessage('Preparing your video timeline…')
-  const cleanupVideos:HTMLVideoElement[]=[],cleanupUrls:string[]=[]
-  let audioContext:AudioContext|undefined,recorder:MediaRecorder|undefined,raf=0
+  const cleanupVideos:HTMLVideoElement[]=[]
+  let audioContext:AudioContext|undefined,recorder:MediaRecorder|undefined
   try{
    const ratioValue=project?.aspect_ratio||'16:9',parts=ratioValue.split(':').map(Number),rw=parts[0]||16,rh=parts[1]||9
    const width=rw>=rh?1280:Math.round(720*rw/rh),height=rw>=rh?Math.round(1280*rh/rw):720
@@ -400,7 +400,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
    link.href=url;link.download=(project?.title||'ADEVERSE-Video').replace(/[^a-z0-9-_]+/gi,'-')+'-final.'+ext;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),60000)
    setRenderProgress(100);setMessage('Video export complete · '+ext.toUpperCase()+' · '+(blob.size/1024/1024).toFixed(1)+' MB. Audio tracks were mixed into the export.')
   }catch(error){if(recorder&&recorder.state!=='inactive')recorder.stop();setMessage(error instanceof Error?error.message:'Video render failed.')}
-  finally{cancelAnimationFrame(raf);cleanupVideos.forEach(v=>{v.pause();v.removeAttribute('src');v.load()});if(audioContext)await audioContext.close().catch(()=>{});setRendering(false)}
+  finally{cleanupVideos.forEach(v=>{v.pause();v.removeAttribute('src');v.load()});if(audioContext)await audioContext.close().catch(()=>{});setRendering(false)}
  }
  async function analyseRhythm(asset:Asset){
   if(!asset.mime_type.startsWith('audio/')){setMessage('Choose an audio asset for Rhythm Forge.');return}
