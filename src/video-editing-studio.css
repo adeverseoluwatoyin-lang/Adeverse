@@ -8,3 +8,6 @@
 .ve-timecode input[type=range]{flex:1;min-width:140px;accent-color:var(--ve-accent,#c99b45)}
 .ve-track-lane article>button{min-width:30px;padding:5px 7px;font-size:11px}
 .ve-track-lane article>button[aria-label^="Trim"]{font-weight:800}
+
+.ve-timeline-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.ve-timeline-tools label{display:flex;align-items:center;gap:6px;color:#91a7c2;font-size:10px}.ve-timeline-tools input{width:90px;accent-color:#79b7ff}.ve-timeline-tools button{background:#1b3552;border:1px solid #456789;color:#d7e8fb;border-radius:7px;padding:6px 9px;font-size:10px;cursor:pointer}.ve-timeline-tools button[aria-pressed=true]{border-color:#67b89d;color:#9be0c5}.ve-track-lane article[draggable=true]{cursor:grab}.ve-track-lane article[draggable=true]:active{cursor:grabbing}.ve-ruler{box-sizing:border-box;min-height:30px}.ve-track-lane{box-sizing:border-box}
+@media(max-width:600px){.ve-timeline-tools{justify-content:flex-start}.ve-timeline-tools label{flex:1}.ve-timeline-tools input{flex:1;min-width:70px}.ve-timeline-tools span{width:100%}}
