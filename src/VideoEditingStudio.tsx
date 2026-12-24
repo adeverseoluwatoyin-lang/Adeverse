@@ -43,6 +43,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const [snapshotLabel,setSnapshotLabel]=useState('Before experimentation'),[dnaName,setDnaName]=useState('My Edit DNA'),[analysing,setAnalysing]=useState(false),[preflight,setPreflight]=useState<any>(null)
  const [recording,setRecording]=useState(false),[recordingSeconds,setRecordingSeconds]=useState(0)
  const recorderRef=useRef<MediaRecorder|null>(null),recordingChunks=useRef<Blob[]>([]),recordingStream=useRef<MediaStream|null>(null),recordingStarted=useRef(0)
+ const [ttsText,setTtsText]=useState('Hello! Welcome to ADEVERSE Video Editing Studio.');const [ttsVoices,setTtsVoices]=useState<SpeechSynthesisVoice[]>([]);const [ttsVoiceURI,setTtsVoiceURI]=useState('');const [ttsRate,setTtsRate]=useState(1);const [ttsPitch,setTtsPitch]=useState(1);const [ttsStatus,setTtsStatus]=useState('Choose a voice available on this device.')
  const project=projects.find(p=>p.id===projectId)
  async function load(){
   if(!supabase){setMessage('Supabase is not configured.');return}
@@ -83,6 +84,32 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
    if(Number.isFinite(target)&&Math.abs(video.currentTime-target)>.18)video.currentTime=target
   }
  },[currentTime,selectedClipId,clips,previewAsset,isPlaying])
+ function refreshTtsVoices(){
+  if(!('speechSynthesis' in window)){setTtsStatus('Text-to-speech is not supported by this browser.');return}
+  const available=window.speechSynthesis.getVoices()
+  setTtsVoices(available)
+  if(available.length&&!ttsVoiceURI)setTtsVoiceURI(available[0].voiceURI)
+ }
+ useEffect(()=>{
+  if(!('speechSynthesis' in window)){setTtsStatus('Text-to-speech is not supported by this browser.');return}
+  refreshTtsVoices()
+  window.speechSynthesis.onvoiceschanged=refreshTtsVoices
+  return()=>{window.speechSynthesis.cancel();window.speechSynthesis.onvoiceschanged=null}
+ },[])
+ function speakText(){
+  const text=ttsText.trim()
+  if(!text){setTtsStatus('Enter some text before playing.');return}
+  if(!('speechSynthesis' in window)){setTtsStatus('Text-to-speech is not supported in this browser.');return}
+  window.speechSynthesis.cancel()
+  const utterance=new SpeechSynthesisUtterance(text)
+  const voice=ttsVoices.find(v=>v.voiceURI===ttsVoiceURI)
+  if(voice)utterance.voice=voice
+  utterance.rate=ttsRate;utterance.pitch=ttsPitch
+  utterance.onstart=()=>setTtsStatus('Speaking · '+(voice?.name||'Default device voice'))
+  utterance.onend=()=>setTtsStatus('Playback finished. Choose another voice or edit your script.')
+  utterance.onerror=event=>setTtsStatus('Speech playback error: '+event.error)
+  window.speechSynthesis.speak(utterance)
+ }
  function startVoiceover(){
   if(!projectId||!userId){setMessage('Create or open a project before recording.');return}
   if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){setMessage('Voice recording is not supported in this browser. Try a recent Chrome browser over HTTPS.');return}
@@ -327,6 +354,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
     {!clips.length&&<p className="ve-empty">Add media to the timeline to begin arranging your story.</p>}
     <div className="ve-extra-tools">
      <section><h3>Creator tools</h3><div className="ve-extra-grid">
+      <article className="ve-tts-card"><b>Text to Speech · Voice Cast</b><p>Turn a written script into spoken dialogue. Voice choices come from the voices installed or provided by your device and browser.</p><textarea value={ttsText} onChange={e=>setTtsText(e.target.value)} rows={4} maxLength={5000} placeholder="Write your narration or dialogue…"/><label>Speaker voice<select value={ttsVoiceURI} onChange={e=>setTtsVoiceURI(e.target.value)}>{ttsVoices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}{v.default?' · Default':''}</option>)}</select></label><div className="ve-tts-sliders"><label>Speed · {ttsRate.toFixed(2)}x<input type="range" min=".5" max="2" step=".05" value={ttsRate} onChange={e=>setTtsRate(Number(e.target.value))}/></label><label>Pitch · {ttsPitch.toFixed(2)}<input type="range" min=".5" max="2" step=".05" value={ttsPitch} onChange={e=>setTtsPitch(Number(e.target.value))}/></label></div><div className="ve-tts-actions"><button onClick={speakText} disabled={!ttsText.trim()}>▶ Play voice</button><button onClick={()=>{window.speechSynthesis.pause();setTtsStatus('Speech paused.')}}>Pause</button><button onClick={()=>{window.speechSynthesis.resume();setTtsStatus('Speech resumed.')}}>Resume</button><button onClick={()=>{window.speechSynthesis.cancel();setTtsStatus('Speech stopped.')}}>Stop</button></div><small>{ttsStatus} · {ttsVoices.length} device voices detected</small></article>
       <article><b><Mic size={13}/> Voiceover Booth</b><p>Record narration directly from your device microphone. Your take is saved as a private audio asset after you add it.</p><small>{recording?'Recording · '+formatTime(recordingSeconds):'Ready to record'}</small>{recording?<button onClick={stopVoiceover}>Stop recording</button>:<button onClick={startVoiceover}>Start voiceover</button>}</article>
       <article><b>Rhythm Forge</b><p>Detect candidate beat accents in an audio file.</p><select id="ve-rhythm-source" defaultValue=""><option value="">Choose audio</option>{assets.filter(a=>a.mime_type.startsWith('audio/')).map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select><button disabled={analysing} onClick={()=>{const el=document.getElementById('ve-rhythm-source') as HTMLSelectElement;const a=assets.find(x=>x.id===el.value);if(a)void analyseRhythm(a)}}>{analysing?'Analysing…':'Analyse rhythm'}</button><small>{beatMarkers.length} saved markers</small></article>
       <article><b>Time Machine</b><p>Save a recoverable timeline snapshot.</p><input value={snapshotLabel} onChange={e=>setSnapshotLabel(e.target.value)} aria-label="Snapshot name"/><button onClick={()=>void saveSnapshot()}>Save version</button>{snapshots.slice(0,3).map(x=><button key={x.id} onClick={()=>void restoreSnapshot(x)}>Restore: {x.label}</button>)}</article>
