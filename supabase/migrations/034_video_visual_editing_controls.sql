@@ -1,0 +1,1 @@
+alter table public.video_timeline_items add column if not exists visual_settings jsonb not null default '{}'::jsonb;\n
