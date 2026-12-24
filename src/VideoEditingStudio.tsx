@@ -326,7 +326,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
     const asset=assetById.get(clip.asset_id);if(!asset)throw new Error('Missing source asset: '+clip.title)
     const {data,error}=await db.storage.from('video-editing-assets').createSignedUrl(asset.storage_path,1800)
     if(error||!data?.signedUrl)throw new Error(error?.message||'Could not access '+asset.title)
-    const el=document.createElement('video');el.src=data.signedUrl;el.crossOrigin='anonymous';el.muted=true;el.playsInline=true;el.preload='auto'
+    const el=document.createElement('video');el.crossOrigin='anonymous';el.src=data.signedUrl;el.muted=true;el.playsInline=true;el.preload='auto'
     cleanupVideos.push(el);await new Promise<void>((resolve,reject)=>{el.onloadedmetadata=()=>resolve();el.onerror=()=>reject(new Error('Could not decode video '+asset.title));el.load()})
     const out=Math.min(el.duration,clip.source_out_seconds??el.duration),duration=Math.max(0,(out-clip.source_in_seconds)/Math.max(.25,Math.min(4,clip.playback_rate??1)))
     return {clip,el,duration}
