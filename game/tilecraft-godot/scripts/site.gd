@@ -153,24 +153,61 @@ func _apply_environment_visuals() -> void:
 	var prop_colour := Color("#9ca8aa")
 	match construction_sim.environment:
 		"Bathroom":
-			_box(environment_prop_root, Vector3(1.2, 0.12, 0.75), Vector3(-2.7, 0.35, -2.6), Color("#f3f5f2"))
-			_box(environment_prop_root, Vector3(0.9, 0.9, 0.12), Vector3(2.7, 0.55, -3.3), Color("#9bb9c1"))
-			_box(environment_prop_root, Vector3(0.5, 0.18, 0.5), Vector3(2.7, 0.12, -2.2), Color("#d8dfe0"))
+			# Vanity, basin, mirror, shower tray and glazed shower screen.
+			_box(environment_prop_root, Vector3(1.35, 0.82, 0.58), Vector3(-2.65, 0.41, -2.85), Color("#f3f5f2"))
+			_box(environment_prop_root, Vector3(1.42, 0.10, 0.66), Vector3(-2.65, 0.86, -2.85), Color("#dce5e5"))
+			_box(environment_prop_root, Vector3(1.0, 1.15, 0.08), Vector3(-2.65, 1.55, -3.35), Color("#91b9c4"))
+			_box(environment_prop_root, Vector3(1.45, 0.12, 1.25), Vector3(2.45, 0.16, -2.65), Color("#d8dfe0"))
+			_box(environment_prop_root, Vector3(0.05, 2.1, 1.25), Vector3(1.72, 1.15, -2.65), Color("#a9d0d6"))
+			_box(environment_prop_root, Vector3(0.52, 0.42, 0.72), Vector3(2.95, 0.30, -3.45), Color("#f7f7f2"))
+			_box(environment_prop_root, Vector3(0.52, 0.48, 0.18), Vector3(2.95, 0.70, -3.70), Color("#f7f7f2"))
+			_box(environment_prop_root, Vector3(0.18, 0.06, 0.18), Vector3(2.95, 0.08, -2.65), Color("#687b80"))
 		"Kitchen":
-			_box(environment_prop_root, Vector3(2.8, 0.9, 0.65), Vector3(-2.5, 0.45, -2.9), Color("#dedbd2"))
-			_box(environment_prop_root, Vector3(2.9, 0.12, 0.72), Vector3(-2.5, 0.96, -2.9), Color("#666d70"))
-			_box(environment_prop_root, Vector3(0.75, 1.8, 0.65), Vector3(2.8, 0.9, -3.0), Color("#c4c8c5"))
-		"Office", "Commercial Hall", "School", "Hospital":
+			# Base units, countertop, wall cabinets, sink and tall refrigerator.
+			_box(environment_prop_root, Vector3(2.9, 0.88, 0.62), Vector3(-2.45, 0.44, -2.95), Color("#dedbd2"))
+			_box(environment_prop_root, Vector3(3.0, 0.12, 0.72), Vector3(-2.45, 0.94, -2.95), Color("#555f62"))
+			_box(environment_prop_root, Vector3(2.7, 0.65, 0.32), Vector3(-2.45, 2.25, -3.72), Color("#e9e4d8"))
+			_box(environment_prop_root, Vector3(0.75, 1.9, 0.72), Vector3(2.85, 0.95, -3.0), Color("#c4c8c5"))
+			_box(environment_prop_root, Vector3(0.58, 0.04, 0.34), Vector3(-2.0, 1.02, -2.95), Color("#9aaeb0"))
+			_box(environment_prop_root, Vector3(0.04, 0.32, 0.04), Vector3(-2.0, 1.18, -3.12), Color("#78888b"))
+		"Office":
 			for i in 3:
-				_box(environment_prop_root, Vector3(1.1, 0.75, 0.65), Vector3(-2.8 + i * 2.0, 0.38, -2.9), prop_colour)
-				_box(environment_prop_root, Vector3(1.1, 0.08, 0.65), Vector3(-2.8 + i * 2.0, 0.8, -2.9), Color("#555f66"))
-		"Outdoor Patio":
+				_box(environment_prop_root, Vector3(1.35, 0.72, 0.72), Vector3(-2.8 + i * 2.2, 0.36, -2.85), Color("#a99b88"))
+				_box(environment_prop_root, Vector3(1.38, 0.08, 0.76), Vector3(-2.8 + i * 2.2, 0.76, -2.85), Color("#505b65"))
+				_box(environment_prop_root, Vector3(0.58, 0.48, 0.08), Vector3(-2.8 + i * 2.2, 1.10, -3.10), Color("#303b46"))
+				_box(environment_prop_root, Vector3(0.55, 0.55, 0.52), Vector3(-2.8 + i * 2.2, 0.28, -1.95), Color("#596a75"))
+		"Commercial Hall":
 			for i in 4:
-				_box(environment_prop_root, Vector3(0.55, 0.65, 0.55), Vector3(-2.8 + i * 1.7, 0.32, -2.8), Color("#71866d"))
+				_box(environment_prop_root, Vector3(0.34, 2.8, 0.34), Vector3(-3.1 + i * 2.0, 1.4, -3.15), Color("#b8bec1"))
+			_box(environment_prop_root, Vector3(2.4, 1.0, 0.55), Vector3(0.0, 0.5, -2.9), Color("#7d9298"))
+			_box(environment_prop_root, Vector3(2.5, 0.10, 0.62), Vector3(0.0, 1.05, -2.9), Color("#d7dadd"))
+		"School":
+			for i in 3:
+				_box(environment_prop_root, Vector3(1.3, 0.12, 0.72), Vector3(-2.6 + i * 2.2, 0.72, -2.8), Color("#b28d62"))
+				_box(environment_prop_root, Vector3(0.10, 0.65, 0.10), Vector3(-3.1 + i * 2.2, 0.35, -2.55), Color("#606b70"))
+				_box(environment_prop_root, Vector3(0.10, 0.65, 0.10), Vector3(-2.1 + i * 2.2, 0.35, -2.55), Color("#606b70"))
+			_box(environment_prop_root, Vector3(3.0, 1.4, 0.08), Vector3(0.0, 1.8, -3.88), Color("#365b54"))
+		"Hospital":
+			for i in 2:
+				_box(environment_prop_root, Vector3(1.5, 0.32, 2.0), Vector3(-2.0 + i * 3.5, 0.55, -2.65), Color("#e5eceb"))
+				_box(environment_prop_root, Vector3(1.5, 0.08, 2.0), Vector3(-2.0 + i * 3.5, 0.76, -2.65), Color("#f7f8f5"))
+				_box(environment_prop_root, Vector3(1.55, 0.9, 0.08), Vector3(-2.0 + i * 3.5, 1.18, -3.55), Color("#dce7e7"))
+			_box(environment_prop_root, Vector3(1.4, 0.9, 0.08), Vector3(0.0, 1.5, -3.88), Color("#9bb9c1"))
+		"Outdoor Patio":
+			# Raised planters, perimeter posts and a pergola canopy.
+			for i in 4:
+				_box(environment_prop_root, Vector3(0.75, 0.72, 0.75), Vector3(-3.0 + i * 2.0, 0.36, -2.9), Color("#71866d"))
+				_box(environment_prop_root, Vector3(0.62, 0.12, 0.62), Vector3(-3.0 + i * 2.0, 0.78, -2.9), Color("#566e4e"))
+			for i in 3:
+				_box(environment_prop_root, Vector3(0.12, 2.6, 0.12), Vector3(-3.3 + i * 3.3, 1.3, -3.65), Color("#806b50"))
+			_box(environment_prop_root, Vector3(6.8, 0.14, 0.22), Vector3(0.0, 2.65, -3.65), Color("#806b50"))
 		"Luxury Residence":
-			_box(environment_prop_root, Vector3(2.5, 0.55, 0.9), Vector3(-2.7, 0.28, -2.8), Color("#b6a18b"))
-			_box(environment_prop_root, Vector3(2.5, 0.08, 0.9), Vector3(-2.7, 0.58, -2.8), Color("#e7e0d4"))
+			_box(environment_prop_root, Vector3(2.7, 0.58, 0.95), Vector3(-2.5, 0.29, -2.85), Color("#b6a18b"))
+			_box(environment_prop_root, Vector3(2.7, 0.12, 0.98), Vector3(-2.5, 0.64, -2.85), Color("#e7e0d4"))
 			_box(environment_prop_root, Vector3(1.2, 1.8, 0.12), Vector3(2.9, 0.9, -3.8), Color("#7e9ba1"))
+			_box(environment_prop_root, Vector3(1.5, 0.22, 0.85), Vector3(0.0, 0.36, -1.85), Color("#9c8064"))
+			_box(environment_prop_root, Vector3(2.0, 0.08, 1.2), Vector3(0.0, 0.52, -1.85), Color("#e4d7c5"))
+			_box(environment_prop_root, Vector3(0.10, 2.4, 0.10), Vector3(-3.6, 1.2, -3.7), Color("#b69b70"))
 
 func _build_site() -> void:
 	var room_floor := _box(self, Vector3(8.4, 0.2, 8.4), Vector3(0, -0.12, 0), Color("#777b7c"))
