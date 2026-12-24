@@ -35,5 +35,8 @@ jobs:
       - name: Import project and parse main scene/scripts
         run: godot --headless --editor --path game/tilecraft-godot --quit
 
+      - name: Run business simulation unit tests
+        run: godot --headless --path game/tilecraft-godot --script res://tests/test_business_simulation.gd
+
       - name: Run project in headless smoke test
         run: timeout 20s godot --headless --path game/tilecraft-godot --quit-after 3
