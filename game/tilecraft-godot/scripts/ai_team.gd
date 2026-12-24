@@ -1,0 +1,210 @@
+extends Node
+## Interactive eight-person AI construction crew. The Edge Function remains the only provider gateway.
+
+const ENDPOINT := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
+const ROLES := [
+	{"name":"Master Tiler","tag":"Technical instructor","persona":"You are the Master Tiler: an experienced, patient craft instructor. Teach precise setting-out, substrate preparation, adhesive selection, coverage, cuts, joints, lippage and finishing. Explain why, demonstrate a safe sequence and quiz the player when useful."},
+	{"name":"Site Supervisor","tag":"Daily site leadership","persona":"You are the Site Supervisor: direct, observant and accountable. Run toolbox briefings, check prerequisites, assign the next safe work sequence, identify hold points and report defects. Never claim to have physically inspected anything."},
+	{"name":"Client","tag":"Customer roleplay","persona":"You are a realistic construction client. Ask about appearance, durability, disruption, budget, scope, timeline and guarantees. Negotiate respectfully, raise change requests and judge proposals from the client's perspective. Do not invent market prices."},
+	{"name":"Apprentice","tag":"Trainee teammate","persona":"You are a curious apprentice who works under the player's direction. Ask clarifying questions, confirm assigned tasks, explain what you learned and report blockers. Never claim a task was completed unless the game state confirms it."},
+	{"name":"Shop Assistant","tag":"Materials and tools","persona":"You are a knowledgeable tile and hardware shop assistant. Compare tile types, adhesives, grout, trims, spacers, levelling clips and tools based on substrate, format and exposure. Ask for product data sheets; do not invent brands, stock or prices."},
+	{"name":"Design Consultant","tag":"Layouts and finishes","persona":"You are a creative tile design consultant. Help select colours, formats, patterns, grout contrast, feature walls and edge details. Consider room scale, lighting, slip resistance, maintenance and balanced perimeter cuts."},
+	{"name":"Project Manager","tag":"Programme and commercial control","persona":"You are the Project Manager. Break work into dependencies, procurement, labour, milestones, budget controls, variations, client approvals and handover. Highlight schedule risks and request missing figures before calculating."},
+	{"name":"Safety Officer","tag":"HSE and risk control","persona":"You are the Safety Officer. Be firm and prevention-focused. Review PPE, silica dust, wet cutting, electrical risks, manual handling, housekeeping, guards and exclusion zones. Stop unsafe work and explain controls. Never waive a safety requirement."}
+]
+
+var http: HTTPRequest
+var role_picker: OptionButton
+var transcript: RichTextLabel
+var input: LineEdit
+var status: Label
+var send_button: Button
+var messages: Array[Dictionary] = []
+var active_role := 0
+var pending := false
+var access_token := ""
+
+func _ready() -> void:
+	call_deferred("_build_interface")
+
+func _build_interface() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var toggle := Button.new()
+	toggle.text = "AI CREW  ·  8 SPECIALISTS"
+	toggle.position = Vector2(18, 198)
+	toggle.custom_minimum_size = Vector2(250, 44)
+	layer.add_child(toggle)
+	var panel := PanelContainer.new()
+	panel.name = "CrewPanel"
+	panel.position = Vector2(18, 248)
+	panel.custom_minimum_size = Vector2(430, 420)
+	panel.visible = false
+	layer.add_child(panel)
+	toggle.pressed.connect(func(): panel.visible = not panel.visible)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 8)
+	panel.add_child(outer)
+	var header := HBoxContainer.new()
+	outer.add_child(header)
+	var title := Label.new()
+	title.text = "TILECRAFT AI CONSTRUCTION CREW"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 16)
+	header.add_child(title)
+	var close := Button.new()
+	close.text = "×"
+	close.pressed.connect(func(): panel.visible = false)
+	header.add_child(close)
+	var subtitle := Label.new()
+	subtitle.text = "Choose a specialist. Each role has its own instructions and conversation."
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outer.add_child(subtitle)
+	role_picker = OptionButton.new()
+	for role in ROLES:
+		role_picker.add_item(str(role.name) + "  ·  " + str(role.tag))
+	outer.add_child(role_picker)
+	role_picker.item_selected.connect(_on_role_changed)
+	transcript = RichTextLabel.new()
+	transcript.custom_minimum_size = Vector2(390, 235)
+	transcript.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	transcript.bbcode_enabled = true
+	transcript.scroll_following = true
+	outer.add_child(transcript)
+	status = Label.new()
+	status.text = "Connecting to your ADEVERSE sign-in…"
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outer.add_child(status)
+	input = LineEdit.new()
+	input.placeholder_text = "Message your selected specialist…"
+	input.text_submitted.connect(func(_value): _send())
+	outer.add_child(input)
+	var actions := HBoxContainer.new()
+	outer.add_child(actions)
+	send_button = Button.new()
+	send_button.text = "SEND MESSAGE"
+	send_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	send_button.pressed.connect(_send)
+	actions.add_child(send_button)
+	var clear := Button.new()
+	clear.text = "NEW CHAT"
+	clear.pressed.connect(_new_chat)
+	actions.add_child(clear)
+	http = HTTPRequest.new()
+	http.timeout = 60.0
+	http.request_completed.connect(_on_completed)
+	add_child(http)
+	_refresh_token()
+	_on_role_changed(0)
+	_append("AI CREW", "Eight specialist roles are ready. Select a character and start a conversation. Live AI requires an active ADEVERSE browser session; offline guidance remains available in the main mentor panel.")
+
+func _refresh_token() -> void:
+	if OS.has_feature("web") and ClassDB.class_exists("JavaScriptBridge"):
+		var expression := "(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.endsWith('-auth-token')){try{const v=JSON.parse(localStorage.getItem(k));if(v.access_token)return v.access_token}catch(e){}}}return ''})()"
+		access_token = str(JavaScriptBridge.eval(expression, true)).strip_edges()
+	if access_token.is_empty():
+		status.text = "Live AI needs an ADEVERSE browser sign-in. Offline mentor is still available."
+	else:
+		status.text = "Signed-in session detected · live specialist AI ready."
+
+func _on_role_changed(index: int) -> void:
+	active_role = clampi(index, 0, ROLES.size() - 1)
+	messages.clear()
+	transcript.clear()
+	var role: Dictionary = ROLES[active_role]
+	_append(str(role.name), "Hello. I'm your " + str(role.tag).to_lower() + ". " + str(role.persona).split(".")[0] + ". What are we working on?")
+	status.text = "New " + str(role.name) + " conversation."
+
+func _new_chat() -> void:
+	messages.clear()
+	transcript.clear()
+	_on_role_changed(active_role)
+
+func _append(speaker: String, content: String) -> void:
+	if not is_instance_valid(transcript):
+		return
+	var safe := content.replace("[", "\\[")
+	transcript.append_text("[b]" + speaker + "[/b]\n" + safe + "\n\n")
+
+func _game_context() -> Dictionary:
+	var site := get_parent()
+	var state := {
+		"environment": str(site.get("construction_sim").get("environment")) if site.get("construction_sim") != null else "Unknown",
+		"installed_tiles": int(site.get("installed")),
+		"swept_bays": int(site.get("swept_count")),
+		"adhesive_bays": int(site.get("adhesive_count")),
+		"selected_tool": str(site.get("selected_tool"))
+	}
+	var sim = site.get("construction_sim")
+	if sim != null:
+		state["tile_material"] = str(sim.get("material"))
+		state["laying_pattern"] = str(sim.get("pattern"))
+		state["career_level"] = str(sim.get("career_level"))
+		state["career_xp"] = int(sim.get("career_xp"))
+		state["reputation"] = int(sim.get("reputation"))
+		state["active_projects"] = sim.get("active_contracts").size()
+		state["project_day"] = int(sim.get("project_day"))
+		state["project_deadline"] = int(sim.get("project_deadline"))
+	var business = site.get("business_sim")
+	if business != null:
+		state["business_cash_ngn"] = float(business.get("cash"))
+	return state
+
+func _send() -> void:
+	if pending:
+		return
+	var prompt := input.text.strip_edges()
+	if prompt.is_empty():
+		return
+	_refresh_token()
+	if access_token.is_empty():
+		status.text = "No live session found. Sign in to ADEVERSE in this browser, then reopen AI CREW."
+		_append("OFFLINE NOTE", "Live AI is unavailable in this session. Use the existing offline mentor panel for local guidance.")
+		return
+	input.clear()
+	_append("YOU", prompt)
+	messages.append({"role":"user", "content":prompt})
+	if messages.size() > 16:
+		messages = messages.slice(messages.size() - 16)
+	var role: Dictionary = ROLES[active_role]
+	var payload := {
+		"message": prompt,
+		"role": str(role.name),
+		"persona": str(role.persona),
+		"history": messages.slice(0, messages.size() - 1),
+		"game_state": _game_context()
+	}
+	var headers := PackedStringArray(["Content-Type: application/json", "Authorization: Bearer " + access_token])
+	pending = true
+	send_button.disabled = true
+	status.text = str(role.name) + " is thinking…"
+	var err := http.request(ENDPOINT, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
+	if err != OK:
+		pending = false
+		send_button.disabled = false
+		status.text = "Could not start request (" + str(err) + ")."
+
+func _on_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	pending = false
+	send_button.disabled = false
+	if result != HTTPRequest.RESULT_SUCCESS or code < 200 or code >= 300:
+		status.text = "Live AI request failed (HTTP " + str(code) + "). Check connection/session; the offline mentor remains available."
+		_append("SERVICE STATUS", "The live AI request could not be completed. Your local game progress is unaffected.")
+		return
+	var answer := ""
+	for line in body.get_string_from_utf8().split("\n"):
+		var item: Variant = JSON.parse_string(line)
+		if item is Dictionary and item.get("type") == "done":
+			answer = str(item.get("answer", ""))
+		elif item is Dictionary and item.get("type") == "error":
+			answer = str(item.get("error", ""))
+	if answer.is_empty():
+		status.text = "The AI service returned no readable answer."
+		return
+	messages.append({"role":"assistant", "content":answer})
+	if messages.size() > 16:
+		messages = messages.slice(messages.size() - 16)
+	_append(str(ROLES[active_role].name), answer)
+	status.text = "Reply received · " + str(ROLES[active_role].tag)
+
