@@ -8,6 +8,7 @@ const Quality = preload("res://scripts/floor_tiling/quality_inspection_service.g
 const FloorQuality = preload("res://scripts/floor_tiling/floor_quality_service.gd")
 const Precision = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 const Cutting = preload("res://scripts/floor_tiling/tile_cutting_service.gd")
+const Grout = preload("res://scripts/floor_tiling/grout_workflow_service.gd")
 
 func _initialize() -> void:
 	var room := Measurements.floor_area(4.0, 5.0)
@@ -56,6 +57,13 @@ func _initialize() -> void:
 	assert(seat.ok and seat.installed)
 	assert(seat.coverage >= 90)
 	assert(bay.get_meta("installed", false))
+	assert(Grout.apply_grout(bay).ok)
+	assert(not Grout.apply_grout(bay).ok or bay.get_meta("grout_applied", false))
+	assert(Grout.clean_grout(bay).ok)
+	assert(not Grout.clean_grout(bay).ok)
+	var grout_quantity: Dictionary = Grout.estimate_quantity_kg(20.0, 600.0, 600.0, 3.0, 8.0)
+	assert(grout_quantity.ok and float(grout_quantity.quantity_kg) > 0.0)
+	assert(not Grout.estimate_quantity_kg(0.0, 600.0, 600.0, 3.0, 8.0).ok)
 	bay.free()
 
 	var low_coverage_bay := MeshInstance3D.new()
@@ -80,6 +88,10 @@ func _initialize() -> void:
 	quality_bay.set_meta("joint_deviation_mm", 0.4)
 	quality_bay.set_meta("lippage_mm", 0.2)
 	var quality_result: Dictionary = Quality.assess_bay(quality_bay)
+	assert(quality_result.ok and not quality_result.passed)
+	quality_bay.set_meta("grout_applied", true)
+	quality_bay.set_meta("grout_cleaned", true)
+	quality_result = Quality.assess_bay(quality_bay)
 	assert(quality_result.ok and quality_result.passed)
 	assert(quality_result.score >= Quality.PASS_SCORE)
 	assert(quality_result.grade in ["A", "B"])
