@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { supabase } from './lib/supabase'
 import TilingPracticeLab from './TilingPracticeLab'
 import { ArrowLeft, Grid3X3, Calculator, BriefcaseBusiness, GraduationCap, Trophy, Save, Plus, Trash2, Printer, CheckCircle2, Hammer, ShieldCheck, Layers3, ClipboardList, UserRound, X } from 'lucide-react'
@@ -37,57 +37,6 @@ export default function TilingWorkshop({onClose}:{onClose:()=>void}) {
  const [businessName,setBusinessName]=useState('ADEVERSE TILING SERVICES'),[businessPhone,setBusinessPhone]=useState(''),[businessEmail,setBusinessEmail]=useState(''),[businessAddress,setBusinessAddress]=useState(''),[quoteValidity,setQuoteValidity]=useState('14 days'),[paymentTerms,setPaymentTerms]=useState('50% deposit to commence; balance on completion.'),[quoteNotes,setQuoteNotes]=useState('Final measurements, substrate condition and material availability are to be confirmed on site.'),[discountPercent,setDiscountPercent]=useState('0'),[taxPercent,setTaxPercent]=useState('0')
  const [completed,setCompleted]=useState<string[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
  const [markedTiles,setMarkedTiles]=useState<number[]>([])
- const [installedTiles,setInstalledTiles]=useState<number[]>([]),[selectedTileIndex,setSelectedTileIndex]=useState<number|null>(null),[tileRotations,setTileRotations]=useState<Record<number,number>>({}),[practicalStage,setPracticalStage]=useState('Prepare substrate')
- const [preparedCells,setPreparedCells]=useState<number[]>([]),[adhesiveCells,setAdhesiveCells]=useState<number[]>([]),[groutedCells,setGroutedCells]=useState<number[]>([]),[cutTiles,setCutTiles]=useState<number[]>([])
- const [tileTool,setTileTool]=useState<'Place tile'|'Mark cut'|'Remove tile'>('Place tile')
- const [cutWidthCm,setCutWidthCm]=useState('30')
- const [cutWidths,setCutWidths]=useState<Record<number,number>>({})
- const [inspectionChecks,setInspectionChecks]=useState<string[]>([])
- const [measuredJoint,setMeasuredJoint]=useState('3'),[targetJoint,setTargetJoint]=useState('3'),[jointTolerance,setJointTolerance]=useState('0.5')
- const [measuredLippage,setMeasuredLippage]=useState('1'),[maxLippage,setMaxLippage]=useState('1.5')
- const [adhesiveCoverage,setAdhesiveCoverage]=useState('95'),[minCoverage,setMinCoverage]=useState('90')
- const [flatnessDeviation,setFlatnessDeviation]=useState('2'),[maxFlatness,setMaxFlatness]=useState('3')
- const practicalStages=['Prepare substrate','Apply adhesive','Lay & align tiles','Grout joints','Final inspection']
- const practicalStageCounts=[preparedCells.length,adhesiveCells.length,installedTiles.length,groutedCells.length,inspectionChecks.length]
- const qualityInputs=[measuredJoint,targetJoint,jointTolerance,measuredLippage,maxLippage,adhesiveCoverage,minCoverage,flatnessDeviation,maxFlatness]
- const qualityInputsComplete=qualityInputs.every(value=>value.trim()!==''&&Number.isFinite(Number(value))&&Number(value)>=0)
- const jointPass=qualityInputsComplete&&Math.abs(Number(measuredJoint)-Number(targetJoint))<=Number(jointTolerance)
- const lippagePass=qualityInputsComplete&&Number(measuredLippage)<=Number(maxLippage)
- const coveragePass=qualityInputsComplete&&Number(adhesiveCoverage)>=Number(minCoverage)&&Number(adhesiveCoverage)<=100&&Number(minCoverage)<=100
- const flatnessPass=qualityInputsComplete&&Number(flatnessDeviation)<=Number(maxFlatness)
- const qualityPasses=[jointPass,lippagePass,coveragePass,flatnessPass]
- const workflowScore=Math.min(100,Math.round(preparedCells.length*.15+adhesiveCells.length*.2+installedTiles.length*.35+groutedCells.length*.15+inspectionChecks.length/4*15))
- const practicalScore=Math.max(0,workflowScore-qualityPasses.filter(pass=>!pass).length*5)
- const practicalStageDone=practicalStages.map((_,i)=>i===4?inspectionChecks.length>=4&&qualityPasses.every(Boolean):practicalStageCounts[i]>=70)
- function handlePracticalCell(i:number){
-  setSelectedTileIndex(i)
-  if(practicalStage==='Prepare substrate'){
-   const removing=preparedCells.includes(i)
-   setPreparedCells(old=>removing?old.filter(x=>x!==i):[...old,i])
-   if(removing){setAdhesiveCells(old=>old.filter(x=>x!==i));setInstalledTiles(old=>old.filter(x=>x!==i));setGroutedCells(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
-  }
-  else if(practicalStage==='Apply adhesive'){
-   if(!preparedCells.includes(i)){setMessage('Prepare this section of the substrate before applying adhesive.');return}
-   const removing=adhesiveCells.includes(i)
-   setAdhesiveCells(old=>removing?old.filter(x=>x!==i):[...old,i])
-   if(removing){setInstalledTiles(old=>old.filter(x=>x!==i));setGroutedCells(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
-  }else if(practicalStage==='Lay & align tiles'){
-   if(!adhesiveCells.includes(i)){setMessage('Apply adhesive to this section before placing its tile.');return}
-   if(tileTool==='Place tile')setInstalledTiles(old=>old.includes(i)?old:[...old,i])
-   if(tileTool==='Mark cut'){if(!installedTiles.includes(i)){setMessage('Place a tile before marking it as a cut piece.');return}setCutTiles(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i]);setCutWidths(old=>({...old,[i]:Math.max(1,Number(cutWidthCm)||1)}))}
-   if(tileTool==='Remove tile'){setInstalledTiles(old=>old.filter(x=>x!==i));setGroutedCells(old=>old.filter(x=>x!==i));setCutTiles(old=>old.filter(x=>x!==i));setCutWidths(old=>{const next={...old};delete next[i];return next});setTileRotations(old=>{const next={...old};delete next[i];return next})}
-  }else if(practicalStage==='Grout joints'){
-   if(!installedTiles.includes(i)){setMessage('Only installed tiles can be grouted.');return}
-   setGroutedCells(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])
-  }else setMessage('Use the inspection checklist to complete the final review.')
- }
- function completePracticalStage(){
-  const index=practicalStages.indexOf(practicalStage)
-  const count=practicalStageCounts[index]
-  if(count<(index===4?4:70)){setMessage(index===4?'Complete all four inspection checks first.':'Work on at least 70 of the 100 surface sections before completing this stage.');return}
-  if(index===practicalStages.length-1){if(qualityPasses.some(pass=>!pass)){setMessage('Quality review has failed one or more measured targets. Correct the measurements or revise the acceptance limits to match the project specification before completing.');return}setMessage('Practical exercise completed. Review your score and repeat the exercise to improve.');return}
-  setPracticalStage(practicalStages[index+1]);setMessage(`${practicalStage} stage completed. Continue to ${practicalStages[index+1]}.`)
- }
  const size=tileSizes.find(t=>t.label===tileSize) ?? tileSizes[4]
  const L=Math.max(0,Number(length)||0), W=Math.max(0,Number(width)||0), H=Math.max(0,Number(height)||0)
  const area=surface==='Floor'?L*W:2*(L+W)*H
