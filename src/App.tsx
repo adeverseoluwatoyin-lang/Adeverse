@@ -35,7 +35,7 @@ const departments: Department[] = [
   { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Planned', tone: 'silver' },
   { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Foundation', tone: 'violet' },
   { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Multi-track video editing, audio mixing, visual controls, export settings and an AI editing assistant.', icon: Video, status: 'Foundation', tone: 'violet' },
-  { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Retouch, compose, restore and bring your visual ideas to life.', icon: Image, status: 'Planned', tone: 'cyan' },
+  { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Camera effects, professional photo adjustments, editable creative templates and an AI-assisted editing workspace.', icon: Image, status: 'Foundation', tone: 'cyan' },
   { name: 'Music & Writing Studio', group: 'CREATIVE STUDIOS', description: 'Compose, record, write and develop original creative work.', icon: AudioWaveform, status: 'Planned', tone: 'violet' },
   { name: 'A&S Creations HQ', group: 'CREATIVE STUDIOS', description: 'A professional workspace for client projects, design and creative services.', icon: Sparkles, status: 'Foundation', tone: 'gold' },
   { name: 'Software Development Office', group: 'TECH & RESEARCH', description: 'Plan, build, debug and manage your software projects.', icon: MonitorCog, status: 'Planned', tone: 'cyan' },
