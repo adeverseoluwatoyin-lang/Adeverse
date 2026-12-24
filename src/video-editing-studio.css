@@ -77,3 +77,5 @@
 @keyframes veTitleType{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .ve-canvas-inner{position:relative;overflow:hidden}
 @media(max-width:700px){.ve-visual-row{grid-template-columns:1fr}.ve-visual-tools{padding:10px}}
+
+.ve-export-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.ve-export-settings label{display:grid;gap:6px;color:#a9bfd8;font-size:10px;font-weight:700}.ve-export-settings select{min-width:0;width:100%;padding:10px;background:#0d1724;border:1px solid #35506e;border-radius:7px;color:#e8f2ff;font:inherit}.ve-export-settings select:focus{outline:2px solid #4a9be8;outline-offset:1px}@media(max-width:650px){.ve-export-settings{grid-template-columns:1fr}}
