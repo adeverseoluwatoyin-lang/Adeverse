@@ -69,6 +69,12 @@ var business_desk_panel: Control
 var construction_desk_panel: Control
 var gameplay_hud_panel: Control
 var gameplay_nav_panel: Control
+var character_left_leg: MeshInstance3D
+var character_right_leg: MeshInstance3D
+var character_left_arm: MeshInstance3D
+var character_right_arm: MeshInstance3D
+var character_time := 0.0
+var character_visual: Node3D
 
 func _ready() -> void:
 	_setup_input()
@@ -251,6 +257,55 @@ func _build_site() -> void:
 	_box(self, Vector3(0.8, 0.8, 0.8), Vector3(-3.1, 0.4, -2.8), Color("#d28a35"))
 	_box(self, Vector3(0.9, 0.06, 0.9), Vector3(3.0, 0.04, -2.7), Color("#555b60"))
 
+func _character_capsule(parent: Node3D, radius: float, height: float, at: Vector3, colour: Color) -> MeshInstance3D:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.roughness = 0.72
+	part.material_override = material
+	part.position = at
+	parent.add_child(part)
+	return part
+
+func _build_character_visual() -> void:
+	character_visual = Node3D.new()
+	character_visual.name = "VisiblePlayerCharacter"
+	player.add_child(character_visual)
+	# A readable third-person worker avatar: hard hat, face, work shirt, trousers, boots and moving limbs.
+	_character_capsule(character_visual, 0.34, 0.78, Vector3(0, 1.05, 0), Color("#176b83"))
+	_character_capsule(character_visual, 0.105, 0.64, Vector3(-0.39, 1.06, 0), Color("#d9a36d"))
+	_character_capsule(character_visual, 0.105, 0.64, Vector3(0.39, 1.06, 0), Color("#d9a36d"))
+	character_left_arm = character_visual.get_child(1) as MeshInstance3D
+	character_right_arm = character_visual.get_child(2) as MeshInstance3D
+	var head := SphereMesh.new()
+	head.radius = 0.22
+	head.height = 0.44
+	var head_part := MeshInstance3D.new()
+	head_part.mesh = head
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("#b87950")
+	head_part.material_override = skin
+	head_part.position = Vector3(0, 1.62, 0)
+	character_visual.add_child(head_part)
+	var hat := SphereMesh.new()
+	hat.radius = 0.25
+	hat.height = 0.16
+	var hat_part := MeshInstance3D.new()
+	hat_part.mesh = hat
+	var hat_material := StandardMaterial3D.new()
+	hat_material.albedo_color = Color("#f0bd38")
+	hat_part.material_override = hat_material
+	hat_part.position = Vector3(0, 1.83, 0)
+	character_visual.add_child(hat_part)
+	character_left_leg = _character_capsule(character_visual, 0.13, 0.72, Vector3(-0.17, 0.39, 0), Color("#263b4d"))
+	character_right_leg = _character_capsule(character_visual, 0.13, 0.72, Vector3(0.17, 0.39, 0), Color("#263b4d"))
+	_character_capsule(character_visual, 0.15, 0.18, Vector3(-0.17, 0.06, -0.06), Color("#25292c"))
+	_character_capsule(character_visual, 0.15, 0.18, Vector3(0.17, 0.06, -0.06), Color("#25292c"))
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.position = Vector3(0, 1.0, 3.0)
@@ -262,10 +317,12 @@ func _build_player() -> void:
 	collider.shape = capsule
 	collider.position.y = 0.85
 	player.add_child(collider)
+	_build_character_visual()
 	camera = Camera3D.new()
-	camera.position.y = 1.55
+	camera.position = Vector3(0, 2.75, 6.0)
 	camera.current = true
 	player.add_child(camera)
+	camera.look_at(player.global_position + Vector3(0, 1.1, 0), Vector3.UP)
 	var saved := ConfigFile.new()
 	if saved.load("user://tilecraft_gameplay.cfg") == OK:
 		var saved_position: Variant = saved.get_value("gameplay", "player_position", null)
@@ -824,6 +881,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	character_time += delta
+	if is_instance_valid(player) and is_instance_valid(camera):
+		# Keep the avatar in view from behind; the player is visibly walking toward the work area.
+		camera.look_at(player.global_position + Vector3(0, 1.12, 0), Vector3.UP)
+	if is_instance_valid(character_left_leg) and is_instance_valid(character_right_leg):
+		var moving := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_forward", "move_back")).length() > 0.1
+		var swing := sin(character_time * 9.0) * 0.48 if moving else 0.0
+		character_left_leg.rotation.x = swing
+		character_right_leg.rotation.x = -swing
+		character_left_arm.rotation.x = -swing * 0.65
+		character_right_arm.rotation.x = swing * 0.65
 	autosave_elapsed += delta
 	if autosave_elapsed >= 8.0:
 		autosave_elapsed = 0.0
