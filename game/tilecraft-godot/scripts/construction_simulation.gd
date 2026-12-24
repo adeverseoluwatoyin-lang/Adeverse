@@ -309,6 +309,73 @@ func estimate_material_quantities(area_m2: float, tile_width_mm: float, tile_hei
 	var grout_kg := area_m2 * grout_kg_per_m2
 	return {"ok": true, "tile_count": tile_count, "adhesive_bags": adhesive_bags, "grout_kg": snappedf(grout_kg, 0.1), "area_m2": area_m2, "waste_percent": waste_percent}
 
+func save_state(path: String = "user://tilecraft_construction.cfg") -> bool:
+	var config := ConfigFile.new()
+	config.set_value("career", "xp", career_xp)
+	config.set_value("career", "level", career_level)
+	config.set_value("career", "reputation", reputation)
+	config.set_value("projects", "active_contracts", active_contracts)
+	config.set_value("projects", "completed_contracts", completed_contracts)
+	config.set_value("projects", "day", project_day)
+	config.set_value("projects", "deadline", project_deadline)
+	config.set_value("projects", "milestones", project_milestones)
+	config.set_value("site", "environment", environment)
+	config.set_value("site", "material", material)
+	config.set_value("site", "pattern", pattern)
+	config.set_value("workflow", "surface_clean", surface_clean)
+	config.set_value("workflow", "surface_level", surface_level)
+	config.set_value("workflow", "surface_primed", surface_primed)
+	config.set_value("workflow", "waterproofed", waterproofed)
+	config.set_value("workflow", "moisture_percent", moisture_percent)
+	config.set_value("workflow", "adhesive_mixed", adhesive_mixed)
+	config.set_value("workflow", "adhesive_ratio", adhesive_ratio)
+	config.set_value("workflow", "adhesive_pot_life", adhesive_pot_life_minutes)
+	config.set_value("workflow", "adhesive_elapsed", adhesive_elapsed_minutes)
+	config.set_value("workflow", "tiles_placed", tiles_placed)
+	config.set_value("workflow", "tiles_cut", tiles_cut)
+	config.set_value("workflow", "cuts_accepted", cuts_accepted)
+	config.set_value("workflow", "spacers_used", spacers_used)
+	config.set_value("workflow", "clips_used", clips_used)
+	config.set_value("workflow", "grouted", grouted)
+	config.set_value("workflow", "haze_cleaned", haze_cleaned)
+	config.set_value("workflow", "inspection", inspection)
+	return config.save(path) == OK
+
+func load_state(path: String = "user://tilecraft_construction.cfg") -> bool:
+	var config := ConfigFile.new()
+	if config.load(path) != OK:
+		return false
+	career_xp = int(config.get_value("career", "xp", 0))
+	career_level = str(config.get_value("career", "level", "Beginner"))
+	reputation = int(config.get_value("career", "reputation", 0))
+	active_contracts = config.get_value("projects", "active_contracts", [])
+	completed_contracts = config.get_value("projects", "completed_contracts", [])
+	project_day = int(config.get_value("projects", "day", 1))
+	project_deadline = int(config.get_value("projects", "deadline", 0))
+	project_milestones = config.get_value("projects", "milestones", [])
+	environment = str(config.get_value("site", "environment", "Training Workshop"))
+	material = str(config.get_value("site", "material", "Ceramic"))
+	pattern = str(config.get_value("site", "pattern", "Straight"))
+	surface_clean = bool(config.get_value("workflow", "surface_clean", false))
+	surface_level = bool(config.get_value("workflow", "surface_level", false))
+	surface_primed = bool(config.get_value("workflow", "surface_primed", false))
+	waterproofed = bool(config.get_value("workflow", "waterproofed", false))
+	moisture_percent = float(config.get_value("workflow", "moisture_percent", 0.0))
+	adhesive_mixed = bool(config.get_value("workflow", "adhesive_mixed", false))
+	adhesive_ratio = float(config.get_value("workflow", "adhesive_ratio", 0.0))
+	adhesive_pot_life_minutes = float(config.get_value("workflow", "adhesive_pot_life", 0.0))
+	adhesive_elapsed_minutes = float(config.get_value("workflow", "adhesive_elapsed", 0.0))
+	tiles_placed = int(config.get_value("workflow", "tiles_placed", 0))
+	tiles_cut = int(config.get_value("workflow", "tiles_cut", 0))
+	cuts_accepted = int(config.get_value("workflow", "cuts_accepted", 0))
+	spacers_used = int(config.get_value("workflow", "spacers_used", 0))
+	clips_used = int(config.get_value("workflow", "clips_used", 0))
+	grouted = bool(config.get_value("workflow", "grouted", false))
+	haze_cleaned = bool(config.get_value("workflow", "haze_cleaned", false))
+	inspection = config.get_value("workflow", "inspection", {})
+	_update_career()
+	return true
+
 func _update_career() -> void:
 	if career_xp >= 5000: career_level = "Business Owner"
 	elif career_xp >= 3500: career_level = "Specialist"
