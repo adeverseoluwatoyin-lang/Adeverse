@@ -143,7 +143,7 @@ func inspect_project(drainage_ok: bool, waterproofing_ok: bool, expansion_joints
 	for key in checks:
 		if checks[key]:
 			score += 100.0 / float(checks.size())
-	var passed := score >= 90.0 and checks["surface_preparation"] and checks["tile_installation"] and checks["grouting"]
+	var passed: bool = score >= 90.0 and bool(checks["surface_preparation"]) and bool(checks["tile_installation"]) and bool(checks["grouting"])
 	inspection = {"score": snappedf(score, 0.1), "passed": passed, "checks": checks}
 	if passed:
 		career_xp += 100
