@@ -305,6 +305,9 @@ func _calculate_project_quote() -> void:
 	contract_status.text = "Quotation prepared. Discuss terms with the customer before accepting."
 
 func _accept_project_contract() -> void:
+	if installed >= GRID_X * GRID_Z:
+		contract_status.text = "The training floor is already complete. Reset the training project before accepting a new simulated contract."
+		return
 	if current_quote <= 0.0:
 		contract_status.text = "Calculate the quotation first."
 		return
@@ -549,11 +552,14 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 	if installed == GRID_X * GRID_Z:
 		status_label.text = "TRAINING FLOOR COMPLETE! All 64 tiles passed the coverage check."
 		if contract_accepted:
-			simulated_cash += contract_revenue
+			var deposit_rate: float = business_inputs["deposit"].value / 100.0
+			var final_balance := contract_revenue * (1.0 - deposit_rate)
+			simulated_cash += final_balance
 			contract_accepted = false
-			contract_status.text = "PROJECT COMPLETED: customer payment received in simulated economy: %s." % _money(contract_revenue)
+			contract_status.text = "PROJECT COMPLETED & TRAINING INSPECTION PASSED\nCustomer: %s\nFinal payment received: %s\nContract closed. This is a training simulation, not a real customer transaction." % [accepted_customer, _money(final_balance)]
 			contract_revenue = 0.0
 			contract_cost = 0.0
+			accepted_customer = ""
 			_refresh_economy_ledger()
 
 func _make_surface_material(colour: Color) -> Material:
