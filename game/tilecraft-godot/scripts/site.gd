@@ -5,6 +5,8 @@ const GRID_X := 8
 const GRID_Z := 8
 const TILE_SIZE := 0.72
 const JOINT := 0.025
+const TilePatternService = preload("res://scripts/floor_tiling/tile_pattern_service.gd")
+const ModeConfig = preload("res://scripts/core/tilecraft_mode_config.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -84,7 +86,7 @@ var mode_objective_label: Label
 func _ready() -> void:
 	var start_config := ConfigFile.new()
 	if start_config.load("user://tilecraft_start.cfg") == OK:
-		current_mode = str(start_config.get_value("session", "mode", "CAREER")).to_upper()
+		current_mode = ModeConfig.normalise(str(start_config.get_value("session", "mode", "CAREER")))
 	_setup_input()
 	business_sim.load_state()
 	construction_sim.load_state()
@@ -427,16 +429,8 @@ func _build_gameplay_navigation(layer: CanvasLayer) -> void:
 		menu.add_child(button)
 
 func _apply_mode_start_page() -> void:
-	match current_mode:
-		"CAREER":
-			_show_gameplay_page("CONSTRUCTION")
-		"FREE BUILD":
-			_show_gameplay_page("SITE")
-		"BUSINESS":
-			_show_gameplay_page("BUSINESS")
-		_:
-			current_mode = "CAREER"
-			_show_gameplay_page("CONSTRUCTION")
+	current_mode = ModeConfig.normalise(current_mode)
+	_show_gameplay_page(ModeConfig.starting_page(current_mode))
 	_refresh_mode_objective()
 
 func _refresh_mode_objective() -> void:
@@ -1155,23 +1149,7 @@ func _selected_tile_material(x: int, z: int) -> Material:
 	return mat
 
 func _apply_tile_pattern_transform(tile: MeshInstance3D, x: int, z: int) -> void:
-	tile.rotation.y = 0.0
-	tile.position.x = (x - 3.5) * TILE_SIZE
-	tile.position.z = (z - 3.5) * TILE_SIZE
-	match construction_sim.pattern:
-		"Brick Bond":
-			if z % 2 == 1:
-				tile.position.x += TILE_SIZE * 0.22
-		"Diagonal":
-			tile.rotation.y = PI / 4.0
-		"Herringbone":
-			tile.rotation.y = PI / 2.0 if (x + z) % 2 == 1 else 0.0
-		"Basketweave":
-			tile.rotation.y = PI / 2.0 if (int(x / 2) + int(z / 2)) % 2 == 1 else 0.0
-		"Hexagonal":
-			tile.scale = Vector3(0.94, 1.0, 0.94)
-		_:
-			tile.scale = Vector3.ONE
+	TilePatternService.apply_layout(tile, x, z, TILE_SIZE, construction_sim.pattern)
 
 func _make_surface_material(colour: Color) -> Material:
 	var mat := StandardMaterial3D.new()
