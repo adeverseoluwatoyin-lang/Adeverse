@@ -8,6 +8,7 @@ import TilingWorkshop from './TilingWorkshop'
 import ASCreationsHQ from './ASCreationsHQ'
 import VideoEditingStudio from './VideoEditingStudio'
 import PhotoEditingStudio from './PhotoEditingStudio'
+import MusicCreationStudio from './MusicCreationStudio'
 import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
@@ -36,7 +37,7 @@ const departments: Department[] = [
   { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Foundation', tone: 'violet' },
   { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Multi-track video editing, audio mixing, visual controls, export settings and an AI editing assistant.', icon: Video, status: 'Foundation', tone: 'violet' },
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Camera effects, professional photo adjustments, editable creative templates and an AI-assisted editing workspace.', icon: Image, status: 'Foundation', tone: 'cyan' },
-  { name: 'Music & Writing Studio', group: 'CREATIVE STUDIOS', description: 'Compose, record, write and develop original creative work.', icon: AudioWaveform, status: 'Planned', tone: 'violet' },
+  { name: 'Music Creation & Audio Production Centre', group: 'CREATIVE STUDIOS', description: 'Compose melodies, programme beats, play virtual instruments, record audio, mix projects and write original songs and creative work.', icon: AudioWaveform, status: 'Foundation', tone: 'violet' },
   { name: 'A&S Creations HQ', group: 'CREATIVE STUDIOS', description: 'A professional workspace for client projects, design and creative services.', icon: Sparkles, status: 'Foundation', tone: 'gold' },
   { name: 'Software Development Office', group: 'TECH & RESEARCH', description: 'Plan, build, debug and manage your software projects.', icon: MonitorCog, status: 'Planned', tone: 'cyan' },
   { name: 'Science & Research Centre', group: 'TECH & RESEARCH', description: 'Explore scientific subjects, research workflows and virtual experiments.', icon: FlaskConical, status: 'Planned', tone: 'emerald' },
@@ -70,6 +71,7 @@ function App() {
   const [asCreationsOpen, setAsCreationsOpen] = useState(false)
   const [videoStudioOpen, setVideoStudioOpen] = useState(false)
   const [photoStudioOpen, setPhotoStudioOpen] = useState(false)
+  const [musicStudioOpen, setMusicStudioOpen] = useState(false)
   const [academicOpen, setAcademicOpen] = useState(false)
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
@@ -112,6 +114,7 @@ function App() {
     if (name === 'A&S Creations HQ') { setAsCreationsOpen(true); setNotice(''); return }
     if (name === 'Video Editing Studio') { setVideoStudioOpen(true); setNotice(''); return }
     if (name === 'Photo Editing Studio') { setPhotoStudioOpen(true); setNotice(''); return }
+    if (name === 'Music Creation & Audio Production Centre') { setMusicStudioOpen(true); setNotice(''); return }
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
@@ -248,6 +251,7 @@ function App() {
       {asCreationsOpen && <ASCreationsHQ onClose={() => setAsCreationsOpen(false)} />}
       {videoStudioOpen && <VideoEditingStudio onClose={() => setVideoStudioOpen(false)} />}
       {photoStudioOpen && <PhotoEditingStudio onClose={() => setPhotoStudioOpen(false)} />}
+      {musicStudioOpen && <MusicCreationStudio onClose={() => setMusicStudioOpen(false)} />}
       {academicOpen && <AcademicOffice onClose={() => setAcademicOpen(false)} />}
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
