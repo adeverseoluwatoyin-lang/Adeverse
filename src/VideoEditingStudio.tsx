@@ -7,6 +7,7 @@ import SubtitleStudio from './SubtitleStudio'
 import VoiceCloneStudio from './VoiceCloneStudio'
 import VideoVisualTools,{VisualPreview,getVisualStyle} from './VideoVisualTools'
 import VideoEditingAIAssistant from './VideoEditingAIAssistant'
+import CreativeStudioStart from './CreativeStudioStart'
 
 type Project={id:string;title:string;description:string;aspect_ratio:string;frame_rate:number;status:string}
 type Asset={id:string;project_id:string;title:string;file_name:string;storage_path:string;mime_type:string;file_size:number;duration_seconds:number|null}
@@ -37,6 +38,7 @@ async function readMediaDuration(file:File):Promise<number|null>{
 }
 
 export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
+ const [studioView,setStudioView]=useState<'import'|'editor'>('import')
  const [userId,setUserId]=useState(''),[projects,setProjects]=useState<Project[]>([]),[projectId,setProjectId]=useState(''),[assets,setAssets]=useState<Asset[]>([]),[clips,setClips]=useState<Clip[]>([]),[galleryItems,setGalleryItems]=useState<any[]>([]),[gallerySelection,setGallerySelection]=useState('')
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[file,setFile]=useState<File|null>(null),[assetTitle,setAssetTitle]=useState('')
  const [previewUrl,setPreviewUrl]=useState(''),[previewAsset,setPreviewAsset]=useState<Asset|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[isPlaying,setIsPlaying]=useState(false)
@@ -156,7 +158,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  async function createProject(e:FormEvent){
   e.preventDefault();if(!userId||!title.trim())return
   setBusy(true);const {data,error}=await db.from('video_projects').insert({owner_id:userId,title:title.trim(),description,aspect_ratio:ratio,frame_rate:Number(fps)}).select().single()
-  if(error)setMessage(error.message);else{setProjects(old=>[data,...old]);setProjectId(data.id);setTitle('');setDescription('');setMessage('Editing project created.')}
+  if(error)setMessage(error.message);else{setProjects(old=>[data,...old]);setProjectId(data.id);setTitle('');setDescription('');setStudioView('editor');setMessage('Editing project created.')}
   setBusy(false)
  }
  async function importFromPersonalGallery(){
@@ -164,7 +166,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   const {data,error}=await db.storage.from('personal-gallery').createSignedUrl(item.storage_path,900)
   if(error||!data?.signedUrl){setMessage(error?.message||'Could not open Personal Gallery file.');return}
   const response=await fetch(data.signedUrl);if(!response.ok){setMessage('Could not download selected gallery file.');return}
-  const blob=await response.blob();setFile(new File([blob],item.file_name,{type:item.mime_type||blob.type}));setAssetTitle(item.title||item.file_name);setMessage('Media imported from Personal Gallery. Tap Add to place it in this project.')
+  const blob=await response.blob();setFile(new File([blob],item.file_name,{type:item.mime_type||blob.type}));setStudioView('editor');setAssetTitle(item.title||item.file_name);setMessage('Media imported from Personal Gallery. Tap Add to place it in this project.')
  }
  async function saveRenderedToGallery(blob:Blob,name:string){
   const path=userId+'/'+Date.now()+'-'+name.replace(/[^a-zA-Z0-9._-]/g,'_')
@@ -527,9 +529,10 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   if(error)setMessage('Could not move clip: '+error.message)
   else{setMessage('Clip moved to '+track.toUpperCase()+' at '+formatTime(position)+(snapEnabled?' · snapped to 0.25 s':''));await loadProject(projectId)}
  }
+ if(studioView==='import')return <CreativeStudioStart kind="video" onClose={onClose} projects={projects.map(x=>({id:x.id,title:x.title}))} galleryItems={galleryItems.map(x=>({id:x.id,title:x.title,file_name:x.file_name,mime_type:x.mime_type}))} onUpload={f=>{setFile(f);setAssetTitle(f.name);setStudioView('editor');setMessage('Media selected. Create or open a project, then add it to your media bin.')}} onImportGallery={id=>{setGallerySelection(id);void (async()=>{const item=galleryItems.find(x=>x.id===id);if(!item)return;const {data,error}=await db.storage.from('personal-gallery').createSignedUrl(item.storage_path,900);if(error||!data?.signedUrl){setMessage(error?.message||'Could not open Personal Gallery file.');return}const response=await fetch(data.signedUrl);if(!response.ok){setMessage('Could not download selected gallery file.');return}const blob=await response.blob();setFile(new File([blob],item.file_name,{type:item.mime_type||blob.type}));setAssetTitle(item.title||item.file_name);setStudioView('editor');setMessage('Media imported. Add it to the project media bin when ready.')})()}} onOpenProject={id=>{setProjectId(id);setStudioView('editor')}} onStartNew={()=>{setProjectId('');setFile(null);setTitle('');setDescription('');setStudioView('editor')}}/>;
  return <div className="ve-editor">
   <header className="ve-topbar">
-   <button className="ve-brand" onClick={onClose}><ArrowLeft size={17}/><Clapperboard size={20}/><span><b>ADEVERSE</b><small>VIDEO STUDIO</small></span></button>
+   <button className="ve-brand" onClick={()=>setStudioView('import')}><ArrowLeft size={17}/><Clapperboard size={20}/><span><b>ADEVERSE</b><small>VIDEO STUDIO</small></span></button>
    <div className="ve-project-name"><Film size={15}/><span>{project?.title||'Untitled editing project'}</span><small>{project?project.aspect_ratio+' · '+project.frame_rate+' fps':'New project'}</small></div><select aria-label="Continue unfinished video project" className="ve-project-resume" value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Saved projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select>
    <nav className="ve-mode-tabs">{['Media','Cut','Edit','Color','Audio','Export'].map(tab=><button key={tab} className={workspaceTab===tab?'active':''} onClick={()=>{setWorkspaceTab(tab);if(tab==='Media'||tab==='Audio')setLibraryTab(tab);if(tab==='Color')setInspectorTab('Color');if(tab==='Export')setMessage('Run Export Doctor, then use Render video below to create a WebM or MP4 delivery.')}}>{tab}</button>)}</nav>
    <div className="ve-top-actions"><span>1080p · {project?.frame_rate||24} fps</span><button disabled={!projectId||busy} onClick={()=>void saveProjectCheckpoint()}>Save project</button><button onClick={()=>{setWorkspaceTab('Export');document.getElementById('ve-render-panel')?.scrollIntoView({behavior:'smooth',block:'center'})}} className="ve-export-btn">Export</button><button className="ve-icon-btn" onClick={onClose} aria-label="Close editor"><X size={17}/></button></div>
