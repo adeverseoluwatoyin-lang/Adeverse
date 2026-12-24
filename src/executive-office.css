@@ -32,3 +32,9 @@
 .executive-form input[type=range]{padding:0;accent-color:#168d7b}
 .executive-form input[type=file]{font-size:9px;padding:9px}
 @media print{.executive-sidebar,.executive-header,.executive-page-heading,.executive-list-heading,.executive-record-actions,.executive-footer-note{display:none!important}.executive-overlay,.executive-shell,.executive-main{position:static;overflow:visible;background:#fff;color:#111;box-shadow:none}.executive-body{display:block}.executive-record{break-inside:avoid}}
+
+.executive-tool-error{display:flex;align-items:flex-start;gap:13px;max-width:760px;margin:22px 0;padding:18px;border:1px solid #d6a56b;border-radius:13px;background:#fff7ed;color:#713f18}
+.executive-tool-error>svg{flex:none;margin-top:2px}
+.executive-tool-error strong{font-size:14px}
+.executive-tool-error p{margin:7px 0 12px;font-size:12px;line-height:1.6}
+.executive-tool-error button{border:0;border-radius:8px;padding:9px 13px;background:#8a5526;color:#fff;font-weight:700}
