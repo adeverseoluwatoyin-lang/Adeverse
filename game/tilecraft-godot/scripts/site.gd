@@ -53,6 +53,9 @@ var expense_note: LineEdit
 var worker_name: LineEdit
 var worker_pay: SpinBox
 var business_activity_output: Label
+var supplier_picker: OptionButton
+var game_day_input: SpinBox
+var worker_role_input: LineEdit
 
 func _ready() -> void:
 	_setup_input()
@@ -321,7 +324,44 @@ func _build_inventory_and_expenses(box: VBoxContainer) -> void:
 	box.add_child(purchase_button)
 	inventory_output = Label.new()
 	inventory_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(inventory_output)
+		box.add_child(inventory_output)
+	var supply_title := Label.new()
+	supply_title.text = "SUPPLIERS & PURCHASE ORDERS"
+	supply_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(supply_title)
+	supplier_picker = OptionButton.new()
+	for supplier in business_sim.suppliers:
+		supplier_picker.add_item(str(supplier.get("name", "Supplier")))
+	box.add_child(supplier_picker)
+	game_day_input = SpinBox.new()
+	game_day_input.min_value = 0
+	game_day_input.max_value = 99999
+	game_day_input.value = 1
+	game_day_input.prefix = "Game day "
+	box.add_child(game_day_input)
+	var supplier_order_button := Button.new()
+	supplier_order_button.text = "ORDER SELECTED STOCK FROM SUPPLIER"
+	supplier_order_button.pressed.connect(_place_supplier_order)
+	box.add_child(supplier_order_button)
+	var delivery_button := Button.new()
+	delivery_button.text = "CHECK & RECEIVE DUE DELIVERIES"
+	delivery_button.pressed.connect(_receive_supplier_deliveries)
+	box.add_child(delivery_button)
+	var workforce_title := Label.new()
+	workforce_title.text = "WORKFORCE & SKILLS"
+	workforce_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(workforce_title)
+	worker_role_input = LineEdit.new()
+	worker_role_input.placeholder_text = "Role (e.g. Apprentice / Tiler)"
+	box.add_child(worker_role_input)
+	var hire_button := Button.new()
+	hire_button.text = "HIRE NAMED WORKER"
+	hire_button.pressed.connect(_hire_worker)
+	box.add_child(hire_button)
+	var train_button := Button.new()
+	train_button.text = "TRAIN SELECTED WORKER (+50 XP)"
+	train_button.pressed.connect(_train_worker)
+	box.add_child(train_button)
 	var expense_title := Label.new()
 	expense_title.text = "EXPENSES & STAFF PAYROLL"
 	expense_title.add_theme_font_size_override("font_size", 16)
@@ -363,6 +403,35 @@ func _build_inventory_and_expenses(box: VBoxContainer) -> void:
 	box.add_child(business_activity_output)
 	_refresh_business_outputs()
 
+func _place_supplier_order() -> void:
+	business_sim.cash = simulated_cash
+	var item_key := str(inventory_picker.get_item_metadata(inventory_picker.selected))
+	var supplier_name := supplier_picker.get_item_text(supplier_picker.selected)
+	var result: Dictionary = business_sim.place_supplier_order(supplier_name, item_key, int(inventory_quantity.value), inventory_unit_cost.value, int(game_day_input.value))
+	business_activity_output.text = str(result.get("message", "Order failed."))
+	if bool(result.get("ok", false)):
+		simulated_cash = business_sim.cash
+	_refresh_business_outputs()
+	_refresh_economy_ledger()
+
+func _receive_supplier_deliveries() -> void:
+	var count: int = business_sim.receive_due_orders(int(game_day_input.value))
+	business_activity_output.text = "%d supplier order(s) received on game day %d." % [count, int(game_day_input.value)]
+	_refresh_business_outputs()
+
+func _hire_worker() -> void:
+	var result: Dictionary = business_sim.hire_worker(worker_name.text, worker_role_input.text, 1, worker_pay.value)
+	business_activity_output.text = str(result.get("message", "Hiring failed."))
+	if bool(result.get("ok", false)):
+		worker_name.clear()
+		worker_role_input.clear()
+	_refresh_business_outputs()
+
+func _train_worker() -> void:
+	var result: Dictionary = business_sim.train_worker(worker_name.text, 50)
+	business_activity_output.text = str(result.get("message", "Training failed."))
+	_refresh_business_outputs()
+
 func _purchase_inventory() -> void:
 	business_sim.cash = simulated_cash
 	var item_key := str(inventory_picker.get_item_metadata(inventory_picker.selected))
@@ -397,7 +466,7 @@ func _refresh_business_outputs() -> void:
 	business_sim.cash = simulated_cash
 	business_sim.save_state()
 	if inventory_output != null:
-		inventory_output.text = business_sim.inventory_summary()
+		inventory_output.text = business_sim.inventory_summary() + "\n\nLOW-STOCK ALERTS\n" + ("\n".join(business_sim.inventory_reorder_alerts()) if not business_sim.inventory_reorder_alerts().is_empty() else "No low-stock alerts.")
 	if business_activity_output != null:
 		business_activity_output.text = business_sim.financial_summary()
 
