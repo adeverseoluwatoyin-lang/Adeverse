@@ -9,6 +9,7 @@ const TilePatternService = preload("res://scripts/floor_tiling/tile_pattern_serv
 const ModeConfig = preload("res://scripts/core/tilecraft_mode_config.gd")
 const PlayerControllerScript = preload("res://scripts/player/player_controller.gd")
 const GameplaySaveService = preload("res://scripts/saving/gameplay_save_service.gd")
+const MobileInputService = preload("res://scripts/player/mobile_input_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -833,47 +834,7 @@ func _refresh_economy_ledger() -> void:
 	economy_output.text = "Opening business cash: ₦250,000.00\nAvailable cash: %s\nActive customer: %s\nContract value: %s\nProject costs reserved: %s\nProjected contract profit: %s\nCompleted tiles: %d/64.\n%s\nAll figures are simulated game currency." % [_money(simulated_cash), accepted_customer if contract_accepted else "None", _money(contract_revenue), _money(contract_cost if contract_accepted else 0.0), _money(expected_profit if contract_accepted else 0.0), installed, business_sim.financial_summary()]
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
-	var dpad := Control.new()
-	dpad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	layer.add_child(dpad)
-	_add_move_button(dpad, "▲", "move_forward", Vector2(88, -190))
-	_add_move_button(dpad, "◀", "move_left", Vector2(18, -122))
-	_add_move_button(dpad, "▼", "move_back", Vector2(88, -122))
-	_add_move_button(dpad, "▶", "move_right", Vector2(158, -122))
-	var jump := Button.new()
-	jump.text = "JUMP"
-	jump.position = Vector2(-104, -188)
-	jump.size = Vector2(84, 58)
-	jump.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	jump.button_down.connect(func(): Input.action_press("jump"))
-	jump.button_up.connect(func(): Input.action_release("jump"))
-	layer.add_child(jump)
-	var work := Button.new()
-	work.text = "WORK"
-	work.position = Vector2(-104, -118)
-	work.size = Vector2(84, 58)
-	work.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	work.pressed.connect(_use_selected_tool)
-	layer.add_child(work)
-	var tool_names := ["BROOM", "LEVEL", "TROWEL", "TILE", "MALLET"]
-	for i in tool_names.size():
-		var tool_button := Button.new()
-		tool_button.text = str(i + 1)
-		tool_button.tooltip_text = tool_names[i]
-		tool_button.position = Vector2(-390 + i * 58, -72)
-		tool_button.size = Vector2(52, 48)
-		tool_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-		tool_button.pressed.connect(_select_tool.bind(tool_names[i]))
-		layer.add_child(tool_button)
-
-func _add_move_button(parent: Control, caption: String, action: String, offset: Vector2) -> void:
-	var button := Button.new()
-	button.text = caption
-	button.position = offset
-	button.size = Vector2(64, 64)
-	button.button_down.connect(func(): Input.action_press(action))
-	button.button_up.connect(func(): Input.action_release(action))
-	parent.add_child(button)
+	MobileInputService.build_controls(layer, _select_tool, _use_selected_tool)
 
 func _select_tool(tool_name: String) -> void:
 	selected_tool = tool_name
