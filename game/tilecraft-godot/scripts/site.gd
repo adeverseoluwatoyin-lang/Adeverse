@@ -27,6 +27,15 @@ var ai_question_input: LineEdit
 var ai_http: HTTPRequest
 var ai_access_token := ""
 var ai_request_pending := false
+var business_inputs: Dictionary = {}
+var quote_output: Label
+var economy_output: Label
+var contract_status: Label
+var current_quote := 0.0
+var contract_accepted := false
+var simulated_cash := 250000.0
+var contract_revenue := 0.0
+var contract_cost := 0.0
 
 func _ready() -> void:
 	_setup_input()
@@ -162,6 +171,7 @@ func _build_hud() -> void:
 	ask_coach.text = "SEND TO TILECRAFT AI"
 	ask_coach.pressed.connect(_ask_ai_mentor)
 	box.add_child(ask_coach)
+	_build_business_desk(layer)
 	var crosshair := Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -170,6 +180,119 @@ func _build_hud() -> void:
 	if DisplayServer.is_touchscreen_available():
 		_build_touch_controls(layer)
 	_refresh_hud()
+
+
+func _build_business_desk(layer: CanvasLayer) -> void:
+	var panel := PanelContainer.new()
+	panel.position = Vector2(470, 18)
+	panel.custom_minimum_size = Vector2(370, 560)
+	layer.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(350, 540)
+	panel.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 340
+	scroll.add_child(box)
+	var title := Label.new()
+	title.text = "TILECRAFT BUSINESS HQ"
+	title.add_theme_font_size_override("font_size", 18)
+	box.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "ECONOMY MODE  •  CONTRACT & CUSTOMER DESK"
+	box.add_child(subtitle)
+	_add_business_input(box, "Project floor area (m²)", "area", 46.0, 1.0, 10000.0)
+	_add_business_input(box, "Tile price per m² (₦)", "tile_price", 8500.0, 0.0, 10000000.0)
+	_add_business_input(box, "Tile waste allowance (%)", "waste", 10.0, 0.0, 50.0)
+	_add_business_input(box, "Adhesive bag price (₦)", "adhesive_price", 9500.0, 0.0, 1000000.0)
+	_add_business_input(box, "Grout cost per m² (₦)", "grout_rate", 1200.0, 0.0, 1000000.0)
+	_add_business_input(box, "Labour per m² (₦)", "labour_rate", 5000.0, 0.0, 1000000.0)
+	_add_business_input(box, "Transport & logistics (₦)", "transport", 15000.0, 0.0, 10000000.0)
+	_add_business_input(box, "Overhead (%)", "overhead", 8.0, 0.0, 100.0)
+	_add_business_input(box, "Target profit margin (%)", "margin", 20.0, 0.0, 200.0)
+	_add_business_input(box, "Customer budget (₦)", "budget", 900000.0, 0.0, 1000000000.0)
+	var calculate := Button.new()
+	calculate.text = "CALCULATE PROJECT QUOTATION"
+	calculate.pressed.connect(_calculate_project_quote)
+	box.add_child(calculate)
+	quote_output = Label.new()
+	quote_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(quote_output)
+	var accept := Button.new()
+	accept.text = "OFFER / ACCEPT CONTRACT"
+	accept.pressed.connect(_accept_project_contract)
+	box.add_child(accept)
+	contract_status = Label.new()
+	contract_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(contract_status)
+	var ledger_title := Label.new()
+	ledger_title.text = "BUSINESS ECONOMY LEDGER"
+	ledger_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(ledger_title)
+	economy_output = Label.new()
+	economy_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(economy_output)
+	_refresh_economy_ledger()
+	quote_output.text = "Enter project details and calculate a quotation."
+	contract_status.text = "No contract accepted yet."
+
+func _add_business_input(parent: VBoxContainer, caption: String, key: String, initial: float, minimum: float, maximum: float) -> void:
+	var label := Label.new()
+	label.text = caption
+	parent.add_child(label)
+	var field := SpinBox.new()
+	field.min_value = minimum
+	field.max_value = maximum
+	field.step = 1.0
+	field.value = initial
+	field.custom_minimum_size.x = 320
+	parent.add_child(field)
+	business_inputs[key] = field
+
+func _money(value: float) -> String:
+	return "₦" + String.num(value, 2).replace(",", "")
+
+func _calculate_project_quote() -> void:
+	var area: float = business_inputs["area"].value
+	var tile_area := area * (1.0 + business_inputs["waste"].value / 100.0)
+	var tile_cost := tile_area * business_inputs["tile_price"].value
+	var adhesive_bags := int(ceil(area / 4.0))
+	var adhesive_cost := adhesive_bags * business_inputs["adhesive_price"].value
+	var grout_cost := area * business_inputs["grout_rate"].value
+	var labour_cost := area * business_inputs["labour_rate"].value
+	var transport_cost: float = business_inputs["transport"].value
+	var direct_cost := tile_cost + adhesive_cost + grout_cost + labour_cost + transport_cost
+	var overhead_cost := direct_cost * business_inputs["overhead"].value / 100.0
+	var cost_before_profit := direct_cost + overhead_cost
+	var profit := cost_before_profit * business_inputs["margin"].value / 100.0
+	current_quote = cost_before_profit + profit
+	contract_cost = cost_before_profit
+	var budget: float = business_inputs["budget"].value
+	quote_output.text = "PROJECT ESTIMATE\nArea: %.2f m² | Tile order incl. waste: %.2f m²\nAdhesive: %d bags (planning estimate)\nTiles: %s\nAdhesive: %s\nGrout: %s\nLabour: %s\nTransport: %s\nOverhead: %s\nTarget profit: %s\nTOTAL QUOTATION: %s\nCustomer budget: %s\n%s" % [area, tile_area, adhesive_bags, _money(tile_cost), _money(adhesive_cost), _money(grout_cost), _money(labour_cost), _money(transport_cost), _money(overhead_cost), _money(profit), _money(current_quote), _money(budget), "Within budget." if current_quote <= budget else "Above budget — negotiate scope, materials or price."]
+	contract_accepted = false
+	contract_status.text = "Quotation prepared. Discuss terms with the customer before accepting."
+
+func _accept_project_contract() -> void:
+	if current_quote <= 0.0:
+		contract_status.text = "Calculate the quotation first."
+		return
+	var budget: float = business_inputs["budget"].value
+	if current_quote > budget:
+		contract_status.text = "CUSTOMER DECLINED: quotation exceeds the stated budget. Revise the proposal or negotiate."
+		return
+	if contract_accepted:
+		contract_status.text = "This contract has already been accepted."
+		return
+	contract_accepted = true
+	contract_revenue = current_quote
+	simulated_cash -= contract_cost
+	contract_status.text = "CONTRACT ACCEPTED! Simulated job awarded. Cost budget reserved: %s. Complete the work and pass inspection to earn the contract payment." % _money(contract_cost)
+	_refresh_economy_ledger()
+
+func _refresh_economy_ledger() -> void:
+	if economy_output == null:
+		return
+	var expected_profit := contract_revenue - contract_cost
+	economy_output.text = "Opening business cash: ₦250,000.00\nAvailable cash: %s\nAccepted contract value: %s\nReserved project costs: %s\nProjected contract profit: %s\nCompleted tiles: %d/64.\nAll figures are simulated game currency, not real payments." % [_money(simulated_cash), _money(contract_revenue), _money(contract_cost if contract_accepted else 0.0), _money(expected_profit if contract_accepted else 0.0), installed]
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
 	var dpad := Control.new()
@@ -382,6 +505,13 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 	status_label.text = "SOLID SEAT — %d%% coverage. Tile accepted. Continue to the next bay." % coverage
 	if installed == GRID_X * GRID_Z:
 		status_label.text = "TRAINING FLOOR COMPLETE! All 64 tiles passed the coverage check."
+		if contract_accepted:
+			simulated_cash += contract_revenue
+			contract_accepted = false
+			contract_status.text = "PROJECT COMPLETED: customer payment received in simulated economy: %s." % _money(contract_revenue)
+			contract_revenue = 0.0
+			contract_cost = 0.0
+			_refresh_economy_ledger()
 
 func _make_surface_material(colour: Color) -> Material:
 	var mat := StandardMaterial3D.new()
@@ -410,14 +540,14 @@ func _ask_ai_mentor() -> void:
 	if ai_access_token.is_empty():
 		coach_label.text = role.to_upper() + " (OFFLINE MENTOR): " + coach.answer_role(role, question, context) + "\nSign in through ADEVERSE to enable live AI chat."
 		return
-	var prompt := "[TileCraft role: %s] [Current game state: %s] User asks: %s" % [role, JSON.stringify(context), question]
 	var headers := PackedStringArray([
 		"Content-Type: application/json",
 		"Authorization: Bearer " + ai_access_token
 	])
 	var payload := {
-		"assistant_key": "tilecraft",
-		"message": prompt
+		"message": question,
+		"role": role,
+		"game_state": context
 	}
 	ai_request_pending = true
 	coach_label.text = role.to_upper() + ": Thinking..."
