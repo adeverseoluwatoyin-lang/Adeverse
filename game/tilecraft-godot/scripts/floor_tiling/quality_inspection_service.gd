@@ -1,0 +1,47 @@
+extends RefCounted
+## Training-site tile quality assessment. Measurements are simulated sample readings,
+## not substitutes for real site inspection, standards or manufacturer tolerances.
+
+const PASS_SCORE := 80.0
+const MAX_COVERAGE := 100.0
+
+static func assess_bay(bay: MeshInstance3D) -> Dictionary:
+	if not bool(bay.get_meta("installed", false)):
+		return {"ok": false, "passed": false, "message": "Install and seat the tile before final inspection."}
+	var coverage := clampf(float(bay.get_meta("coverage", 0)), 0.0, MAX_COVERAGE)
+	var alignment_error := maxf(0.0, float(bay.get_meta("alignment_deviation_mm", 0.0)))
+	var joint_error := maxf(0.0, float(bay.get_meta("joint_deviation_mm", 0.0)))
+	var lippage := maxf(0.0, float(bay.get_meta("lippage_mm", 0.0)))
+	var level_ok := bool(bay.get_meta("level_checked", false))
+	var coverage_score := coverage * 0.30
+	var alignment_score := clampf(1.0 - alignment_error / 3.0, 0.0, 1.0) * 20.0
+	var joint_score := clampf(1.0 - joint_error / 3.0, 0.0, 1.0) * 20.0
+	var lippage_score := clampf(1.0 - lippage / 2.0, 0.0, 1.0) * 10.0
+	var substrate_score := 20.0 if level_ok else 0.0
+	var total := snappedf(coverage_score + alignment_score + joint_score + lippage_score + substrate_score, 0.1)
+	var issues: Array[String] = []
+	if coverage < 90.0:
+		issues.append("Mortar coverage below 90%.")
+	if alignment_error > 1.5:
+		issues.append("Tile alignment needs correction.")
+	if joint_error > 1.5:
+		issues.append("Grout joint width is inconsistent.")
+	if lippage > 1.0:
+		issues.append("Tile edges have excessive lippage.")
+	if not level_ok:
+		issues.append("Substrate level inspection is missing.")
+	var passed := total >= PASS_SCORE and issues.is_empty()
+	var grade := "A" if total >= 95.0 else ("B" if total >= 85.0 else ("C" if passed else "REWORK"))
+	return {
+		"ok": true,
+		"passed": passed,
+		"score": total,
+		"grade": grade,
+		"coverage_score": snappedf(coverage_score, 0.1),
+		"alignment_score": snappedf(alignment_score, 0.1),
+		"joint_score": snappedf(joint_score, 0.1),
+		"lippage_score": snappedf(lippage_score, 0.1),
+		"substrate_score": substrate_score,
+		"issues": issues,
+		"message": "Quality %s — %.1f/100." % [grade, total]
+	}
