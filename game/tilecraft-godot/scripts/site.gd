@@ -352,14 +352,13 @@ func _build_player() -> void:
 	player_controller.set_script(PlayerControllerScript)
 	add_child(player_controller)
 	player_controller.call("configure", player, camera_pivot, character_left_leg, character_right_leg, character_left_arm, character_right_arm, camera_pitch)
-	var saved := ConfigFile.new()
-	if saved.load("user://tilecraft_gameplay.cfg") == OK:
-		var saved_position: Variant = saved.get_value("gameplay", "player_position", null)
-		var saved_rotation: Variant = saved.get_value("gameplay", "player_rotation", null)
-		if saved_position is Vector3:
-			player.position = saved_position
-		if saved_rotation is Vector3:
-			player.rotation = saved_rotation
+	var saved_data: Dictionary = GameplaySaveService.load_session()
+	var saved_position: Variant = saved_data.get("player_position", null)
+	var saved_rotation: Variant = saved_data.get("player_rotation", null)
+	if saved_position is Vector3:
+		player.position = saved_position
+	if saved_rotation is Vector3:
+		player.rotation = saved_rotation
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
