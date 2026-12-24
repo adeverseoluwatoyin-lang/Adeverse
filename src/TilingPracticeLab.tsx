@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, CircleDot, Hammer, Layers3, Ruler, ShieldCheck, Timer, Waves, Wrench } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { AlertTriangle, CheckCircle2, Hammer, Layers3, Ruler, ShieldCheck, Timer, Waves, Wrench } from 'lucide-react'
 
 type Stage='Set out'|'Prepare'|'Mix mortar'|'Spread mortar'|'Cut & fit'|'Lay tiles'|'Bed & level'|'Grout'|'Clean & inspect'
 type Cell={id:number;prepared:boolean;mortar:boolean;laid:boolean;cut:boolean;broken:boolean;grouted:boolean;clean:boolean;spacers:boolean;impact:number}
@@ -34,7 +35,6 @@ export default function TilingPracticeLab(){
  const [groutApplied,setGroutApplied]=useState(false)
  const [spongePasses,setSpongePasses]=useState(0)
  const [footTraffic,setFootTraffic]=useState(false)
- const [selectedTool,setSelectedTool]=useState('Select / place')
  const [jointWidth,setJointWidth]=useState(3)
  const [roomWidth,setRoomWidth]=useState(4.2)
  const [roomLength,setRoomLength]=useState(3.6)
@@ -122,7 +122,7 @@ export default function TilingPracticeLab(){
   </div>
   <div className="tiling-lab-workspace">
    <section className="tiling-lab-board"><div className="tiling-lab-board-head"><div><span>LIVE FLOOR PLAN</span><strong>{pattern} · {material} · {size}</strong></div><small>{roomWidth.toFixed(1)} m × {roomLength.toFixed(1)} m · {48} practice bays</small></div>
-    <div className="tiling-lab-grid-wrap"><div className={'tiling-lab-grid '+(patternsStyle)} style={{'--lab-grout':grout} as React.CSSProperties}>{cells.map(c=><button type="button" key={c.id} aria-label={'Bay '+(c.id+1)+(c.laid?' tile laid':'')} onClick={()=>selectCell(c.id)} className={['tiling-lab-cell',selected.includes(c.id)?'selected':'',c.prepared?'prepared':'',c.mortar?'mortar':'',c.laid?'laid':'',c.cut?'cut':'',c.broken?'broken':'',c.grouted?'grouted':'',c.clean?'clean':''].join(' ')}><span>{c.broken?'✕':c.clean?'✓':c.grouted?'G':c.cut?'CUT':c.laid?'T':c.mortar?'M':c.prepared?'P':''}</span>{c.laid&&!c.broken&&<i className="lab-spacer-dot"/>}</button>)}</div></div>
+    <div className="tiling-lab-grid-wrap"><div className={'tiling-lab-grid '+(patternsStyle)} style={{'--lab-grout':grout} as CSSProperties}>{cells.map(c=><button type="button" key={c.id} aria-label={'Bay '+(c.id+1)+(c.laid?' tile laid':'')} onClick={()=>selectCell(c.id)} className={['tiling-lab-cell',selected.includes(c.id)?'selected':'',c.prepared?'prepared':'',c.mortar?'mortar':'',c.laid?'laid':'',c.cut?'cut':'',c.broken?'broken':'',c.grouted?'grouted':'',c.clean?'clean':''].join(' ')}><span>{c.broken?'✕':c.clean?'✓':c.grouted?'G':c.cut?'CUT':c.laid?'T':c.mortar?'M':c.prepared?'P':''}</span>{c.laid&&!c.broken&&<i className="lab-spacer-dot"/>}</button>)}</div></div>
     <div className="tiling-lab-legend"><span><i className="p"/>Prepared</span><span><i className="m"/>Mortar bed</span><span><i className="t"/>Tile laid</span><span><i className="g"/>Grouted</span><span><i className="b"/>Broken / replace</span></div>
     <div className="tiling-lab-board-foot"><span>{selected.length} bay(s) selected</span><button type="button" onClick={()=>setSelected(cells.filter(c=>!c.laid||c.broken).map(c=>c.id))}>Select unfinished bays</button><button type="button" onClick={()=>setSelected(cells.map(c=>c.id))}>Select all</button></div>
    </section>
