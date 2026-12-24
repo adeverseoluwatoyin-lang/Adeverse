@@ -15,7 +15,6 @@ const defaultTracks=():Track[]=>[
  {id:uid(),name:'Piano',kind:'instrument',volume:.8,muted:false,solo:false,notes:[],sound:'piano'},
  {id:uid(),name:'Drum Machine',kind:'drums',volume:.75,muted:false,solo:false,notes:[],sound:'drums'}
 ]
-const noteName=(midi:number)=>NOTES[((midi%12)+12)%12]+(Math.floor(midi/12)-1)
 const makeMidi=(events:NoteEvent[])=>{const bytes:number[]=[0x4d,0x54,0x68,0x64,0,0,0,6,0,0,0,1,1,0xe0,0x4d,0x54,0x72,0x6b,0,0,0,0];const body:number[]=[];const sorted=events.flatMap(n=>[{t:n.step*120,on:true,n:n.note,v:n.velocity},{t:n.step*120+100,on:false,n:n.note,v:0}]).sort((a,b)=>a.t-b.t);let last=0;for(const e of sorted){let delta=Math.max(0,e.t-last);last=e.t;const d=[delta&127];if(delta>127)d.unshift(0x80|((delta>>7)&127));body.push(...d,0x90,e.n,e.on?e.v:0)}body.push(0,0xff,0x2f,0);const len=body.length;bytes.splice(18,4,(len>>>24)&255,(len>>>16)&255,(len>>>8)&255,len&255);return new Blob([new Uint8Array([...bytes,...body])],{type:'audio/midi'})}
 export default function MusicCreationStudio({onClose}:{onClose:()=>void}){
  const [projects,setProjects]=useState<MusicProject[]>([]),[projectId,setProjectId]=useState(''),[title,setTitle]=useState('My first composition'),[description,setDescription]=useState('')
