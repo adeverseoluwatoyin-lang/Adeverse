@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent, FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowLeft, Clapperboard, Film, Music2, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
+import { ArrowLeft, Clapperboard, Film, Mic, Music2, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
 import './video-editing-studio.css'
 
 type Project={id:string;title:string;description:string;aspect_ratio:string;frame_rate:number;status:string}
@@ -41,6 +41,8 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const [ratio,setRatio]=useState('16:9'),[fps,setFps]=useState('30'),[currentTime,setCurrentTime]=useState(0),[timelineZoom,setTimelineZoom]=useState(4),[snapEnabled,setSnapEnabled]=useState(true)
  const [beatMarkers,setBeatMarkers]=useState<BeatMarker[]>([]),[snapshots,setSnapshots]=useState<Snapshot[]>([]),[editDna,setEditDna]=useState<EditDNA[]>([])
  const [snapshotLabel,setSnapshotLabel]=useState('Before experimentation'),[dnaName,setDnaName]=useState('My Edit DNA'),[analysing,setAnalysing]=useState(false),[preflight,setPreflight]=useState<any>(null)
+ const [recording,setRecording]=useState(false),[recordingSeconds,setRecordingSeconds]=useState(0)
+ const recorderRef=useRef<MediaRecorder|null>(null),recordingChunks=useRef<Blob[]>([]),recordingStream=useRef<MediaStream|null>(null),recordingStarted=useRef(0)
  const project=projects.find(p=>p.id===projectId)
  async function load(){
   if(!supabase){setMessage('Supabase is not configured.');return}
@@ -81,6 +83,34 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
    if(Number.isFinite(target)&&Math.abs(video.currentTime-target)>.18)video.currentTime=target
   }
  },[currentTime,selectedClipId,clips,previewAsset,isPlaying])
+ function startVoiceover(){
+  if(!projectId||!userId){setMessage('Create or open a project before recording.');return}
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){setMessage('Voice recording is not supported in this browser. Try a recent Chrome browser over HTTPS.');return}
+  void navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(stream=>{
+   recordingStream.current=stream;recordingChunks.current=[]
+   const preferred=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
+   const recorder=new MediaRecorder(stream,preferred?{mimeType:preferred}:undefined)
+   recorderRef.current=recorder;recordingStarted.current=Date.now()
+   recorder.ondataavailable=e=>{if(e.data.size)recordingChunks.current.push(e.data)}
+   recorder.onerror=()=>setMessage('Voiceover recording encountered an error.')
+   recorder.onstop=()=>{
+    const blob=new Blob(recordingChunks.current,{type:recorder.mimeType||'audio/webm'})
+    const ext=blob.type.includes('mp4')?'m4a':'webm'
+    const voiceFile=new File([blob],'Voiceover-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext,{type:blob.type||'audio/webm'})
+    setFile(voiceFile);setAssetTitle('Voiceover '+new Date().toLocaleString())
+    setMessage('Voiceover captured. Tap “Add” in the media panel to save it to this private project, then add it to the audio track.')
+    stream.getTracks().forEach(track=>track.stop());recordingStream.current=null;setRecording(false);setRecordingSeconds(0)
+   }
+   recorder.start(500);setRecording(true);setMessage('Recording voiceover… speak clearly into your microphone.')
+  }).catch(error=>setMessage(error?.name==='NotAllowedError'?'Microphone permission was denied. Allow microphone access in your browser.':'Could not start microphone: '+(error?.message||'unknown error')))
+ }
+ function stopVoiceover(){if(recorderRef.current?.state==='recording')recorderRef.current.stop()}
+ useEffect(()=>{
+  if(!recording)return
+  const timer=window.setInterval(()=>setRecordingSeconds(Math.floor((Date.now()-recordingStarted.current)/1000)),250)
+  return()=>window.clearInterval(timer)
+ },[recording])
+ useEffect(()=>()=>{recordingStream.current?.getTracks().forEach(track=>track.stop());if(recorderRef.current?.state==='recording')recorderRef.current.stop()},[])
  async function createProject(e:FormEvent){
   e.preventDefault();if(!userId||!title.trim())return
   setBusy(true);const {data,error}=await db.from('video_projects').insert({owner_id:userId,title:title.trim(),description,aspect_ratio:ratio,frame_rate:Number(fps)}).select().single()
@@ -297,6 +327,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
     {!clips.length&&<p className="ve-empty">Add media to the timeline to begin arranging your story.</p>}
     <div className="ve-extra-tools">
      <section><h3>Creator tools</h3><div className="ve-extra-grid">
+      <article><b><Mic size={13}/> Voiceover Booth</b><p>Record narration directly from your device microphone. Your take is saved as a private audio asset after you add it.</p><small>{recording?'Recording · '+formatTime(recordingSeconds):'Ready to record'}</small>{recording?<button onClick={stopVoiceover}>Stop recording</button>:<button onClick={startVoiceover}>Start voiceover</button>}</article>
       <article><b>Rhythm Forge</b><p>Detect candidate beat accents in an audio file.</p><select id="ve-rhythm-source" defaultValue=""><option value="">Choose audio</option>{assets.filter(a=>a.mime_type.startsWith('audio/')).map(a=><option key={a.id} value={a.id}>{a.title}</option>)}</select><button disabled={analysing} onClick={()=>{const el=document.getElementById('ve-rhythm-source') as HTMLSelectElement;const a=assets.find(x=>x.id===el.value);if(a)void analyseRhythm(a)}}>{analysing?'Analysing…':'Analyse rhythm'}</button><small>{beatMarkers.length} saved markers</small></article>
       <article><b>Time Machine</b><p>Save a recoverable timeline snapshot.</p><input value={snapshotLabel} onChange={e=>setSnapshotLabel(e.target.value)} aria-label="Snapshot name"/><button onClick={()=>void saveSnapshot()}>Save version</button>{snapshots.slice(0,3).map(x=><button key={x.id} onClick={()=>void restoreSnapshot(x)}>Restore: {x.label}</button>)}</article>
       <article><b>Edit DNA</b><p>Save reusable project format settings.</p><input value={dnaName} onChange={e=>setDnaName(e.target.value)} aria-label="Edit DNA name"/><button onClick={()=>void saveEditDNA()}>Save Edit DNA</button>{editDna.slice(0,3).map(x=><button key={x.id} onClick={()=>void applyEditDNA(x)}>Apply: {x.name}</button>)}</article>
