@@ -56,6 +56,8 @@ var business_activity_output: Label
 
 func _ready() -> void:
 	_setup_input()
+	business_sim.load_state()
+	simulated_cash = business_sim.cash
 	_build_materials()
 	_build_site()
 	_build_player()
@@ -392,6 +394,8 @@ func _pay_worker() -> void:
 	_refresh_economy_ledger()
 
 func _refresh_business_outputs() -> void:
+	business_sim.cash = simulated_cash
+	business_sim.save_state()
 	if inventory_output != null:
 		inventory_output.text = business_sim.inventory_summary()
 	if business_activity_output != null:
