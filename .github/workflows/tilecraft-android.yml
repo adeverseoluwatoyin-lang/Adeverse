@@ -65,7 +65,7 @@ jobs:
       - name: Diagnose Android export configuration
         run: |
           echo "Godot editor settings:"
-          cat "$HOME/.config/godot/editor_settings-4.tres"
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
           echo "Android SDK packages:"
           ls -la "$ANDROID_HOME/platforms/android-35"
           ls -la "$ANDROID_HOME/build-tools/35.0.0"
