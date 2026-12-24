@@ -226,7 +226,7 @@ func _load_role_memories() -> void:
 		role_histories = saved
 
 func _save_active_memory() -> void:
-	if active_role < 0 or active_role >= ROLES.size():
+	if active_role < 0 or active_role >= ROLES.size() or messages.is_empty():
 		return
 	var role_name := str(ROLES[active_role].name)
 	role_histories[role_name] = messages.slice(maxi(0, messages.size() - 16))
