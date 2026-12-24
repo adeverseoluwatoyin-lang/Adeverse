@@ -233,7 +233,16 @@ func load_state(path: String = "user://tilecraft_business.cfg") -> bool:
 			transactions.append(entry)
 	total_expenses = float(config.get_value("business", "total_expenses", 0.0))
 	total_income = float(config.get_value("business", "total_income", 0.0))
-	suppliers = config.get_value("business", "suppliers", suppliers)
-	purchase_orders = config.get_value("business", "purchase_orders", [])
-	workforce = config.get_value("business", "workforce", [])
+	suppliers.clear()
+	for supplier in config.get_value("business", "suppliers", suppliers):
+		if supplier is Dictionary:
+			suppliers.append(supplier)
+	purchase_orders.clear()
+	for order in config.get_value("business", "purchase_orders", []):
+		if order is Dictionary:
+			purchase_orders.append(order)
+	workforce.clear()
+	for worker in config.get_value("business", "workforce", []):
+		if worker is Dictionary:
+			workforce.append(worker)
 	return true
