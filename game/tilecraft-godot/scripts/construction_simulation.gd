@@ -31,6 +31,20 @@ var career_level := "Beginner"
 var reputation := 0
 var active_contracts: Array[Dictionary] = []
 var completed_contracts: Array[Dictionary] = []
+var powder_kg := 0.0
+var water_litres := 0.0
+var mixing_seconds := 0.0
+var adhesive_slaked := false
+var adhesive_remixed := false
+var selected_notch := ""
+var back_buttered := false
+var cut_tool := ""
+var cut_safety_checked := false
+var project_day := 1
+var project_deadline := 0
+var project_milestones: Array[String] = []
+var material_waste_percent := 0.0
+
 
 func select_environment(value: String) -> Dictionary:
 	if not ENVIRONMENTS.has(value):
@@ -173,6 +187,127 @@ func complete_contract(contract_id: String, passed_inspection: bool, on_time: bo
 			_update_career()
 			return {"ok": true, "contract": contract}
 	return {"ok": false, "reason": "Active contract not found."}
+
+
+
+## Interactive training checks for adhesive preparation, trowel technique and cutting.
+## Values are training thresholds only; always follow the actual product data sheet.
+func measure_adhesive_components(powder: float, water: float) -> Dictionary:
+	if powder <= 0.0 or water <= 0.0:
+		return {"ok": false, "reason": "Measure positive powder and clean water quantities."}
+	var ratio := water / powder
+	if ratio < 0.20 or ratio > 0.40:
+		return {"ok": false, "reason": "Measured water-to-powder ratio is outside the training range."}
+	powder_kg = powder
+	water_litres = water
+	adhesive_ratio = ratio
+	adhesive_mixed = false
+	adhesive_slaked = false
+	adhesive_remixed = false
+	return {"ok": true, "ratio": snappedf(ratio, 0.01), "powder_kg": powder_kg, "water_litres": water_litres}
+
+func mix_with_paddle(duration_seconds: float, correct_speed: bool) -> Dictionary:
+	if powder_kg <= 0.0 or water_litres <= 0.0:
+		return {"ok": false, "reason": "Measure powder and water first."}
+	if duration_seconds < 120.0 or duration_seconds > 600.0 or not correct_speed:
+		return {"ok": false, "reason": "Use the product-specified mixing speed and duration (training range: 2–10 minutes)."}
+	mixing_seconds = duration_seconds
+	adhesive_mixed = true
+	return {"ok": true, "message": "Initial mix complete. Allow the product-specified slake time."}
+
+func slake_and_remix(slake_minutes: float, remix_seconds: float) -> Dictionary:
+	if not adhesive_mixed:
+		return {"ok": false, "reason": "Mix the adhesive before slaking."}
+	if slake_minutes < 5.0 or slake_minutes > 20.0 or remix_seconds < 30.0 or remix_seconds > 120.0:
+		return {"ok": false, "reason": "Follow the adhesive data sheet for slake and remix times."}
+	adhesive_slaked = true
+	adhesive_remixed = true
+	return {"ok": true, "message": "Slake and remix sequence completed."}
+
+func select_trowel_notch(notch: String, tile_back_buttered: bool) -> Dictionary:
+	if not ["6 mm square", "8 mm square", "10 mm square", "12 mm square", "U-notch", "V-notch"].has(notch):
+		return {"ok": false, "reason": "Select a supported trowel notch."}
+	selected_notch = notch
+	back_buttered = tile_back_buttered
+	return {"ok": true, "notch": selected_notch, "back_buttered": back_buttered}
+
+func validate_trowel_installation(tile_area_m2: float, coverage_percent: float, ridges_collapsed: bool) -> Dictionary:
+	if selected_notch.is_empty():
+		return {"ok": false, "reason": "Select a suitable trowel notch first."}
+	if tile_area_m2 >= 0.09 and not back_buttered:
+		return {"ok": false, "reason": "Training check: back-butter this large-format tile where required by its specification."}
+	if coverage_percent < 90.0 or not ridges_collapsed:
+		return {"ok": false, "reason": "Lift and reset the tile; achieve the required coverage and collapse trowel ridges."}
+	return {"ok": true, "message": "Trowel and coverage check passed."}
+
+func prepare_cutting_station(tool: String, eye_protection: bool, hearing_protection: bool, dust_or_water_control: bool, stable_support: bool) -> Dictionary:
+	if not ["Manual snap cutter", "Wet tile saw", "Angle grinder"].has(tool):
+		return {"ok": false, "reason": "Choose a supported tile-cutting tool."}
+	if not eye_protection or not stable_support:
+		return {"ok": false, "reason": "Eye protection and stable tile support are mandatory."}
+	if tool == "Angle grinder" and (not hearing_protection or not dust_or_water_control):
+		return {"ok": false, "reason": "Use hearing protection and suitable dust extraction/wet control for grinder work."}
+	if tool == "Wet tile saw" and not dust_or_water_control:
+		return {"ok": false, "reason": "Wet saw water management and electrical safety checks are required."}
+	cut_tool = tool
+	cut_safety_checked = true
+	return {"ok": true, "message": "Cutting station safety checklist passed."}
+
+func calculate_pattern_position(index: int, tile_width_mm: float, tile_height_mm: float, joint_mm: float) -> Vector2:
+	if index < 0 or tile_width_mm <= 0.0 or tile_height_mm <= 0.0 or joint_mm < 0.0:
+		return Vector2.ZERO
+	var col := index % 8
+	var row := int(index / 8)
+	var x := float(col) * (tile_width_mm + joint_mm)
+	var y := float(row) * (tile_height_mm + joint_mm)
+	match pattern:
+		"Brick Bond":
+			x += (tile_width_mm + joint_mm) * 0.5 if row % 2 == 1 else 0.0
+		"Diagonal":
+			var rotated := Vector2(x, y).rotated(PI / 4.0)
+			x = rotated.x
+			y = rotated.y
+		"Herringbone":
+			if (col + row) % 2 == 1:
+				x += tile_width_mm * 0.5
+				y -= tile_height_mm * 0.5
+		"Basketweave":
+			x += tile_width_mm * 0.5 if (row / 2) % 2 == 1 else 0.0
+		"Hexagonal":
+			x += (tile_width_mm + joint_mm) * 0.5 if row % 2 == 1 else 0.0
+	return Vector2(x, y)
+
+func start_contract_schedule(deadline_days: int) -> Dictionary:
+	if deadline_days <= 0:
+		return {"ok": false, "reason": "Deadline must be at least one day."}
+	project_day = 1
+	project_deadline = deadline_days
+	project_milestones.clear()
+	return {"ok": true, "day": project_day, "deadline": project_deadline}
+
+func record_project_milestone(milestone: String) -> Dictionary:
+	if project_deadline <= 0:
+		return {"ok": false, "reason": "Start a project schedule first."}
+	if milestone.strip_edges().is_empty():
+		return {"ok": false, "reason": "Milestone name cannot be empty."}
+	if not project_milestones.has(milestone):
+		project_milestones.append(milestone)
+	return {"ok": true, "milestones": project_milestones.duplicate(), "days_remaining": maxi(project_deadline - project_day + 1, 0)}
+
+func advance_project_day(days: int = 1) -> Dictionary:
+	if project_deadline <= 0 or days <= 0:
+		return {"ok": false, "reason": "Start a schedule and advance by at least one day."}
+	project_day += days
+	return {"ok": true, "day": project_day, "deadline": project_deadline, "overdue": project_day > project_deadline}
+
+func estimate_material_quantities(area_m2: float, tile_width_mm: float, tile_height_mm: float, waste_percent: float, adhesive_coverage_m2_per_bag: float, grout_kg_per_m2: float) -> Dictionary:
+	if area_m2 <= 0.0 or tile_width_mm <= 0.0 or tile_height_mm <= 0.0 or adhesive_coverage_m2_per_bag <= 0.0 or grout_kg_per_m2 <= 0.0 or waste_percent < 0.0 or waste_percent > 50.0:
+		return {"ok": false, "reason": "Enter valid area, tile dimensions, waste, adhesive coverage and grout consumption."}
+	var tile_area := (tile_width_mm / 1000.0) * (tile_height_mm / 1000.0)
+	var tile_count := int(ceil(area_m2 / tile_area * (1.0 + waste_percent / 100.0)))
+	var adhesive_bags := int(ceil(area_m2 / adhesive_coverage_m2_per_bag))
+	var grout_kg := area_m2 * grout_kg_per_m2
+	return {"ok": true, "tile_count": tile_count, "adhesive_bags": adhesive_bags, "grout_kg": snappedf(grout_kg, 0.1), "area_m2": area_m2, "waste_percent": waste_percent}
 
 func _update_career() -> void:
 	if career_xp >= 5000: career_level = "Business Owner"
