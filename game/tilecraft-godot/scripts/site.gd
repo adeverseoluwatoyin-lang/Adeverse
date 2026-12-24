@@ -15,6 +15,7 @@ const TilingWorkflowService = preload("res://scripts/floor_tiling/tiling_workflo
 const QualityInspectionService = preload("res://scripts/floor_tiling/quality_inspection_service.gd")
 const FloorQualityService = preload("res://scripts/floor_tiling/floor_quality_service.gd")
 const TilePrecisionService = preload("res://scripts/floor_tiling/tile_precision_service.gd")
+const TileCuttingService = preload("res://scripts/floor_tiling/tile_cutting_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -91,6 +92,7 @@ var character_time := 0.0
 var character_visual: Node3D
 var current_mode := "CAREER"
 var mode_objective_label: Label
+var cut_width_input: SpinBox
 
 func _ready() -> void:
 	var start_config := ConfigFile.new()
@@ -389,6 +391,18 @@ func _build_hud() -> void:
 	status_label = Label.new()
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(status_label)
+	var cut_row := HBoxContainer.new()
+	var cut_caption := Label.new()
+	cut_caption.text = "CUT WIDTH (mm)"
+	cut_row.add_child(cut_caption)
+	cut_width_input = SpinBox.new()
+	cut_width_input.min_value = 50
+	cut_width_input.max_value = TILE_SIZE * 1000.0
+	cut_width_input.step = 10
+	cut_width_input.value = 300
+	cut_width_input.custom_minimum_size.x = 110
+	cut_row.add_child(cut_width_input)
+	box.add_child(cut_row)
 	help_label = Label.new()
 	help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(help_label)
@@ -871,6 +885,8 @@ func _tool_hint() -> String:
 			return "Fine-adjust the tile position to reduce alignment deviation."
 		"INSPECT":
 			return "Run the final floor inspection and approve project handover."
+		"CUT":
+			return "Cut the placed tile to the width selected in CUT WIDTH (mm)."
 	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -885,6 +901,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_7: selected_tool = "CLIP"
 			KEY_8: selected_tool = "ALIGN"
 			KEY_9: selected_tool = "INSPECT"
+			KEY_0: selected_tool = "CUT"
 			KEY_ESCAPE:
 				mouse_captured = false
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -928,6 +945,10 @@ func _save_game_progress() -> void:
 			"spacers_inserted": bool(bay.get_meta("spacers_inserted", false)),
 			"levelling_clip_fitted": bool(bay.get_meta("levelling_clip_fitted", false)),
 			"lippage_mm": float(bay.get_meta("lippage_mm", 0.0)),
+			"tile_cut": bool(bay.get_meta("tile_cut", false)),
+			"cut_width_mm": float(bay.get_meta("cut_width_mm", 0.0)),
+			"offcut_width_mm": float(bay.get_meta("offcut_width_mm", 0.0)),
+			"cut_waste_m2": float(bay.get_meta("cut_waste_m2", 0.0)),
 			"grid_x": int(bay.get_meta("grid_x", 0)),
 			"grid_z": int(bay.get_meta("grid_z", 0))
 		})
@@ -959,7 +980,7 @@ func _load_game_progress() -> void:
 	for i in tile_nodes.size():
 		var bay: MeshInstance3D = tile_nodes[i]
 		var saved: Dictionary = saved_bays[i]
-		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm"]:
+		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm", "tile_cut", "cut_width_mm", "offcut_width_mm", "cut_waste_m2"]:
 			bay.set_meta(key, saved.get(key, 0 if key == "coverage" else false))
 		if bay.get_meta("swept", false):
 			swept_count += 1
@@ -1008,6 +1029,8 @@ func _use_selected_tool() -> void:
 			status_label.text = str(alignment_result.get("message", "Alignment correction failed."))
 		"INSPECT":
 			_run_final_inspection()
+		"CUT":
+			_cut_tile(bay)
 	_refresh_hud()
 	_save_game_progress()
 
@@ -1044,6 +1067,17 @@ func _place_tile(bay: MeshInstance3D) -> void:
 	bay.set_meta("lippage_mm", 0.5 + float((x * 3 + z) % 5) * 0.2)
 	bay.material_override = tile_materials[0]
 	bay.position.y = 0.045
+
+func _cut_tile(bay: MeshInstance3D) -> void:
+	var width_mm := float(cut_width_input.value) if is_instance_valid(cut_width_input) else 300.0
+	var result: Dictionary = TileCuttingService.cut_tile(bay, width_mm)
+	status_label.text = str(result.get("message", "Tile cutting failed."))
+	if not bool(result.get("ok", false)):
+		return
+	if bay.mesh is BoxMesh:
+		var tile_mesh := bay.mesh as BoxMesh
+		tile_mesh.size.x = width_mm / 1000.0 - JOINT
+		bay.position.x = (float(bay.get_meta("grid_x")) - 3.5) * TILE_SIZE - (TILE_SIZE - width_mm / 1000.0) / 2.0
 
 func _seat_tile(bay: MeshInstance3D) -> void:
 	var result: Dictionary = TilingWorkflowService.seat_tile(bay)
