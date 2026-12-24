@@ -33,7 +33,8 @@ static func build_controls(layer: CanvasLayer, select_tool: Callable, work_actio
 		tool_button.text = str(i + 1)
 		tool_button.custom_minimum_size = Vector2(52, 48)
 		tool_button.tooltip_text = tool_names[i]
-		tool_button.position = Vector2(-342 + (i % 6) * 57, -72 - int(i / 6) * 54)
+		tool_button.position = Vector2(-342 + (i % 6) * 57, 18 + int(i / 6) * 54)
+		tool_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		tool_button.size = Vector2(52, 48)
 		tool_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 		tool_button.pressed.connect(select_tool.bind(tool_names[i]))
