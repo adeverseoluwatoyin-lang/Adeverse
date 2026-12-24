@@ -8,6 +8,7 @@ func _initialize() -> void:
 	_test_stock_purchase(business)
 	_test_expense_and_payroll(business)
 	_test_income(business)
+	_test_save_and_restore(business)
 	print("TILECRAFT BUSINESS TESTS: ALL PASSED")
 	quit(0)
 
@@ -60,3 +61,13 @@ func _test_income(business: RefCounted) -> void:
 	var result: Dictionary = business.receive_income("Test contract deposit", 25000.0)
 	assert(bool(result["ok"]))
 	assert(is_equal_approx(business.cash, before + 25000.0))
+
+func _test_save_and_restore(source: RefCounted) -> void:
+	var save_path := "user://tilecraft_business_test.cfg"
+	assert(source.save_state(save_path))
+	var restored = Business.new()
+	assert(restored.load_state(save_path))
+	assert(is_equal_approx(restored.cash, source.cash))
+	assert(restored.inventory == source.inventory)
+	assert(restored.transactions.size() == source.transactions.size())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
