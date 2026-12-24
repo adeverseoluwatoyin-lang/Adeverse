@@ -866,6 +866,7 @@ func _select_tool(tool_name: String) -> void:
 	_refresh_hud()
 
 func _refresh_hud() -> void:
+	_refresh_mode_objective()
 	hud_label.text = "Installed: %d/64   Swept: %d/64   Adhesive: %d/64" % [installed, swept_count, adhesive_count]
 	status_label.text = "SELECTED TOOL: %s  |  %s" % [selected_tool, _tool_hint()]
 	help_label.text = "1 Broom  •  2 Level  •  3 Trowel  •  4 Tile  •  5 Mallet\nWASD move • Mouse look • Left click work • Esc release mouse"
