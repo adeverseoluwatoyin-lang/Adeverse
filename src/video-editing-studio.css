@@ -42,3 +42,21 @@
 .ve-tts-card{grid-column:span 2}.ve-tts-card textarea,.ve-tts-card select{box-sizing:border-box;width:100%;background:#0b1422;border:1px solid #344b68;border-radius:8px;color:#e9f3ff;padding:10px;font:inherit;font-size:11px;resize:vertical;margin:5px 0 9px}.ve-tts-card>label,.ve-tts-sliders label{display:grid;gap:6px;color:#a8bdd6;font-size:10px;margin:7px 0}.ve-tts-sliders{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ve-tts-sliders input{width:100%;accent-color:#78b9ff}.ve-tts-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ve-tts-actions button{background:#245b91;border:1px solid #4c83b7;color:white;border-radius:7px;padding:8px 10px;font-size:10px;cursor:pointer}.ve-tts-actions button:disabled{opacity:.45;cursor:not-allowed}.ve-tts-card>small{display:block;color:#8da4c1;font-size:9px;line-height:1.5}@media(max-width:760px){.ve-tts-card{grid-column:1/-1}.ve-tts-sliders{grid-template-columns:1fr}}
 
 .ve-voice-fx{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}.ve-voice-fx label{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #314967;border-radius:7px;color:#b9cce1;font-size:10px}.ve-voice-fx input{accent-color:#70b8ff}@media(max-width:760px){.ve-voice-fx{grid-template-columns:1fr 1fr}}
+
+.ve-caption-card{display:flex;flex-direction:column;gap:10px;background:var(--ve-panel,#171b24);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:15px;min-width:260px}
+.ve-caption-card>b{font-size:15px;color:var(--ve-text,#fff)}
+.ve-caption-card>p{font-size:12px;line-height:1.5;color:var(--ve-muted,#aab1c0);margin:0}
+.ve-caption-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ve-caption-card label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--ve-muted,#aab1c0)}
+.ve-caption-card input,.ve-caption-card textarea{width:100%;min-width:0;background:#0d1119;color:#f4f6fa;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:9px;font:inherit}
+.ve-caption-card textarea{resize:vertical}
+.ve-caption-card button,.ve-caption-actions label{border:1px solid rgba(255,255,255,.16);background:#233b58;color:#fff;border-radius:8px;padding:9px 12px;font-size:12px;cursor:pointer}
+.ve-caption-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ve-caption-actions input{font-size:10px;padding:4px}
+.ve-caption-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+.ve-caption-list>div{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px;background:rgba(255,255,255,.035);border-radius:8px}
+.ve-caption-list small{grid-column:1/-1;color:#aab1c0}
+.ve-caption-list textarea{grid-column:1}
+.ve-caption-list button{grid-column:2;align-self:center}
+.ve-caption-card>small{font-size:10px;line-height:1.5;color:#aab1c0}
+@media(max-width:700px){.ve-caption-card{min-width:0}.ve-caption-row{grid-template-columns:1fr 1fr}}
