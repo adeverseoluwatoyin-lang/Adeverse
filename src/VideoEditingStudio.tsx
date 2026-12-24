@@ -14,6 +14,24 @@ const db:any=supabase
 const formatTime=(n:number)=>{const s=Math.max(0,Math.floor(n||0));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 const mediaKind=(mime:string)=>mime.startsWith('audio/')?'audio':mime.startsWith('image/')?'overlay':'video'
 
+async function readMediaDuration(file:File):Promise<number|null>{
+ if(!file.type.startsWith('video/')&&!file.type.startsWith('audio/'))return null
+ const url=URL.createObjectURL(file)
+ try{
+  const media=document.createElement(file.type.startsWith('audio/')?'audio':'video')
+  media.preload='metadata'
+  media.src=url
+  const duration=await new Promise<number|null>(resolve=>{
+   const done=(value:number|null)=>{media.onloadedmetadata=null;media.onerror=null;resolve(value)}
+   media.onloadedmetadata=()=>done(Number.isFinite(media.duration)&&media.duration>0?Number(media.duration.toFixed(3)):null)
+   media.onerror=()=>done(null)
+   window.setTimeout(()=>done(null),10000)
+  })
+  media.removeAttribute('src');media.load()
+  return duration
+ }finally{URL.revokeObjectURL(url)}
+}
+
 export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const [userId,setUserId]=useState(''),[projects,setProjects]=useState<Project[]>([]),[projectId,setProjectId]=useState(''),[assets,setAssets]=useState<Asset[]>([]),[clips,setClips]=useState<Clip[]>([])
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[file,setFile]=useState<File|null>(null),[assetTitle,setAssetTitle]=useState('')
@@ -78,7 +96,8 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=userId+'/'+projectId+'/'+Date.now()+'-'+safe
   const up=await db.storage.from('video-editing-assets').upload(path,file,{contentType:file.type,upsert:false})
   if(up.error){setMessage(up.error.message);setBusy(false);return}
-  const {error}=await db.from('video_assets').insert({owner_id:userId,project_id:projectId,title:assetTitle||file.name,file_name:file.name,storage_path:path,mime_type:file.type,file_size:file.size})
+  const durationSeconds=await readMediaDuration(file)
+  const {error}=await db.from('video_assets').insert({owner_id:userId,project_id:projectId,title:assetTitle||file.name,file_name:file.name,storage_path:path,mime_type:file.type,file_size:file.size,duration_seconds:durationSeconds})
   if(error){await db.storage.from('video-editing-assets').remove([path]);setMessage(error.message)}
   else{setFile(null);setAssetTitle('');setMessage('Media added to the private project bin.');await loadProject(projectId)}
   setBusy(false)
