@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { Component, useCallback, useEffect, useMemo, useState } from 'react'
+import type { ErrorInfo, FormEvent, ReactNode } from 'react'
 import {
   Activity, ArrowLeft, BriefcaseBusiness, CalendarDays, CheckCircle2, Download,
   Clock3, FileText, Landmark, Mail, Plus, Search, ShieldCheck,
@@ -12,6 +12,13 @@ import ExecutiveStudio from './ExecutiveStudio'
 import { NinReferenceCard, CustomIdentityCard } from './IdentityTools'
 
 type RecordType = 'task' | 'appointment' | 'project' | 'correspondence' | 'finance' | 'decision' | 'document'
+
+class ExecutiveToolBoundary extends Component<{children:ReactNode;toolName:string},{failed:boolean}> {
+  state={failed:false}
+  static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(error:Error,info:ErrorInfo){console.error(this.props.toolName+' failed to render:',error,info)}
+  render(){return this.state.failed?<section className="executive-tool-error" role="alert"><ShieldCheck size={22}/><div><strong>{this.props.toolName} could not open.</strong><p>The rest of your Personal Executive Office is still available. Refresh the office and try again; your private card details are not saved by this tool.</p><button type="button" onClick={()=>this.setState({failed:false})}>Try again</button></div></section>:this.props.children}
+}
 type OfficeRecord = {
   id: string
   record_type: RecordType
@@ -248,8 +255,8 @@ export default function ExecutiveOffice({ onClose }: { onClose: () => void }) {
           <div className="executive-page-heading"><div><span className="eyebrow">YOUR PERSONAL OPERATIONS</span><h2>{tab === 'overview' ? 'Good organisation starts here.' : activeSection.label}</h2><p>{activeSection.description}</p></div>{tab !== 'identity' && tab !== 'studio' && tab !== 'nin-card' && tab !== 'custom-card' && <button className="executive-create" onClick={() => startCreate()}><Plus size={16}/> Add {tab === 'overview' ? 'record' : tab === 'finance' ? 'entry' : tab === 'decision' ? 'note' : tab === 'document' ? 'document' : typeLabels[tab as RecordType].toLowerCase()}</button>}</div>
           {tab === 'identity' && <FounderIdentity />}
           {tab === 'studio' && <ExecutiveStudio />}
-          {tab === 'nin-card' && <NinReferenceCard />}
-          {tab === 'custom-card' && <CustomIdentityCard />}
+          {tab === 'nin-card' && <ExecutiveToolBoundary toolName="NIN Reference Card"><NinReferenceCard /></ExecutiveToolBoundary>}
+          {tab === 'custom-card' && <ExecutiveToolBoundary toolName="Custom Identity Card Maker"><CustomIdentityCard /></ExecutiveToolBoundary>}
           {tab === 'overview' && <div className="executive-metrics">
             <article><span className="metric-icon blue"><CheckCircle2 size={18}/></span><small>OPEN TASKS</small><strong>{counts.tasks}</strong><em>Tasks not yet completed</em></article>
             <article><span className="metric-icon cyan"><CalendarDays size={18}/></span><small>APPOINTMENTS</small><strong>{counts.appointments}</strong><em>Saved schedule entries</em></article>
