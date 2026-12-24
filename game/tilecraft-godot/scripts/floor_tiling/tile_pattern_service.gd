@@ -14,7 +14,7 @@ static func apply_layout(tile: MeshInstance3D, grid_x: int, grid_z: int, tile_si
 	match pattern:
 		"Brick Bond":
 			if grid_z % 2 == 1:
-				tile.position.x += tile_size * 0.5
+				tile.position.x += tile_size * 0.22
 		"Diagonal":
 			tile.rotation.y = PI / 4.0
 		"Herringbone":
