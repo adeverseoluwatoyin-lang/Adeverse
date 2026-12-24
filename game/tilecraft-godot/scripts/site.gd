@@ -1,5 +1,5 @@
 extends Node3D
-## First playable construction-site prototype.
+## TileCraft first-person training site. All quality checks are deterministic.
 
 const GRID_X := 8
 const GRID_Z := 8
@@ -9,11 +9,15 @@ const JOINT := 0.025
 var camera: Camera3D
 var player: CharacterBody3D
 var installed := 0
+var swept_count := 0
+var adhesive_count := 0
 var tile_materials: Array[Material] = []
 var tile_nodes: Array[MeshInstance3D] = []
 var hud_label: Label
 var help_label: Label
+var status_label: Label
 var mouse_captured := false
+var selected_tool := "BROOM"
 
 func _ready() -> void:
 	_setup_input()
@@ -69,6 +73,12 @@ func _build_site() -> void:
 		for z in GRID_Z:
 			var bay := _box(self, Vector3(TILE_SIZE - JOINT, 0.025, TILE_SIZE - JOINT), Vector3((x - 3.5) * TILE_SIZE, 0.015, (z - 3.5) * TILE_SIZE), Color("#a58e70"), false)
 			bay.name = "Bay_%d_%d" % [x, z]
+			bay.set_meta("grid_x", x)
+			bay.set_meta("grid_z", z)
+			bay.set_meta("swept", false)
+			bay.set_meta("adhesive", false)
+			bay.set_meta("tile_placed", false)
+			bay.set_meta("installed", false)
 			tile_nodes.append(bay)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-48, -28, 0)
@@ -107,7 +117,7 @@ func _build_hud() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 18)
-	panel.custom_minimum_size = Vector2(340, 116)
+	panel.custom_minimum_size = Vector2(430, 172)
 	layer.add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
@@ -116,31 +126,61 @@ func _build_hud() -> void:
 	title.add_theme_font_size_override("font_size", 18)
 	box.add_child(title)
 	hud_label = Label.new()
-	hud_label.text = "Installed tiles: 0 / 64"
 	box.add_child(hud_label)
+	status_label = Label.new()
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(status_label)
 	help_label = Label.new()
-	help_label.text = "WASD move • Mouse look • Click a floor bay to tile • Esc releases mouse"
+	help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(help_label)
 	var crosshair := Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	crosshair.add_theme_font_size_override("font_size", 26)
 	layer.add_child(crosshair)
+	_refresh_hud()
+
+func _refresh_hud() -> void:
+	hud_label.text = "Installed: %d/64   Swept: %d/64   Adhesive: %d/64" % [installed, swept_count, adhesive_count]
+	status_label.text = "SELECTED TOOL: %s  |  %s" % [selected_tool, _tool_hint()]
+	help_label.text = "1 Broom  •  2 Level  •  3 Trowel  •  4 Tile  •  5 Mallet\nWASD move • Mouse look • Left click work • Esc release mouse"
+
+func _tool_hint() -> String:
+	match selected_tool:
+		"BROOM":
+			return "Sweep dust from the selected floor bay."
+		"LEVEL":
+			return "Inspect the substrate before applying adhesive."
+		"TROWEL":
+			return "Spread adhesive after sweeping the bay."
+		"TILE":
+			return "Place a tile onto a bay with fresh adhesive."
+		"MALLET":
+			return "Seat the tile and test hidden mortar coverage."
+	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1: selected_tool = "BROOM"
+			KEY_2: selected_tool = "LEVEL"
+			KEY_3: selected_tool = "TROWEL"
+			KEY_4: selected_tool = "TILE"
+			KEY_5: selected_tool = "MALLET"
+			KEY_ESCAPE:
+				mouse_captured = false
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_refresh_hud()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			mouse_captured = true
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			if mouse_captured:
-				_try_install_tile()
+				_use_selected_tool()
 			else:
 				mouse_captured = true
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		mouse_captured = false
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and mouse_captured:
 		player.rotate_y(-event.relative.x * 0.0025)
 		camera.rotate_x(-event.relative.y * 0.0025)
@@ -159,26 +199,110 @@ func _physics_process(delta: float) -> void:
 	player.velocity.z = direction.z * 4.2
 	player.move_and_slide()
 
-func _try_install_tile() -> void:
+func _get_target_bay() -> MeshInstance3D:
 	var origin := camera.global_position
 	var end := origin + -camera.global_transform.basis.z * 7.0
 	var query := PhysicsRayQueryParameters3D.create(origin, end)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return
+		return null
 	var point: Vector3 = hit.position
 	var x := int(round(point.x / TILE_SIZE + 3.5))
 	var z := int(round(point.z / TILE_SIZE + 3.5))
 	if x < 0 or x >= GRID_X or z < 0 or z >= GRID_Z:
+		return null
+	return tile_nodes[z * GRID_X + x]
+
+func _use_selected_tool() -> void:
+	var bay := _get_target_bay()
+	if bay == null:
+		status_label.text = "Aim at a floor bay inside the training area."
 		return
-	var bay := tile_nodes[z * GRID_X + x]
-	if bay.get_meta("tiled", false):
+	match selected_tool:
+		"BROOM":
+			_sweep_bay(bay)
+		"LEVEL":
+			_inspect_level(bay)
+		"TROWEL":
+			_apply_adhesive(bay)
+		"TILE":
+			_place_tile(bay)
+		"MALLET":
+			_seat_tile(bay)
+	_refresh_hud()
+
+func _sweep_bay(bay: MeshInstance3D) -> void:
+	if bay.get_meta("swept", false):
+		status_label.text = "This bay is already clean."
 		return
-	bay.set_meta("tiled", true)
+	bay.set_meta("swept", true)
+	swept_count += 1
+	bay.material_override = _make_surface_material(Color("#8f8d82"))
+	status_label.text = "Dust cleared. Substrate is ready for a level inspection."
+
+func _inspect_level(bay: MeshInstance3D) -> void:
+	if not bay.get_meta("swept", false):
+		status_label.text = "Sweep first. Dust can hide substrate defects."
+		return
+	var x: int = bay.get_meta("grid_x")
+	var z: int = bay.get_meta("grid_z")
+	var deviation := (x * 3 + z * 5) % 7
+	if deviation <= 1:
+		status_label.text = "LEVEL CHECK: LOW SPOT detected. A real job needs patching or levelling before tiling."
+	else:
+		status_label.text = "LEVEL CHECK: within this training bay's tolerance. Adhesive can be applied."
+	bay.set_meta("level_checked", true)
+
+func _apply_adhesive(bay: MeshInstance3D) -> void:
+	if not bay.get_meta("swept", false):
+		status_label.text = "Preparation required: sweep this bay first."
+		return
+	if bay.get_meta("installed", false):
+		status_label.text = "This tile is already installed."
+		return
+	if not bay.get_meta("adhesive", false):
+		adhesive_count += 1
+	bay.set_meta("adhesive", true)
+	bay.set_meta("tile_placed", false)
+	bay.material_override = _make_surface_material(Color("#b7a27f"))
+	status_label.text = "Adhesive spread. In the full workflow, notch direction and open time will matter."
+
+func _place_tile(bay: MeshInstance3D) -> void:
+	if not bay.get_meta("adhesive", false):
+		status_label.text = "No adhesive. Sweep and trowel this bay before placing a tile."
+		return
+	if bay.get_meta("installed", false):
+		status_label.text = "Already installed. Inspect it with the mallet."
+		return
+	bay.set_meta("tile_placed", true)
 	bay.material_override = tile_materials[0]
 	bay.position.y = 0.045
+	status_label.text = "Tile placed. Use the rubber mallet to seat it and test mortar coverage."
+
+func _seat_tile(bay: MeshInstance3D) -> void:
+	if not bay.get_meta("tile_placed", false):
+		status_label.text = "Place a tile first."
+		return
+	var x: int = bay.get_meta("grid_x")
+	var z: int = bay.get_meta("grid_z")
+	var coverage := 86 + ((x * 7 + z * 11) % 15)
+	bay.set_meta("coverage", coverage)
+	if coverage < 90:
+		bay.set_meta("tile_placed", false)
+		bay.position.y = 0.015
+		bay.material_override = _make_surface_material(Color("#c58b45"))
+		status_label.text = "HOLLOW SOUND — %d%% coverage. Lift tile, add adhesive and reset it." % coverage
+		return
+	bay.set_meta("installed", true)
 	installed += 1
-	hud_label.text = "Installed tiles: %d / 64" % installed
-	if installed == 64:
-		help_label.text = "Practice floor complete! Next: prep, adhesive mixing and quality inspection."
+	bay.material_override = tile_materials[(x + z) % tile_materials.size()]
+	status_label.text = "SOLID SEAT — %d%% coverage. Tile accepted. Continue to the next bay." % coverage
+	if installed == GRID_X * GRID_Z:
+		status_label.text = "TRAINING FLOOR COMPLETE! All 64 tiles passed the coverage check."
+
+func _make_surface_material(colour: Color) -> Material:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = colour
+	mat.roughness = 0.88
+	return mat
