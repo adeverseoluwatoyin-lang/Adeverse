@@ -5,6 +5,7 @@ const Modes = preload("res://scripts/core/tilecraft_mode_config.gd")
 const Patterns = preload("res://scripts/floor_tiling/tile_pattern_service.gd")
 const Workflow = preload("res://scripts/floor_tiling/tiling_workflow_service.gd")
 const Quality = preload("res://scripts/floor_tiling/quality_inspection_service.gd")
+const FloorQuality = preload("res://scripts/floor_tiling/floor_quality_service.gd")
 const Precision = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 
 func _initialize() -> void:
@@ -83,6 +84,14 @@ func _initialize() -> void:
 	assert(not failed_quality.issues.is_empty())
 	quality_bay.set_meta("installed", false)
 	assert(not Quality.assess_bay(quality_bay).ok)
+	var floor_bays: Array = [quality_bay]
+	var incomplete_floor: Dictionary = FloorQuality.inspect_floor(floor_bays, 2)
+	assert(incomplete_floor.ok and not incomplete_floor.complete and not incomplete_floor.passed)
+	quality_bay.set_meta("level_ok", true)
+	quality_bay.set_meta("alignment_deviation_mm", 0.3)
+	var complete_floor: Dictionary = FloorQuality.inspect_floor(floor_bays, 1)
+	assert(complete_floor.ok and complete_floor.complete and complete_floor.passed)
+	assert(complete_floor.passed_count == 1)
 	quality_bay.free()
 
 	print("TILECRAFT TILING SERVICES TESTS: ALL PASSED")
