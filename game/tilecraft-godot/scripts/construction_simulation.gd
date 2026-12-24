@@ -132,6 +132,25 @@ func record_tile_cut(cut_type: String, edge_quality: float, dimensions_accurate:
 		return {"ok": true, "accepted": true}
 	return {"ok": false, "accepted": false, "reason": "Cut needs safer setup, accurate marking or edge finishing."}
 
+func execute_tile_cut(cut_type: String, tile_width_mm: float, tile_height_mm: float, cut_width_mm: float, cut_height_mm: float, blade_speed_rpm: float, edge_finished: bool) -> Dictionary:
+	if not cut_safety_checked or cut_tool.is_empty():
+		return {"ok": false, "reason": "Complete the cutting-station safety checklist first."}
+	if not ["Straight", "L-cut", "U-cut", "Circle", "Notch"].has(cut_type):
+		return {"ok": false, "reason": "Select a supported cut geometry."}
+	if tile_width_mm <= 0.0 or tile_height_mm <= 0.0 or cut_width_mm <= 0.0 or cut_height_mm <= 0.0 or cut_width_mm > tile_width_mm or cut_height_mm > tile_height_mm:
+		return {"ok": false, "reason": "Cut dimensions must fit within the measured tile."}
+	if cut_tool == "Manual snap cutter" and cut_type != "Straight":
+		return {"ok": false, "reason": "A snap cutter is for suitable straight cuts; use an appropriate saw for shaped cuts."}
+	if cut_tool == "Wet tile saw" and (blade_speed_rpm < 2500.0 or blade_speed_rpm > 6000.0):
+		return {"ok": false, "reason": "Check wet-saw blade speed against the machine and blade rating."}
+	if cut_tool == "Angle grinder" and (blade_speed_rpm < 7000.0 or blade_speed_rpm > 13000.0):
+		return {"ok": false, "reason": "Check grinder speed against the blade rating and tool manual."}
+	if not edge_finished:
+		return {"ok": false, "reason": "Finish and inspect the cut edge before installation."}
+	tiles_cut += 1
+	cuts_accepted += 1
+	return {"ok": true, "accepted": true, "tool": cut_tool, "cut_type": cut_type, "cut_size_mm": Vector2(cut_width_mm, cut_height_mm)}
+
 func finish_grout(joint_filled_percent: float, haze_removed: bool, movement_joints_open: bool) -> Dictionary:
 	if tiles_placed <= 0:
 		return {"ok": false, "reason": "Install tiles before grouting."}
