@@ -13,6 +13,7 @@ const MobileInputService = preload("res://scripts/player/mobile_input_service.gd
 const TileTargetingService = preload("res://scripts/floor_tiling/tile_targeting_service.gd")
 const TilingWorkflowService = preload("res://scripts/floor_tiling/tiling_workflow_service.gd")
 const QualityInspectionService = preload("res://scripts/floor_tiling/quality_inspection_service.gd")
+const TilePrecisionService = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -861,6 +862,10 @@ func _tool_hint() -> String:
 			return "Place a tile onto a bay with fresh adhesive."
 		"MALLET":
 			return "Seat the tile and test hidden mortar coverage."
+		"SPACER":
+			return "Fit 3 mm spacers and establish consistent grout joints."
+		"CLIP":
+			return "Fit a levelling clip to reduce tile-edge lippage."
 	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -871,6 +876,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_3: selected_tool = "TROWEL"
 			KEY_4: selected_tool = "TILE"
 			KEY_5: selected_tool = "MALLET"
+			KEY_6: selected_tool = "SPACER"
+			KEY_7: selected_tool = "CLIP"
 			KEY_ESCAPE:
 				mouse_captured = false
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -975,6 +982,12 @@ func _use_selected_tool() -> void:
 			_place_tile(bay)
 		"MALLET":
 			_seat_tile(bay)
+		"SPACER":
+			var spacer_result: Dictionary = TilePrecisionService.insert_spacers(bay)
+			status_label.text = str(spacer_result.get("message", "Spacer fitting failed."))
+		"CLIP":
+			var clip_result: Dictionary = TilePrecisionService.apply_leveling_clip(bay)
+			status_label.text = str(clip_result.get("message", "Levelling clip failed."))
 	_refresh_hud()
 	_save_game_progress()
 
@@ -1008,7 +1021,7 @@ func _place_tile(bay: MeshInstance3D) -> void:
 	var z: int = bay.get_meta("grid_z")
 	bay.set_meta("alignment_deviation_mm", 0.2 + float((x * 2 + z) % 5) * 0.1)
 	bay.set_meta("joint_deviation_mm", 0.2 + float((x + z * 3) % 4) * 0.1)
-	bay.set_meta("lippage_mm", 0.1 + float((x * 3 + z) % 3) * 0.1)
+	bay.set_meta("lippage_mm", 0.5 + float((x * 3 + z) % 5) * 0.2)
 	bay.material_override = tile_materials[0]
 	bay.position.y = 0.045
 
