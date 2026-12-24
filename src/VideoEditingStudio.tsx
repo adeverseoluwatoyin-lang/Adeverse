@@ -8,7 +8,7 @@ import VoiceCloneStudio from './VoiceCloneStudio'\nimport VideoVisualTools,{Visu
 
 type Project={id:string;title:string;description:string;aspect_ratio:string;frame_rate:number;status:string}
 type Asset={id:string;project_id:string;title:string;file_name:string;storage_path:string;mime_type:string;file_size:number;duration_seconds:number|null}
-type Clip={id:string;asset_id:string;track_type:string;track_number:number;position_seconds:number;source_in_seconds:number;source_out_seconds:number|null;title:string;volume?:number;fade_in_seconds?:number;fade_out_seconds?:number;playback_rate?:number}
+type Clip={id:string;asset_id:string;track_type:string;track_number:number;position_seconds:number;source_in_seconds:number;source_out_seconds:number|null;title:string;visual_settings?:any;volume?:number;fade_in_seconds?:number;fade_out_seconds?:number;playback_rate?:number}
 type BeatMarker={id:string;time_seconds:number;intensity:number;marker_type:string}
 type Snapshot={id:string;label:string;notes:string;snapshot_state:any;created_at:string}
 type EditDNA={id:string;name:string;description:string;recipe:any}
@@ -43,7 +43,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  const [ratio,setRatio]=useState('16:9'),[fps,setFps]=useState('30'),[currentTime,setCurrentTime]=useState(0),[timelineZoom,setTimelineZoom]=useState(4),[snapEnabled,setSnapEnabled]=useState(true),[selectedAudioTrack,setSelectedAudioTrack]=useState(1)
  const [beatMarkers,setBeatMarkers]=useState<BeatMarker[]>([]),[snapshots,setSnapshots]=useState<Snapshot[]>([]),[editDna,setEditDna]=useState<EditDNA[]>([])
  const [snapshotLabel,setSnapshotLabel]=useState('Before experimentation'),[dnaName,setDnaName]=useState('My Edit DNA'),[analysing,setAnalysing]=useState(false),[preflight,setPreflight]=useState<any>(null)
- const [recording,setRecording]=useState(false),[recordingSeconds,setRecordingSeconds]=useState(0)
+ const [recording,setRecording]=useState(false),[recordingSeconds,setRecordingSeconds]=useState(0)\n const [rendering,setRendering]=useState(false),[renderProgress,setRenderProgress]=useState(0)
  const recorderRef=useRef<MediaRecorder|null>(null),recordingChunks=useRef<Blob[]>([]),recordingStream=useRef<MediaStream|null>(null),recordingStarted=useRef(0)
  const [ttsText,setTtsText]=useState('Hello! Welcome to ADEVERSE Video Editing Studio.');const [ttsVoices,setTtsVoices]=useState<SpeechSynthesisVoice[]>([]);const [ttsVoiceURI,setTtsVoiceURI]=useState('');const [ttsRate,setTtsRate]=useState(1);const [ttsPitch,setTtsPitch]=useState(1);const [ttsStatus,setTtsStatus]=useState('Choose a voice available on this device.')
  const [voicePreset,setVoicePreset]=useState('deep');const [voicePitch,setVoicePitch]=useState(0.8);const [voiceIntensity,setVoiceIntensity]=useState(.65);const [voiceFx,setVoiceFx]=useState<string[]>(['eq','reverb']);const [voiceBusy,setVoiceBusy]=useState(false);
@@ -304,6 +304,104 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   }catch(error){setMessage(error instanceof Error?error.message:'Audio mixdown failed.')}
   finally{if(context)await context.close().catch(()=>{});setVoiceBusy(false)}
  }
+ async function renderVideo(){
+  if(!projectId||!clips.some(x=>x.track_type==='video')){setMessage('Add at least one video clip to V1 before rendering.');return}
+  if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream){setMessage('This browser cannot record a canvas stream. Try a current Chrome browser on HTTPS.');return}
+  setRendering(true);setRenderProgress(0);setMessage('Preparing your video timeline…')
+  const cleanupVideos:HTMLVideoElement[]=[],cleanupUrls:string[]=[]
+  let audioContext:AudioContext|undefined,recorder:MediaRecorder|undefined,raf=0
+  try{
+   const ratioValue=project?.aspect_ratio||'16:9',parts=ratioValue.split(':').map(Number),rw=parts[0]||16,rh=parts[1]||9
+   const width=rw>=rh?1280:Math.round(720*rw/rh),height=rw>=rh?Math.round(1280*rh/rw):720
+   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height
+   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas rendering is unavailable.')
+   const fps=Math.min(60,Math.max(24,project?.frame_rate||30))
+   const videoClips=clips.filter(x=>x.track_type==='video').sort((a,b)=>a.position_seconds-b.position_seconds)
+   const audioClips=clips.filter(x=>x.track_type==='audio')
+   const overlayClips=clips.filter(x=>x.track_type==='overlay')
+   const assetById=new Map(assets.map(a=>[a.id,a]))
+   const preparedVideos=await Promise.all(videoClips.map(async clip=>{
+    const asset=assetById.get(clip.asset_id);if(!asset)throw new Error('Missing source asset: '+clip.title)
+    const {data,error}=await db.storage.from('video-editing-assets').createSignedUrl(asset.storage_path,1800)
+    if(error||!data?.signedUrl)throw new Error(error?.message||'Could not access '+asset.title)
+    const el=document.createElement('video');el.src=data.signedUrl;el.crossOrigin='anonymous';el.muted=true;el.playsInline=true;el.preload='auto'
+    cleanupVideos.push(el);await new Promise<void>((resolve,reject)=>{el.onloadedmetadata=()=>resolve();el.onerror=()=>reject(new Error('Could not decode video '+asset.title));el.load()})
+    const out=Math.min(el.duration,clip.source_out_seconds??el.duration),duration=Math.max(0,(out-clip.source_in_seconds)/Math.max(.25,Math.min(4,clip.playback_rate??1)))
+    return {clip,el,duration}
+   }))
+   const preparedOverlays=await Promise.all(overlayClips.map(async clip=>{
+    const asset=assetById.get(clip.asset_id);if(!asset)return {clip,image:null as HTMLImageElement|null}
+    if(!asset.mime_type.startsWith('image/'))return {clip,image:null as HTMLImageElement|null}
+    const {data,error}=await db.storage.from('video-editing-assets').createSignedUrl(asset.storage_path,1800)
+    if(error||!data?.signedUrl)throw new Error(error.message)
+    const image=new Image();image.crossOrigin='anonymous';image.src=data.signedUrl;await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error('Could not decode overlay image '+asset.title))})
+    return {clip,image}
+   }))
+   const total=Math.max(...preparedVideos.map(x=>x.clip.position_seconds+x.duration),...audioClips.map(x=>{const a=assetById.get(x.asset_id);return x.position_seconds+Math.max(0,((x.source_out_seconds??a?.duration_seconds??x.source_in_seconds+5)-x.source_in_seconds)/Math.max(.25,x.playback_rate??1))}))
+   if(!Number.isFinite(total)||total<=0||total>300)throw new Error('Video export is limited to 5 minutes per render on this browser. Split longer projects into sections.')
+   const canvasStream=canvas.captureStream(fps)
+   let mixedStream=canvasStream
+   if(audioClips.length){
+    const AC=window.AudioContext||(window as any).webkitAudioContext
+    if(!AC)throw new Error('Audio mixing is unavailable in this browser.')
+    audioContext=new AC()
+    const destination=audioContext.createMediaStreamDestination()
+    const audioPrepared=await Promise.all(audioClips.map(async clip=>{
+     const asset=assetById.get(clip.asset_id);if(!asset)throw new Error('Missing audio asset: '+clip.title)
+     const {data,error}=await db.storage.from('video-editing-assets').createSignedUrl(asset.storage_path,1800)
+     if(error||!data?.signedUrl)throw new Error(error.message)
+     const response=await fetch(data.signedUrl);if(!response.ok)throw new Error('Could not download audio '+asset.title)
+     const decoded=await audioContext!.decodeAudioData(await response.arrayBuffer())
+     return {clip,decoded}
+    }))
+    const now=audioContext.currentTime+.25
+    audioPrepared.forEach(({clip,decoded})=>{
+     const source=audioContext!.createBufferSource(),gain=audioContext!.createGain()
+     source.buffer=decoded;source.playbackRate.value=Math.max(.25,Math.min(4,clip.playback_rate??1))
+     const from=Math.max(0,clip.source_in_seconds),to=Math.min(decoded.duration,clip.source_out_seconds??decoded.duration)
+     const duration=(to-from)/source.playbackRate.value,at=now+Math.max(0,clip.position_seconds),volume=Math.max(0,Math.min(2,clip.volume??1))
+     const fi=Math.min(duration,Math.max(0,clip.fade_in_seconds??0)),fo=Math.min(duration,Math.max(0,clip.fade_out_seconds??0))
+     gain.gain.setValueAtTime(fi?0:volume,at);if(fi>0)gain.gain.linearRampToValueAtTime(volume,at+fi)
+     if(fo>0){gain.gain.setValueAtTime(volume,at+Math.max(0,duration-fo));gain.gain.linearRampToValueAtTime(0,at+duration)}
+     source.connect(gain);gain.connect(destination);source.start(at,from,Math.max(.01,to-from))
+    })
+    mixedStream=new MediaStream([...canvasStream.getVideoTracks(),...destination.stream.getAudioTracks()])
+    await audioContext.resume()
+   }
+   const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))
+   if(!mime)throw new Error('No supported MP4 or WebM recording format was found in this browser.')
+   const chunks:BlobPart[]=[];recorder=new MediaRecorder(mixedStream,{mimeType:mime,videoBitsPerSecond:6500000,audioBitsPerSecond:192000})
+   const finished=new Promise<Blob>((resolve,reject)=>{recorder!.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder!.onerror=()=>reject(new Error('Browser video encoder stopped unexpectedly.'));recorder!.onstop=()=>resolve(new Blob(chunks,{type:mime}))})
+   recorder.start(1000)
+   const started=performance.now(),frameMs=1000/fps
+   const drawFrame=async()=>{
+    const t=Math.min(total,(performance.now()-started)/1000)
+    ctx.fillStyle='#05070b';ctx.fillRect(0,0,width,height)
+    const active=[...preparedVideos].reverse().find(x=>t>=x.clip.position_seconds&&t<x.clip.position_seconds+x.duration)
+    if(active){
+     const target=active.clip.source_in_seconds+(t-active.clip.position_seconds)*Math.max(.25,Math.min(4,active.clip.playback_rate??1))
+     if(Math.abs(active.el.currentTime-target)>.07){active.el.currentTime=Math.min(active.el.duration-.01,Math.max(0,target));await new Promise<void>(resolve=>{const done=()=>{active.el.removeEventListener('seeked',done);resolve()};active.el.addEventListener('seeked',done);window.setTimeout(done,120)})}
+     const style=getVisualStyle(active.clip,t),scale=Number(active.clip.visual_settings?.scale??100)/100
+     ctx.save();ctx.globalAlpha=Number(style.opacity??1);ctx.filter=String(style.filter||'none');ctx.translate(width/2,height/2);ctx.rotate((Number(active.clip.visual_settings?.rotation)||0)*Math.PI/180)
+     const w=width*scale,h=height*scale,srcW=active.el.videoWidth||width,srcH=active.el.videoHeight||height,ratio=Math.min(w/srcW,h/srcH),dw=srcW*ratio,dh=srcH*ratio
+     ctx.drawImage(active.el,-dw/2,-dh/2,dw,dh);ctx.restore()
+     const v=active.clip.visual_settings||{},title=v.title
+     if(title){ctx.save();ctx.globalAlpha=Number(v.opacity??100)/100;ctx.fillStyle=v.titleColor||'#fff';ctx.font='800 '+Math.max(14,Number(v.titleSize)||32)+'px system-ui,sans-serif';ctx.textAlign=v.titleAlign||'center';ctx.shadowColor='#000';ctx.shadowBlur=8;const tx=v.titleAlign==='left'?width*.08:v.titleAlign==='right'?width*.92:width/2;ctx.fillText(String(title).slice(0,120),tx,height*.48,width*.84);ctx.restore()}
+    }
+    for(const item of preparedOverlays){const clip=item.clip,begin=clip.position_seconds,end=begin+Math.max(.1,(clip.source_out_seconds??5)-clip.source_in_seconds);if(item.image&&t>=begin&&t<end){ctx.save();ctx.globalAlpha=Number(clip.visual_settings?.opacity??100)/100;ctx.drawImage(item.image,0,0,width,height);ctx.restore()}const title=clip.visual_settings?.title;if(title&&t>=begin&&t<end){ctx.save();ctx.fillStyle=clip.visual_settings.titleColor||'#fff';ctx.font='800 '+Number(clip.visual_settings.titleSize||32)+'px system-ui,sans-serif';ctx.textAlign=clip.visual_settings.titleAlign||'center';ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(String(title).slice(0,120),width/2,height*.48,width*.84);ctx.restore()}}
+    setRenderProgress(Math.min(99,Math.round(t/total*100)))
+    if(t<total){await new Promise<void>(resolve=>window.setTimeout(resolve,Math.max(0,frameMs-(performance.now()-started-t*1000))));await drawFrame()}
+   }
+   await drawFrame()
+   recorder.stop()
+   const blob=await finished
+   if(blob.size<1024)throw new Error('The rendered file is empty. Check the source media and try again.')
+   const ext=mime.includes('mp4')?'mp4':'webm',url=URL.createObjectURL(blob),link=document.createElement('a')
+   link.href=url;link.download=(project?.title||'ADEVERSE-Video').replace(/[^a-z0-9-_]+/gi,'-')+'-final.'+ext;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),60000)
+   setRenderProgress(100);setMessage('Video export complete · '+ext.toUpperCase()+' · '+(blob.size/1024/1024).toFixed(1)+' MB. Audio tracks were mixed into the export.')
+  }catch(error){if(recorder&&recorder.state!=='inactive')recorder.stop();setMessage(error instanceof Error?error.message:'Video render failed.')}
+  finally{cancelAnimationFrame(raf);cleanupVideos.forEach(v=>{v.pause();v.removeAttribute('src');v.load()});if(audioContext)await audioContext.close().catch(()=>{});setRendering(false)}
+ }
  async function analyseRhythm(asset:Asset){
   if(!asset.mime_type.startsWith('audio/')){setMessage('Choose an audio asset for Rhythm Forge.');return}
   setAnalysing(true);setMessage('Analysing audio locally in this browser…')
@@ -405,8 +503,8 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   <header className="ve-topbar">
    <button className="ve-brand" onClick={onClose}><ArrowLeft size={17}/><Clapperboard size={20}/><span><b>ADEVERSE</b><small>VIDEO STUDIO</small></span></button>
    <div className="ve-project-name"><Film size={15}/><span>{project?.title||'Untitled editing project'}</span><small>{project?project.aspect_ratio+' · '+project.frame_rate+' fps':'New project'}</small></div>
-   <nav className="ve-mode-tabs">{['Media','Cut','Edit','Color','Audio','Export'].map(tab=><button key={tab} className={workspaceTab===tab?'active':''} onClick={()=>{setWorkspaceTab(tab);if(tab==='Media'||tab==='Audio')setLibraryTab(tab);if(tab==='Color')setInspectorTab('Color');if(tab==='Export')setMessage('Run Export Doctor below before preparing a delivery. Rendering is not yet enabled.')}}>{tab}</button>)}</nav>
-   <div className="ve-top-actions"><span>1080p · {project?.frame_rate||24} fps</span><button onClick={()=>{setMessage('Export preparation is available through Export Doctor. Video rendering is not yet enabled.')}} className="ve-export-btn">Export</button><button className="ve-icon-btn" onClick={onClose} aria-label="Close editor"><X size={17}/></button></div>
+   <nav className="ve-mode-tabs">{['Media','Cut','Edit','Color','Audio','Export'].map(tab=><button key={tab} className={workspaceTab===tab?'active':''} onClick={()=>{setWorkspaceTab(tab);if(tab==='Media'||tab==='Audio')setLibraryTab(tab);if(tab==='Color')setInspectorTab('Color');if(tab==='Export')setMessage('Run Export Doctor, then use Render video below to create a WebM or MP4 delivery.')}}>{tab}</button>)}</nav>
+   <div className="ve-top-actions"><span>1080p · {project?.frame_rate||24} fps</span><button onClick={()=>{setWorkspaceTab('Export');document.getElementById('ve-render-panel')?.scrollIntoView({behavior:'smooth',block:'center'})}} className="ve-export-btn">Export</button><button className="ve-icon-btn" onClick={onClose} aria-label="Close editor"><X size={17}/></button></div>
   </header>
   <main className="ve-editor-main">
    <aside className="ve-library">
@@ -448,11 +546,11 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
       <article><b>FramePilot</b><p>Create alternate delivery formats.</p>{['9:16','1:1','4:5','16:9'].filter(x=>x!==project?.aspect_ratio).map(x=><button key={x} onClick={()=>void createFormatVariant(x)}>{x}</button>)}</article>
      </div></section>
      <section><div className="ve-extra-heading"><h3>Story Atlas</h3><span>{storyCards.length} scenes</span></div><div className="ve-story-mini">{storyCards.map(x=><button key={x.id} onClick={()=>setCurrentTime(x.position_seconds)}>Scene {x.sceneNumber} · {x.title||x.asset?.title||'Untitled'}</button>)}</div></section>
-     <section className="ve-doctor-mini"><div><h3>Export Doctor</h3><p>Check timeline integrity before preparing a delivery.</p></div><button onClick={()=>void runExportDoctor()}>Run check</button>{preflight&&<small>{preflight.severity.toUpperCase()} · {preflight.report.summary.blocking} blocking · {preflight.report.summary.warnings} warnings</small>}</section>
+     <section id="ve-render-panel" className="ve-render-panel"><div><h3>Final Video Renderer</h3><p>Render the timeline with video cuts, overlay titles, clip transforms, colour filters and the A1–A4 audio mix. Exports a downloadable MP4 when supported by this browser, otherwise WebM.</p></div><div className="ve-render-meta"><span>{clips.filter(x=>x.track_type==='video').length} video clips</span><span>{clips.filter(x=>x.track_type==='audio').length} audio clips</span><span>{project?.frame_rate||30} fps</span><span>{formatTime(timelineDuration)}</span></div><button disabled={rendering||!clips.some(x=>x.track_type==='video')} onClick={()=>void renderVideo()}>{rendering?'Rendering video…':'Render & Export Final Video'}</button>{rendering&&<div className="ve-render-progress"><div style={{width:renderProgress+'%'}}/><span>{renderProgress}%</span></div>}<small>Browser-based export · Recommended projects up to 5 minutes · Keep this tab open until rendering finishes.</small></section><section className="ve-doctor-mini"><div><h3>Export Doctor</h3><p>Check timeline integrity before preparing a delivery.</p></div><button onClick={()=>void runExportDoctor()}>Run check</button>{preflight&&<small>{preflight.severity.toUpperCase()} · {preflight.report.summary.blocking} blocking · {preflight.report.summary.warnings} warnings</small>}</section>
     </div>
    </section>
   </main>
-  <footer className="ve-editor-footer"><span><ShieldCheck size={14}/> PRIVATE PROJECT · AUTO-SAVED TIMELINE METADATA</span><span>Export rendering and advanced effects are still under development.</span></footer>
+  <footer className="ve-editor-footer"><span><ShieldCheck size={14}/> PRIVATE PROJECT · AUTO-SAVED TIMELINE METADATA</span><span>Browser-based MP4 / WebM rendering · Keep this tab open during export.</span></footer>
   {message&&<div className="ve-toast" role="status">{message}<button onClick={()=>setMessage('')}><X size={14}/></button></div>}
  </div>
 }
