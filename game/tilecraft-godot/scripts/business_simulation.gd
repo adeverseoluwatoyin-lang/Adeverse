@@ -116,3 +116,23 @@ func inventory_summary() -> String:
 
 func financial_summary() -> String:
 	return "Cash: ₦%.2f\nIncome recorded: ₦%.2f\nExpenses recorded: ₦%.2f\nNet movement: ₦%.2f" % [cash, total_income, total_expenses, total_income - total_expenses]
+
+func save_state(path: String = "user://tilecraft_business.cfg") -> bool:
+	var config := ConfigFile.new()
+	config.set_value("business", "cash", cash)
+	config.set_value("business", "inventory", inventory)
+	config.set_value("business", "transactions", transactions)
+	config.set_value("business", "total_expenses", total_expenses)
+	config.set_value("business", "total_income", total_income)
+	return config.save(path) == OK
+
+func load_state(path: String = "user://tilecraft_business.cfg") -> bool:
+	var config := ConfigFile.new()
+	if config.load(path) != OK:
+		return false
+	cash = float(config.get_value("business", "cash", STARTING_CASH))
+	inventory = config.get_value("business", "inventory", inventory)
+	transactions = config.get_value("business", "transactions", [])
+	total_expenses = float(config.get_value("business", "total_expenses", 0.0))
+	total_income = float(config.get_value("business", "total_income", 0.0))
+	return true
