@@ -41,6 +41,8 @@ static func place_tile(bay: MeshInstance3D) -> Dictionary:
 static func seat_tile(bay: MeshInstance3D) -> Dictionary:
 	if not bool(bay.get_meta("tile_placed", false)):
 		return {"ok": false, "message": "Place a tile first."}
+	if not bool(bay.get_meta("spacers_inserted", false)):
+		return {"ok": false, "message": "Fit tile spacers and set the grout joint before seating."}
 	var x := int(bay.get_meta("grid_x", 0))
 	var z := int(bay.get_meta("grid_z", 0))
 	var coverage := 86 + ((x * 7 + z * 11) % 15)
