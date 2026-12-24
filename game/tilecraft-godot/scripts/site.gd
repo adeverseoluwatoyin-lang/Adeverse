@@ -244,7 +244,12 @@ func _build_business_desk(layer: CanvasLayer) -> void:
 	_add_business_input(box, "Tile waste allowance (%)", "waste", 10.0, 0.0, 50.0)
 	_add_business_input(box, "Adhesive bag price (₦)", "adhesive_price", 9500.0, 0.0, 1000000.0)
 	_add_business_input(box, "Adhesive coverage per bag (m²)", "adhesive_coverage", 4.0, 0.5, 20.0)
-	_add_business_input(box, "Grout cost per m² (₦)", "grout_rate", 1200.0, 0.0, 1000000.0)
+	_add_business_input(box, "Tile width (mm)", "tile_width", 600.0, 50.0, 3000.0)
+	_add_business_input(box, "Tile height (mm)", "tile_height", 600.0, 50.0, 3000.0)
+	_add_business_input(box, "Grout joint width (mm)", "joint_width", 3.0, 0.0, 30.0)
+	_add_business_input(box, "Grout depth (mm)", "grout_depth", 8.0, 1.0, 50.0)
+	_add_business_input(box, "Grout bag size (kg)", "grout_bag_kg", 5.0, 0.5, 50.0)
+	_add_business_input(box, "Grout bag price (₦)", "grout_bag_price", 4500.0, 0.0, 1000000.0)
 	_add_business_input(box, "Labour per m² (₦)", "labour_rate", 5000.0, 0.0, 1000000.0)
 	_add_business_input(box, "Transport & logistics (₦)", "transport", 15000.0, 0.0, 10000000.0)
 	_add_business_input(box, "Overhead (%)", "overhead", 8.0, 0.0, 100.0)
@@ -413,26 +418,30 @@ func _calculate_project_quote() -> void:
 		contract_status.text = "An active contract is locked. Complete or close this job before preparing another quotation."
 		return
 	var area: float = business_inputs["area"].value
-	var tile_area := area * (1.0 + business_inputs["waste"].value / 100.0)
-	var tile_cost := tile_area * business_inputs["tile_price"].value
-	var adhesive_coverage: float = business_inputs["adhesive_coverage"].value
-	var adhesive_bags := int(ceil(area / adhesive_coverage))
-	var adhesive_cost := adhesive_bags * business_inputs["adhesive_price"].value
-	var grout_cost := area * business_inputs["grout_rate"].value
-	var labour_cost := area * business_inputs["labour_rate"].value
-	var transport_cost: float = business_inputs["transport"].value
-	var direct_cost := tile_cost + adhesive_cost + grout_cost + labour_cost + transport_cost
-	var overhead_cost := direct_cost * business_inputs["overhead"].value / 100.0
-	var cost_before_profit := direct_cost + overhead_cost
-	var profit := cost_before_profit * business_inputs["margin"].value / 100.0
-	current_quote = cost_before_profit + profit
-	contract_cost = cost_before_profit
-	var budget: float = business_inputs["budget"].value
 	var customer_name := customer_name_input.text.strip_edges()
 	if customer_name.is_empty():
 		customer_name = "Walk-in Customer"
-	quote_output.text = "CUSTOMER QUOTATION\nClient: %s\nClient profile: %s\nProperty: %s\nArea: %.2f m² | Tile order incl. waste: %.2f m²\nAdhesive: %d bags (%.2f m²/bag planning rate)\nTiles: %s\nAdhesive: %s\nGrout: %s\nLabour: %s\nTransport: %s\nOverhead: %s\nTarget profit: %s\nTOTAL QUOTATION: %s\nCustomer budget: %s\n%s" % [customer_name, customer_type_picker.get_item_text(customer_type_picker.selected), property_type_picker.get_item_text(property_type_picker.selected), area, tile_area, adhesive_bags, adhesive_coverage, _money(tile_cost), _money(adhesive_cost), _money(grout_cost), _money(labour_cost), _money(transport_cost), _money(overhead_cost), _money(profit), _money(current_quote), _money(budget), "Within budget." if current_quote <= budget else "Above budget — negotiate scope, materials or price."]
-	contract_accepted = false
+	var quote: Dictionary = business_sim.calculate_quote({
+		"area_m2": area,
+		"waste_percent": business_inputs["waste"].value,
+		"tile_price_m2": business_inputs["tile_price"].value,
+		"adhesive_coverage_m2": business_inputs["adhesive_coverage"].value,
+		"adhesive_bag_price": business_inputs["adhesive_price"].value,
+		"tile_width_mm": business_inputs["tile_width"].value,
+		"tile_height_mm": business_inputs["tile_height"].value,
+		"joint_width_mm": business_inputs["joint_width"].value,
+		"grout_depth_mm": business_inputs["grout_depth"].value,
+		"grout_bag_kg": business_inputs["grout_bag_kg"].value,
+		"grout_bag_price": business_inputs["grout_bag_price"].value,
+		"labour_per_m2": business_inputs["labour_rate"].value,
+		"transport": business_inputs["transport"].value,
+		"overhead_percent": business_inputs["overhead"].value,
+		"profit_percent": business_inputs["margin"].value
+	})
+	current_quote = float(quote["quotation"])
+	contract_cost = float(quote["cost_total"])
+	var budget: float = business_inputs["budget"].value
+	quote_output.text = "CUSTOMER QUOTATION\nClient: %s\nClient profile: %s\nProperty: %s\nMeasured area: %.2f m² | Tile order incl. waste: %.2f m²\nTiles: %s\nAdhesive: %d bags — %s\nGrout: %.2f kg / %d bags — %s\nLabour: %s\nTransport: %s\nOverhead: %s\nTarget profit: %s\nTOTAL QUOTATION: %s\nCustomer budget: %s\n%s" % [customer_name, customer_type_picker.get_item_text(customer_type_picker.selected), property_type_picker.get_item_text(property_type_picker.selected), area, float(quote["tile_order_m2"]), _money(float(quote["tile_cost"])), int(quote["adhesive_bags"]), _money(float(quote["adhesive_cost"])), float(quote["grout_kg"]), int(quote["grout_bags"]), _money(float(quote["grout_cost"])), _money(float(quote["labour_cost"])), _money(float(quote["transport_cost"])), _money(float(quote["overhead_cost"])), _money(float(quote["profit"])), _money(current_quote), _money(budget), "Within budget." if current_quote <= budget else "Above budget — negotiate scope, materials or price."]
 	contract_status.text = "Quotation prepared. Discuss terms with the customer before accepting."
 
 func _accept_project_contract() -> void:
