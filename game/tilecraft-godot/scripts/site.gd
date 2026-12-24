@@ -65,6 +65,10 @@ var environment_picker_ref: OptionButton
 var construction_career_label: Label
 var current_construction_contract_id := ""
 var autosave_elapsed := 0.0
+var business_desk_panel: Control
+var construction_desk_panel: Control
+var gameplay_hud_panel: Control
+var gameplay_nav_panel: Control
 
 func _ready() -> void:
 	_setup_input()
@@ -275,6 +279,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var panel := PanelContainer.new()
+	gameplay_hud_panel = panel
 	panel.position = Vector2(18, 18)
 	panel.custom_minimum_size = Vector2(430, 172)
 	layer.add_child(panel)
@@ -310,6 +315,7 @@ func _build_hud() -> void:
 	box.add_child(ask_coach)
 	_build_business_desk(layer)
 	_build_construction_desk(layer)
+	_build_gameplay_navigation(layer)
 	var crosshair := Label.new()
 	crosshair.text = "+"
 	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -317,11 +323,53 @@ func _build_hud() -> void:
 	layer.add_child(crosshair)
 	if DisplayServer.is_touchscreen_available():
 		_build_touch_controls(layer)
+	_show_gameplay_page("SITE")
 	_refresh_hud()
 
+func _build_gameplay_navigation(layer: CanvasLayer) -> void:
+	var bar := PanelContainer.new()
+	bar.position = Vector2(18, 200)
+	bar.custom_minimum_size = Vector2(190, 0)
+	layer.add_child(bar)
+	gameplay_nav_panel = bar
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 8)
+	bar.add_child(menu)
+	var heading := Label.new()
+	heading.text = "GAME PAGES"
+	heading.add_theme_font_size_override("font_size", 16)
+	menu.add_child(heading)
+	for page in ["SITE", "CONSTRUCTION", "BUSINESS", "AI TEAM"]:
+		var button := Button.new()
+		button.text = page
+		button.custom_minimum_size.y = 44
+		button.pressed.connect(func(): _show_gameplay_page(page))
+		menu.add_child(button)
+
+func _show_gameplay_page(page: String) -> void:
+	if is_instance_valid(gameplay_hud_panel):
+		gameplay_hud_panel.visible = page == "SITE" or page == "AI TEAM"
+	if is_instance_valid(construction_desk_panel):
+		construction_desk_panel.visible = page == "CONSTRUCTION"
+	if is_instance_valid(business_desk_panel):
+		business_desk_panel.visible = page == "BUSINESS"
+	if is_instance_valid(gameplay_nav_panel):
+		gameplay_nav_panel.visible = true
+	if is_instance_valid(coach_label):
+		coach_label.visible = page == "AI TEAM"
+	if is_instance_valid(ai_role_picker):
+		ai_role_picker.visible = page == "AI TEAM"
+	if is_instance_valid(ai_question_input):
+		ai_question_input.visible = page == "AI TEAM"
+	if is_instance_valid(gameplay_hud_panel) and page == "AI TEAM":
+		gameplay_hud_panel.visible = true
+		gameplay_hud_panel.position = Vector2(230, 90)
+	elif is_instance_valid(gameplay_hud_panel):
+		gameplay_hud_panel.position = Vector2(18, 18)
 
 func _build_business_desk(layer: CanvasLayer) -> void:
 	var panel := PanelContainer.new()
+	business_desk_panel = panel
 	panel.position = Vector2(470, 18)
 	panel.custom_minimum_size = Vector2(370, 560)
 	layer.add_child(panel)
@@ -1080,6 +1128,7 @@ func _refresh_environment_brief() -> void:
 
 func _build_construction_desk(layer: CanvasLayer) -> void:
 	var panel := PanelContainer.new()
+	construction_desk_panel = panel
 	panel.position = Vector2(860, 18)
 	panel.custom_minimum_size = Vector2(390, 560)
 	layer.add_child(panel)
