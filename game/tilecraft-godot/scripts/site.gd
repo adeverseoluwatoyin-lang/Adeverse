@@ -16,6 +16,7 @@ const QualityInspectionService = preload("res://scripts/floor_tiling/quality_ins
 const FloorQualityService = preload("res://scripts/floor_tiling/floor_quality_service.gd")
 const TilePrecisionService = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 const TileCuttingService = preload("res://scripts/floor_tiling/tile_cutting_service.gd")
+const GroutWorkflowService = preload("res://scripts/floor_tiling/grout_workflow_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -949,6 +950,10 @@ func _save_game_progress() -> void:
 			"cut_width_mm": float(bay.get_meta("cut_width_mm", 0.0)),
 			"offcut_width_mm": float(bay.get_meta("offcut_width_mm", 0.0)),
 			"cut_waste_m2": float(bay.get_meta("cut_waste_m2", 0.0)),
+			"grout_applied": bool(bay.get_meta("grout_applied", false)),
+			"grout_cleaned": bool(bay.get_meta("grout_cleaned", false)),
+			"grout_joint_width_mm": float(bay.get_meta("grout_joint_width_mm", 0.0)),
+			"grout_depth_mm": float(bay.get_meta("grout_depth_mm", 0.0)),
 			"grid_x": int(bay.get_meta("grid_x", 0)),
 			"grid_z": int(bay.get_meta("grid_z", 0))
 		})
@@ -980,7 +985,7 @@ func _load_game_progress() -> void:
 	for i in tile_nodes.size():
 		var bay: MeshInstance3D = tile_nodes[i]
 		var saved: Dictionary = saved_bays[i]
-		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm", "tile_cut", "cut_width_mm", "offcut_width_mm", "cut_waste_m2"]:
+		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm", "tile_cut", "cut_width_mm", "offcut_width_mm", "cut_waste_m2", "grout_applied", "grout_cleaned", "grout_joint_width_mm", "grout_depth_mm"]:
 			bay.set_meta(key, saved.get(key, 0 if key == "coverage" else false))
 		if bay.get_meta("swept", false):
 			swept_count += 1
@@ -1035,8 +1040,16 @@ func _use_selected_tool() -> void:
 			status_label.text = str(alignment_result.get("message", "Alignment correction failed."))
 		"INSPECT":
 			_run_final_inspection()
+		"GROUT":
+			_apply_grout(bay)
+		"CLEAN":
+			_clean_grout(bay)
 		"CUT":
 			_cut_tile(bay)
+		" GROUT":
+			_apply_grout(bay)
+		"CLEAN":
+			_clean_grout(bay)
 	_refresh_hud()
 	_save_game_progress()
 
@@ -1073,6 +1086,19 @@ func _place_tile(bay: MeshInstance3D) -> void:
 	bay.set_meta("lippage_mm", 0.5 + float((x * 3 + z) % 5) * 0.2)
 	bay.material_override = tile_materials[0]
 	bay.position.y = 0.045
+
+func _apply_grout(bay: MeshInstance3D) -> void:
+	var result: Dictionary = GroutWorkflowService.apply_grout(bay, 3.0, 8.0)
+	status_label.text = str(result.get("message", "Grouting failed."))
+	if bool(result.get("ok", false)):
+		bay.set_meta("grout_colour", "Cement Grey")
+		_save_game_progress()
+
+func _clean_grout(bay: MeshInstance3D) -> void:
+	var result: Dictionary = GroutWorkflowService.clean_grout(bay)
+	status_label.text = str(result.get("message", "Cleaning failed."))
+	if bool(result.get("ok", false)):
+		_save_game_progress()
 
 func _cut_tile(bay: MeshInstance3D) -> void:
 	var width_mm := float(cut_width_input.value) if is_instance_valid(cut_width_input) else 300.0
