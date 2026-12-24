@@ -459,7 +459,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
  }
  async function saveSnapshot(){
   if(!projectId)return
-  const state={clips:clips.map(({asset_id,track_type,track_number,position_seconds,source_in_seconds,source_out_seconds,title})=>({asset_id,track_type,track_number,position_seconds,source_in_seconds,source_out_seconds,title})),aspect_ratio:project?.aspect_ratio,frame_rate:project?.frame_rate}
+  const state={clips:clips.map(({asset_id,track_type,track_number,position_seconds,source_in_seconds,source_out_seconds,title,visual_settings,volume,fade_in_seconds,fade_out_seconds,playback_rate})=>({asset_id,track_type,track_number,position_seconds,source_in_seconds,source_out_seconds,title,visual_settings:visual_settings??{},volume:volume??1,fade_in_seconds:fade_in_seconds??0,fade_out_seconds:fade_out_seconds??0,playback_rate:playback_rate??1})),aspect_ratio:project?.aspect_ratio,frame_rate:project?.frame_rate}
   const {data,error}=await db.from('video_project_snapshots').insert({owner_id:userId,project_id:projectId,label:snapshotLabel.trim()||'Untitled snapshot',notes:'Timeline state saved from Time Machine.',snapshot_state:state}).select().single()
   if(error)setMessage(error.message);else{setSnapshots(old=>[data,...old]);setMessage('Time Machine snapshot saved.')}
  }
