@@ -28,7 +28,7 @@ export function getVisualStyle(clip:any,currentTime:number){
  return {filter:filters.join(' '),opacity:Math.max(0,Math.min(1,opacity/100*transition)),scale:scale/100,rotation,transition,wipeProgress:transition,wipeDirection:kind==='wipe-left'?'left':kind==='wipe-right'?'right':undefined,transform:'scale('+(scale/100)+') rotate('+rotation+'deg)',clipPath:wipe,transition:'filter .2s ease,opacity .08s linear,transform .08s linear'}
 }
 export function VisualPreview({clip}:{clip:any}){
- const v=clip?.visual_settings||{},g=v.grade||{}
+ const v=clip?.visual_settings||{}
  if(!v.title)return null
  const animation=v.titleAnimation==='rise'?'veTitleRise 1s ease both':v.titleAnimation==='pop'?'veTitlePop .55s ease both':v.titleAnimation==='type'?'veTitleType .8s steps(18,end) both':'none'
  return <div className="ve-title-overlay" style={{fontSize:(v.titleSize||32)+'px',color:v.titleColor||'#fff',textAlign:v.titleAlign||'center',animation}}>{v.title}</div>
