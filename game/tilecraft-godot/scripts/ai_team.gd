@@ -23,9 +23,69 @@ var messages: Array[Dictionary] = []
 var active_role := 0
 var pending := false
 var access_token := ""
+var avatar_nodes: Array[Node3D] = []
+var avatar_clock := 0.0
 
 func _ready() -> void:
+	_build_crew_avatars()
 	call_deferred("_build_interface")
+
+func _build_crew_avatars() -> void:
+	var site := get_parent()
+	if not site is Node3D:
+		return
+	var root := Node3D.new()
+	root.name = "AIConstructionCrewAvatars"
+	site.add_child(root)
+	var positions := [
+		Vector3(-3.55, 0.0, 2.7), Vector3(3.55, 0.0, 2.7),
+		Vector3(-3.55, 0.0, 0.0), Vector3(3.55, 0.0, 0.0),
+		Vector3(-3.55, 0.0, -2.7), Vector3(3.55, 0.0, -2.7),
+		Vector3(-1.1, 0.0, -3.65), Vector3(1.1, 0.0, -3.65)
+	]
+	var colours := [Color("#236b9b"), Color("#d08a3d"), Color("#3d8b73"), Color("#b8799b"), Color("#8b7656"), Color("#6d7db0"), Color("#65727d"), Color("#d1b64f")]
+	for i in ROLES.size():
+		var avatar := Node3D.new()
+		avatar.name = str(ROLES[i].name).replace(" ", "") + "Avatar"
+		avatar.position = positions[i]
+		root.add_child(avatar)
+		var body_mesh := CapsuleMesh.new()
+		body_mesh.radius = 0.24
+		body_mesh.height = 1.0
+		var body := MeshInstance3D.new()
+		body.mesh = body_mesh
+		body.position.y = 0.78
+		var body_mat := StandardMaterial3D.new()
+		body_mat.albedo_color = colours[i]
+		body_mat.roughness = 0.72
+		body.material_override = body_mat
+		avatar.add_child(body)
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.19
+		head_mesh.height = 0.38
+		var head := MeshInstance3D.new()
+		head.mesh = head_mesh
+		head.position.y = 1.48
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = Color("#9a674e") if i % 2 == 0 else Color("#bd8969")
+		head.material_override = skin
+		avatar.add_child(head)
+		var label := Label3D.new()
+		label.text = str(ROLES[i].name)
+		label.position.y = 1.95
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.font_size = 32
+		label.outline_size = 8
+		label.modulate = Color("#ffffff")
+		avatar.add_child(label)
+		avatar.set_meta("crew_index", i)
+		avatar_nodes.append(avatar)
+
+func _process(delta: float) -> void:
+	avatar_clock += delta
+	for i in avatar_nodes.size():
+		if is_instance_valid(avatar_nodes[i]):
+			avatar_nodes[i].position.y = sin(avatar_clock * 1.5 + float(i) * 0.8) * 0.025
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
