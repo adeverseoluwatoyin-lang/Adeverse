@@ -1,0 +1,39 @@
+name: TileCraft Godot Validation
+
+on:
+  push:
+    paths:
+      - "game/tilecraft-godot/**"
+      - ".github/workflows/tilecraft-godot.yml"
+  pull_request:
+    paths:
+      - "game/tilecraft-godot/**"
+      - ".github/workflows/tilecraft-godot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-godot-project:
+    name: Validate Godot 4 project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Print Godot version
+        run: godot --version
+
+      - name: Import project and parse main scene/scripts
+        run: godot --headless --editor --path game/tilecraft-godot --quit
+
+      - name: Run project in headless smoke test
+        run: timeout 20s godot --headless --path game/tilecraft-godot --quit-after 3
