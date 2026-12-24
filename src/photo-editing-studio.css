@@ -75,3 +75,26 @@
  .photo-head h1{font-size:20px}
  .photo-toolbar{position:sticky;top:66px;z-index:25;background:#07111e}
 }
+
+/* Category sidebar drives the focused footer tool panel */
+.photo-side-menu{position:fixed;z-index:45;left:12px;top:42%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:8px;border:1px solid #38536d;border-radius:14px;background:rgba(10,24,40,.97);box-shadow:0 10px 35px #0008}
+.photo-side-menu button{width:94px;min-height:48px;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid transparent;border-radius:9px;background:transparent;color:#c5d6e8;font-size:13px;text-align:left;cursor:pointer}
+.photo-side-menu button.active{background:#12443f;border-color:#2cc5a4;color:#fff}
+.photo-side-menu button:first-letter{font-size:18px}
+.sidebar-closed .photo-side-menu{display:none}
+.sidebar-open .photo-controls{width:min(1450px,calc(100% - 140px));left:calc(50% + 58px)}
+.sidebar-open .photo-side-menu{display:flex}
+.photo-controls>.photo-accordion:not([open]){grid-column:auto}
+.photo-controls>.photo-accordion[open]{grid-column:1/-1}
+.photo-controls>.photo-accordion[open]>.photo-templates{max-height:190px}
+.photo-controls>.photo-accordion[open]>.photo-group>div{max-height:150px;overflow:auto}
+@media(max-width:850px){
+ .photo-side-menu{left:7px;top:auto;bottom:calc(min(42vh,430px) + 12px);transform:none;flex-direction:row;gap:4px;padding:5px}
+ .photo-side-menu button{width:auto;min-width:74px;min-height:40px;justify-content:center;padding:7px;font-size:11px}
+ .sidebar-open .photo-controls{width:calc(100% - 94px);left:calc(50% + 47px)}
+}
+@media(max-width:520px){
+ .photo-side-menu button{min-width:54px;gap:3px}
+ .photo-side-menu button span{font-size:10px}
+ .sidebar-open .photo-controls{width:calc(100% - 78px);left:calc(50% + 39px)}
+}
