@@ -70,6 +70,7 @@ func _ready() -> void:
 	simulated_cash = business_sim.cash
 	_build_materials()
 	_build_site()
+	_load_game_progress()
 	_build_player()
 	_build_hud()
 	if environment_picker_ref != null:
@@ -736,6 +737,58 @@ func _physics_process(delta: float) -> void:
 	player.velocity.z = direction.z * 4.2
 	player.move_and_slide()
 
+func _save_game_progress() -> void:
+	var config := ConfigFile.new()
+	var bays: Array[Dictionary] = []
+	for bay in tile_nodes:
+		bays.append({
+			"swept": bool(bay.get_meta("swept", false)),
+			"adhesive": bool(bay.get_meta("adhesive", false)),
+			"tile_placed": bool(bay.get_meta("tile_placed", false)),
+			"installed": bool(bay.get_meta("installed", false)),
+			"coverage": int(bay.get_meta("coverage", 0)),
+			"grid_x": int(bay.get_meta("grid_x", 0)),
+			"grid_z": int(bay.get_meta("grid_z", 0))
+		})
+	config.set_value("gameplay", "bays", bays)
+	config.set_value("gameplay", "installed", installed)
+	config.set_value("gameplay", "swept_count", swept_count)
+	config.set_value("gameplay", "adhesive_count", adhesive_count)
+	config.set_value("gameplay", "selected_tool", selected_tool)
+	config.save("user://tilecraft_gameplay.cfg")
+
+func _load_game_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://tilecraft_gameplay.cfg") != OK:
+		return
+	var saved_bays: Array = config.get_value("gameplay", "bays", [])
+	if saved_bays.size() != tile_nodes.size():
+		return
+	installed = 0
+	swept_count = 0
+	adhesive_count = 0
+	for i in tile_nodes.size():
+		var bay: MeshInstance3D = tile_nodes[i]
+		var saved: Dictionary = saved_bays[i]
+		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage"]:
+			bay.set_meta(key, saved.get(key, false if key != "coverage" else 0))
+		if bay.get_meta("swept", false):
+			swept_count += 1
+		if bay.get_meta("adhesive", false):
+			adhesive_count += 1
+		if bay.get_meta("installed", false):
+			installed += 1
+			var x: int = bay.get_meta("grid_x")
+			var z: int = bay.get_meta("grid_z")
+			bay.material_override = _selected_tile_material(x, z)
+			_apply_tile_pattern_transform(bay, x, z)
+			bay.position.y = 0.045
+		elif bay.get_meta("tile_placed", false):
+			bay.position.y = 0.045
+		else:
+			bay.position.y = 0.015
+	selected_tool = str(config.get_value("gameplay", "selected_tool", "BROOM"))
+
 func _get_target_bay() -> MeshInstance3D:
 	var origin := camera.global_position
 	var end := origin + -camera.global_transform.basis.z * 7.0
@@ -768,6 +821,7 @@ func _use_selected_tool() -> void:
 		"MALLET":
 			_seat_tile(bay)
 	_refresh_hud()
+	_save_game_progress()
 
 func _sweep_bay(bay: MeshInstance3D) -> void:
 	if bay.get_meta("swept", false):
