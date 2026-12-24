@@ -2,6 +2,8 @@ extends Node
 ## Interactive eight-person AI construction crew. The Edge Function remains the only provider gateway.
 
 const ENDPOINT := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
+const OfflineCoach = preload("res://scripts/ai_coach.gd")
+const MEMORY_PATH := "user://tilecraft_ai_crew_memory.cfg"
 const ROLES := [
 	{"name":"Master Tiler","tag":"Technical instructor","persona":"You are the Master Tiler: an experienced, patient craft instructor. Teach precise setting-out, substrate preparation, adhesive selection, coverage, cuts, joints, lippage and finishing. Explain why, demonstrate a safe sequence and quiz the player when useful."},
 	{"name":"Site Supervisor","tag":"Daily site leadership","persona":"You are the Site Supervisor: direct, observant and accountable. Run toolbox briefings, check prerequisites, assign the next safe work sequence, identify hold points and report defects. Never claim to have physically inspected anything."},
@@ -20,6 +22,8 @@ var input: LineEdit
 var status: Label
 var send_button: Button
 var messages: Array[Dictionary] = []
+var role_histories: Dictionary = {}
+var offline_coach = OfflineCoach.new()
 var active_role := 0
 var pending := false
 var access_token := ""
@@ -27,6 +31,7 @@ var avatar_nodes: Array[Node3D] = []
 var avatar_clock := 0.0
 
 func _ready() -> void:
+	_load_role_memories()
 	_build_crew_avatars()
 	call_deferred("_build_interface")
 
@@ -169,23 +174,67 @@ func _refresh_token() -> void:
 		status.text = "Signed-in session detected · live specialist AI ready."
 
 func _on_role_changed(index: int) -> void:
+	_save_active_memory()
 	active_role = clampi(index, 0, ROLES.size() - 1)
+	var role_name := str(ROLES[active_role].name)
 	messages.clear()
+	var saved: Variant = role_histories.get(role_name, [])
+	if saved is Array:
+		for item in saved:
+			if item is Dictionary and item.has("role") and item.has("content"):
+				messages.append({"role": str(item.role), "content": str(item.content)})
 	transcript.clear()
-	var role: Dictionary = ROLES[active_role]
-	_append(str(role.name), "Hello. I'm your " + str(role.tag).to_lower() + ". " + str(role.persona).split(".")[0] + ". What are we working on?")
-	status.text = "New " + str(role.name) + " conversation."
+	if messages.is_empty():
+		var role: Dictionary = ROLES[active_role]
+		var greeting := "Hello. I'm your " + str(role.tag).to_lower() + ". " + str(role.persona).split(".")[0] + ". What are we working on?"
+		messages.append({"role":"assistant", "content":greeting})
+		_save_active_memory()
+	_render_messages()
+	status.text = role_name + " conversation restored."
 
 func _new_chat() -> void:
+	var role_name := str(ROLES[active_role].name)
 	messages.clear()
-	transcript.clear()
-	_on_role_changed(active_role)
+	role_histories[role_name] = []
+	var role: Dictionary = ROLES[active_role]
+	messages.append({"role":"assistant", "content":"New conversation. I'm your " + str(role.tag).to_lower() + ". What are we working on?"})
+	_save_active_memory()
+	_render_messages()
+	status.text = "Started a fresh " + role_name + " chat."
 
 func _append(speaker: String, content: String) -> void:
 	if not is_instance_valid(transcript):
 		return
 	var safe := content.replace("[", "\\[")
 	transcript.append_text("[b]" + speaker + "[/b]\n" + safe + "\n\n")
+
+func _render_messages() -> void:
+	if not is_instance_valid(transcript):
+		return
+	transcript.clear()
+	var role_name := str(ROLES[active_role].name)
+	for item in messages:
+		var speaker := "YOU" if str(item.get("role", "")) == "user" else role_name
+		_append(speaker, str(item.get("content", "")))
+
+func _load_role_memories() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(MEMORY_PATH) != OK:
+		return
+	var saved: Variant = cfg.get_value("crew", "role_histories", {})
+	if saved is Dictionary:
+		role_histories = saved
+
+func _save_active_memory() -> void:
+	if active_role < 0 or active_role >= ROLES.size():
+		return
+	var role_name := str(ROLES[active_role].name)
+	role_histories[role_name] = messages.slice(maxi(0, messages.size() - 16))
+	var cfg := ConfigFile.new()
+	cfg.set_value("crew", "role_histories", role_histories)
+	var err := cfg.save(MEMORY_PATH)
+	if err != OK:
+		push_warning("TileCraft AI memory could not be saved: " + str(err))
 
 func _game_context() -> Dictionary:
 	var site := get_parent()
@@ -217,14 +266,19 @@ func _send() -> void:
 	var prompt := input.text.strip_edges()
 	if prompt.is_empty():
 		return
-	_refresh_token()
-	if access_token.is_empty():
-		status.text = "No live session found. Sign in to ADEVERSE in this browser, then reopen AI CREW."
-		_append("OFFLINE NOTE", "Live AI is unavailable in this session. Use the existing offline mentor panel for local guidance.")
-		return
 	input.clear()
 	_append("YOU", prompt)
 	messages.append({"role":"user", "content":prompt})
+	_refresh_token()
+	if access_token.is_empty():
+		var role_name := str(ROLES[active_role].name)
+		var reply := str(offline_coach.answer_role(role_name, prompt, _game_context()))
+		messages.append({"role":"assistant", "content":reply})
+		_append(role_name + " · OFFLINE", reply)
+		_save_active_memory()
+		status.text = "Offline specialist reply · conversation saved on this device."
+		return
+	_save_active_memory()
 	if messages.size() > 16:
 		messages = messages.slice(messages.size() - 16)
 	var role: Dictionary = ROLES[active_role]
@@ -265,6 +319,7 @@ func _on_completed(result: int, code: int, _headers: PackedStringArray, body: Pa
 	messages.append({"role":"assistant", "content":answer})
 	if messages.size() > 16:
 		messages = messages.slice(messages.size() - 16)
+	_save_active_memory()
 	_append(str(ROLES[active_role].name), answer)
 	status.text = "Reply received · " + str(ROLES[active_role].tag)
 
