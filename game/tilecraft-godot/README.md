@@ -3,12 +3,15 @@
 A standalone Godot 4 game project inside ADEVERSE. It is being developed as one shared game codebase with separate Android and browser delivery targets. It does not replace the existing React/Three.js Tiling Workshop.
 
 ## Current playable prototype
-- 3D training room, first-person character, movement, jump and mouse look.
+- 3D first-person training site with mobile touch controls, movement, jump, and mouse look.
+- Nine environment layouts with distinct fixture sets and environment-specific quality/safety briefs.
 - 8 × 8 training floor with 64 tile bays.
 - Tool selection: broom, spirit level, notched trowel, tile placement and rubber mallet.
 - Ordered workflow: sweep → inspect level → spread adhesive → place tile → seat and check coverage.
 - Deterministic hidden mortar-coverage results: below 90% fails and requires lifting/reapplying; 90% or higher passes.
 - HUD progress for swept bays, adhesive bays and installed tiles.
+- Environment-specific site briefs and quality checks are covered by construction workflow tests.
+- Offline autosave stores construction progress, chosen environment/material/pattern, and player position/rotation.
 - Godot headless validation runs automatically on pushes and pull requests touching this project.
 
 ## Run locally
@@ -24,17 +27,17 @@ A standalone Godot 4 game project inside ADEVERSE. It is being developed as one 
 - Escape releases the mouse.
 
 ## Delivery targets
-- **Android:** export a standalone APK/AAB from the same Godot project. Android export templates and signing configuration will be added when the project is ready for device testing.
-- **Website:** export a browser build (HTML5/WebAssembly) and integrate its generated files into ADEVERSE. Browser compatibility and performance will be tested separately; the current prototype is not yet published as a playable web build.
+- **Android:** a GitHub Actions workflow installs Godot 4.4.1, Android SDK packages and export templates, then exports an installable debug APK artifact. The workflow is being validated; do not treat an APK as available until the run uploads the artifact successfully.
+- **Browser:** a separate GitHub Actions workflow exports the Web preset and uploads a browser-build artifact. Hosting and embedding that artifact inside the ADEVERSE web app remain a separate integration step.
 - **Shared gameplay:** both targets will use the same game scenes and deterministic gameplay rules. Platform-specific input and performance settings may differ.
 
 ## Development roadmap
-1. First-person training site and tool workflow (in progress).
+1. First-person training site, tool workflow and nine environment-specific fixture layouts (implemented; further art/scene polish remains).
 2. Surface heatmap, levelling/repair, adhesive mixing and pot-life.
 3. Spacers, tile alignment, cutting, grouting and cleaning.
 4. Quality inspection, contracts, supply shop and career progression.
-5. Residential, commercial, outdoor, institutional and luxury environments.
-6. Mobile touch controls, optimisation, Android export and browser export testing.
+5. Residential, commercial, outdoor, institutional and luxury environment briefs and starter layouts (implemented; full bespoke scene art and unique task mechanics remain).
+6. Mobile touch controls and autosave (implemented); Android and browser export workflows (in validation).
 7. AI clients, supervisor, instructor and worker dialogue.
 
 Measurements, physics, quality scoring and safety checks remain deterministic game systems. AI is limited to dialogue, coaching and scenario assistance; it cannot invent measurements or override safety rules.
