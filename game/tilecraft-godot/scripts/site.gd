@@ -68,6 +68,8 @@ func _ready() -> void:
 	_setup_input()
 	business_sim.load_state()
 	construction_sim.load_state()
+	if not construction_sim.active_contracts.is_empty():
+		current_construction_contract_id = str(construction_sim.active_contracts.back().get("id", ""))
 	simulated_cash = business_sim.cash
 	_build_materials()
 	_build_site()
