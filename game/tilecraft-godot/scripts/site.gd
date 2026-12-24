@@ -1061,6 +1061,39 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	cut_safety_button.text = "RUN CUTTING-STATION SAFETY CHECK"
 	cut_safety_button.pressed.connect(func(): _show_construction_result(construction_sim.prepare_cutting_station(cut_tool_picker.get_item_text(cut_tool_picker.selected), true, true, true, true)))
 	box.add_child(cut_safety_button)
+
+	var cut_type_picker := OptionButton.new()
+	for cut_type in ["Straight", "L-cut", "U-cut", "Circle", "Notch"]:
+		cut_type_picker.add_item(cut_type)
+	box.add_child(cut_type_picker)
+	var cut_width_input := SpinBox.new()
+	cut_width_input.min_value = 1
+	cut_width_input.max_value = 3000
+	cut_width_input.value = 300
+	cut_width_input.prefix = "Cut width mm "
+	box.add_child(cut_width_input)
+	var cut_height_input := SpinBox.new()
+	cut_height_input.min_value = 1
+	cut_height_input.max_value = 3000
+	cut_height_input.value = 300
+	cut_height_input.prefix = "Cut height mm "
+	box.add_child(cut_height_input)
+	var blade_speed_input := SpinBox.new()
+	blade_speed_input.min_value = 500
+	blade_speed_input.max_value = 20000
+	blade_speed_input.value = 9000
+	blade_speed_input.prefix = "Blade speed RPM "
+	box.add_child(blade_speed_input)
+	var edge_finish_check := CheckBox.new()
+	edge_finish_check.text = "Cut edge finished and inspected"
+	edge_finish_check.button_pressed = true
+	box.add_child(edge_finish_check)
+	var execute_cut_button := Button.new()
+	execute_cut_button.text = "EXECUTE MEASURED TILE CUT"
+	execute_cut_button.pressed.connect(func():
+		_show_construction_result(construction_sim.execute_tile_cut(cut_type_picker.get_item_text(cut_type_picker.selected), 600.0, 600.0, cut_width_input.value, cut_height_input.value, blade_speed_input.value, edge_finish_check.button_pressed))
+	)
+	box.add_child(execute_cut_button)
 	var takeoff_area := SpinBox.new()
 	takeoff_area.min_value = 1
 	takeoff_area.max_value = 100000
