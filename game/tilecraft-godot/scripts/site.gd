@@ -19,6 +19,8 @@ var status_label: Label
 var mouse_captured := false
 var selected_tool := "BROOM"
 const Coach = preload("res://scripts/ai_coach.gd")
+const BusinessSim = preload("res://scripts/business_simulation.gd")
+var business_sim = BusinessSim.new()
 const AI_GATEWAY_URL := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
 var coach := Coach.new()
 var coach_label: Label
@@ -41,6 +43,16 @@ var customer_type_picker: OptionButton
 var property_type_picker: OptionButton
 var contract_reference := 1001
 var accepted_customer := ""
+var inventory_picker: OptionButton
+var inventory_quantity: SpinBox
+var inventory_unit_cost: SpinBox
+var inventory_output: Label
+var expense_category_picker: OptionButton
+var expense_amount: SpinBox
+var expense_note: LineEdit
+var worker_name: LineEdit
+var worker_pay: SpinBox
+var business_activity_output: Label
 
 func _ready() -> void:
 	_setup_input()
@@ -259,9 +271,126 @@ func _build_business_desk(layer: CanvasLayer) -> void:
 	economy_output = Label.new()
 	economy_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(economy_output)
+	_build_inventory_and_expenses(box)
 	_refresh_economy_ledger()
 	quote_output.text = "Enter project details and calculate a quotation."
 	contract_status.text = "No contract accepted yet."
+
+func _build_inventory_and_expenses(box: VBoxContainer) -> void:
+	var inventory_title := Label.new()
+	inventory_title.text = "HARDWARE SHOP & INVENTORY"
+	inventory_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(inventory_title)
+	inventory_picker = OptionButton.new()
+	var inventory_names := [
+		["tile_boxes", "Tile boxes"],
+		["adhesive_bags", "Tile adhesive bags"],
+		["grout_bags", "Grout bags"],
+		["spacer_packs", "Tile spacer packs"],
+		["leveling_clip_packs", "Tile levelling clip packs"],
+		["waterproofing_units", "Waterproofing units"],
+		["tools", "Tools & equipment"]
+	]
+	for item in inventory_names:
+		inventory_picker.add_item(item[1])
+		inventory_picker.set_item_metadata(inventory_picker.item_count - 1, item[0])
+	box.add_child(inventory_picker)
+	inventory_quantity = SpinBox.new()
+	inventory_quantity.min_value = 1
+	inventory_quantity.max_value = 10000
+	inventory_quantity.value = 1
+	inventory_quantity.prefix = "Qty "
+	box.add_child(inventory_quantity)
+	inventory_unit_cost = SpinBox.new()
+	inventory_unit_cost.min_value = 0
+	inventory_unit_cost.max_value = 100000000
+	inventory_unit_cost.step = 100
+	inventory_unit_cost.value = 5000
+	inventory_unit_cost.prefix = "₦ per unit "
+	box.add_child(inventory_unit_cost)
+	var purchase_button := Button.new()
+	purchase_button.text = "PURCHASE & ADD TO STOCK"
+	purchase_button.pressed.connect(_purchase_inventory)
+	box.add_child(purchase_button)
+	inventory_output = Label.new()
+	inventory_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(inventory_output)
+	var expense_title := Label.new()
+	expense_title.text = "EXPENSES & STAFF PAYROLL"
+	expense_title.add_theme_font_size_override("font_size", 16)
+	box.add_child(expense_title)
+	expense_category_picker = OptionButton.new()
+	for category in ["Fuel & transport", "Equipment maintenance", "Site preparation", "Utilities", "Marketing", "Other operating cost"]:
+		expense_category_picker.add_item(category)
+	box.add_child(expense_category_picker)
+	expense_amount = SpinBox.new()
+	expense_amount.min_value = 1
+	expense_amount.max_value = 100000000
+	expense_amount.step = 100
+	expense_amount.value = 5000
+	expense_amount.prefix = "₦ "
+	box.add_child(expense_amount)
+	expense_note = LineEdit.new()
+	expense_note.placeholder_text = "Expense note (optional)"
+	box.add_child(expense_note)
+	var expense_button := Button.new()
+	expense_button.text = "RECORD BUSINESS EXPENSE"
+	expense_button.pressed.connect(_record_business_expense)
+	box.add_child(expense_button)
+	worker_name = LineEdit.new()
+	worker_name.placeholder_text = "Worker / apprentice name"
+	box.add_child(worker_name)
+	worker_pay = SpinBox.new()
+	worker_pay.min_value = 1
+	worker_pay.max_value = 100000000
+	worker_pay.step = 100
+	worker_pay.value = 15000
+	worker_pay.prefix = "₦ payroll "
+	box.add_child(worker_pay)
+	var payroll_button := Button.new()
+	payroll_button.text = "PAY WORKER"
+	payroll_button.pressed.connect(_pay_worker)
+	box.add_child(payroll_button)
+	business_activity_output = Label.new()
+	business_activity_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(business_activity_output)
+	_refresh_business_outputs()
+
+func _purchase_inventory() -> void:
+	business_sim.cash = simulated_cash
+	var item_key := str(inventory_picker.get_item_metadata(inventory_picker.selected))
+	var result: Dictionary = business_sim.buy_stock(item_key, int(inventory_quantity.value), inventory_unit_cost.value)
+	business_activity_output.text = str(result.get("message", "Purchase failed."))
+	if bool(result.get("ok", false)):
+		simulated_cash = business_sim.cash
+	_refresh_business_outputs()
+	_refresh_economy_ledger()
+
+func _record_business_expense() -> void:
+	business_sim.cash = simulated_cash
+	var result: Dictionary = business_sim.record_expense(expense_category_picker.get_item_text(expense_category_picker.selected), expense_amount.value, expense_note.text)
+	business_activity_output.text = str(result.get("message", "Expense failed."))
+	if bool(result.get("ok", false)):
+		simulated_cash = business_sim.cash
+		expense_note.clear()
+	_refresh_business_outputs()
+	_refresh_economy_ledger()
+
+func _pay_worker() -> void:
+	business_sim.cash = simulated_cash
+	var result: Dictionary = business_sim.pay_worker(worker_name.text, worker_pay.value)
+	business_activity_output.text = str(result.get("message", "Payroll failed."))
+	if bool(result.get("ok", false)):
+		simulated_cash = business_sim.cash
+		worker_name.clear()
+	_refresh_business_outputs()
+	_refresh_economy_ledger()
+
+func _refresh_business_outputs() -> void:
+	if inventory_output != null:
+		inventory_output.text = business_sim.inventory_summary()
+	if business_activity_output != null:
+		business_activity_output.text = business_sim.financial_summary()
 
 func _add_business_input(parent: VBoxContainer, caption: String, key: String, initial: float, minimum: float, maximum: float) -> void:
 	var label := Label.new()
@@ -330,8 +459,15 @@ func _accept_project_contract() -> void:
 		accepted_customer = "Walk-in Customer"
 	var deposit_rate: float = business_inputs["deposit"].value / 100.0
 	var deposit_due := contract_revenue * deposit_rate
-	simulated_cash -= contract_cost
-	simulated_cash += deposit_due
+	business_sim.cash = simulated_cash
+	var cost_result: Dictionary = business_sim.record_expense("Project cost reservation", contract_cost, "Contract TC-%d" % contract_reference)
+	if not bool(cost_result.get("ok", false)):
+		contract_accepted = false
+		contract_status.text = "Could not reserve project costs: " + str(cost_result.get("message", "Unknown error"))
+		return
+	if deposit_due > 0.0:
+		business_sim.receive_income("Customer contract deposit", deposit_due)
+	simulated_cash = business_sim.cash
 	contract_reference += 1
 	contract_status.text = "CONTRACT TC-%d ACCEPTED\nCustomer: %s\nDeadline: %d game days\nDeposit received: %s\nProject costs reserved: %s\nBalance due after final inspection: %s\nStatus: ACTIVE." % [contract_reference - 1, accepted_customer, int(business_inputs["deadline"].value), _money(deposit_due), _money(contract_cost), _money(contract_revenue - deposit_due)]
 	_refresh_economy_ledger()
@@ -340,7 +476,7 @@ func _refresh_economy_ledger() -> void:
 	if economy_output == null:
 		return
 	var expected_profit := contract_revenue - contract_cost
-	economy_output.text = "Opening business cash: ₦250,000.00\nAvailable cash: %s\nActive customer: %s\nContract value: %s\nProject costs reserved: %s\nProjected contract profit: %s\nCompleted tiles: %d/64.\nCash figures include simulated deposit receipts and reserved costs. No real money is involved." % [_money(simulated_cash), accepted_customer if contract_accepted else "None", _money(contract_revenue), _money(contract_cost if contract_accepted else 0.0), _money(expected_profit if contract_accepted else 0.0), installed]
+	economy_output.text = "Opening business cash: ₦250,000.00\nAvailable cash: %s\nActive customer: %s\nContract value: %s\nProject costs reserved: %s\nProjected contract profit: %s\nCompleted tiles: %d/64.\n%s\nAll figures are simulated game currency." % [_money(simulated_cash), accepted_customer if contract_accepted else "None", _money(contract_revenue), _money(contract_cost if contract_accepted else 0.0), _money(expected_profit if contract_accepted else 0.0), installed, business_sim.financial_summary()]
 
 func _build_touch_controls(layer: CanvasLayer) -> void:
 	var dpad := Control.new()
@@ -556,12 +692,16 @@ func _seat_tile(bay: MeshInstance3D) -> void:
 		if contract_accepted:
 			var deposit_rate: float = business_inputs["deposit"].value / 100.0
 			var final_balance := contract_revenue * (1.0 - deposit_rate)
-			simulated_cash += final_balance
+			business_sim.cash = simulated_cash
+			if final_balance > 0.0:
+				business_sim.receive_income("Customer final contract payment", final_balance)
+			simulated_cash = business_sim.cash
 			contract_accepted = false
 			contract_status.text = "PROJECT COMPLETED & TRAINING INSPECTION PASSED\nCustomer: %s\nFinal payment received: %s\nContract closed. This is a training simulation, not a real customer transaction." % [accepted_customer, _money(final_balance)]
 			contract_revenue = 0.0
 			contract_cost = 0.0
 			accepted_customer = ""
+			_refresh_business_outputs()
 			_refresh_economy_ledger()
 
 func _make_surface_material(colour: Color) -> Material:
