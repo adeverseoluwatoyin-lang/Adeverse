@@ -888,6 +888,10 @@ func _tool_hint() -> String:
 			return "Run the final floor inspection and approve project handover."
 		"CUT":
 			return "Cut the placed tile to the width selected in CUT WIDTH (mm)."
+		"GROUT":
+			return "Fill the installed tile joints with grout."
+		"CLEAN":
+			return "Clean grout haze from the tile face after the simulated set period."
 	return ""
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -903,6 +907,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_8: selected_tool = "ALIGN"
 			KEY_9: selected_tool = "INSPECT"
 			KEY_0: selected_tool = "CUT"
+			KEY_G: selected_tool = "GROUT"
+			KEY_C: selected_tool = "CLEAN"
 			KEY_ESCAPE:
 				mouse_captured = false
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -950,6 +956,7 @@ func _save_game_progress() -> void:
 			"cut_width_mm": float(bay.get_meta("cut_width_mm", 0.0)),
 			"offcut_width_mm": float(bay.get_meta("offcut_width_mm", 0.0)),
 			"cut_waste_m2": float(bay.get_meta("cut_waste_m2", 0.0)),
+			"cut_edge_deviation_mm": float(bay.get_meta("cut_edge_deviation_mm", 0.0)),
 			"grout_applied": bool(bay.get_meta("grout_applied", false)),
 			"grout_cleaned": bool(bay.get_meta("grout_cleaned", false)),
 			"grout_joint_width_mm": float(bay.get_meta("grout_joint_width_mm", 0.0)),
@@ -985,7 +992,7 @@ func _load_game_progress() -> void:
 	for i in tile_nodes.size():
 		var bay: MeshInstance3D = tile_nodes[i]
 		var saved: Dictionary = saved_bays[i]
-		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm", "tile_cut", "cut_width_mm", "offcut_width_mm", "cut_waste_m2", "grout_applied", "grout_cleaned", "grout_joint_width_mm", "grout_depth_mm"]:
+		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm", "tile_cut", "cut_width_mm", "offcut_width_mm", "cut_waste_m2", "cut_edge_deviation_mm", "grout_applied", "grout_cleaned", "grout_joint_width_mm", "grout_depth_mm"]:
 			bay.set_meta(key, saved.get(key, 0 if key == "coverage" else false))
 		if bay.get_meta("swept", false):
 			swept_count += 1
@@ -1046,10 +1053,6 @@ func _use_selected_tool() -> void:
 			_clean_grout(bay)
 		"CUT":
 			_cut_tile(bay)
-		" GROUT":
-			_apply_grout(bay)
-		"CLEAN":
-			_clean_grout(bay)
 	_refresh_hud()
 	_save_game_progress()
 
