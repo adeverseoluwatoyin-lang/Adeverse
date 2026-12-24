@@ -23,6 +23,7 @@ const BusinessSim = preload("res://scripts/business_simulation.gd")
 const ConstructionSim = preload("res://scripts/construction_simulation.gd")
 var construction_sim = ConstructionSim.new()
 var construction_status: Label
+var environment_brief_label: Label
 var business_sim = BusinessSim.new()
 const AI_GATEWAY_URL := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
 var coach := Coach.new()
@@ -1044,6 +1045,17 @@ func _on_ai_request_completed(result: int, response_code: int, _headers: PackedS
 		coach_label.text = final_answer
 
 
+
+func _refresh_environment_brief() -> void:
+	if not is_instance_valid(environment_brief_label):
+		return
+	var brief: Dictionary = construction_sim.get_environment_brief()
+	var checks: Array = brief.get("checks", [])
+	var checklist := ""
+	for item in checks:
+		checklist += "\n• " + str(item)
+	environment_brief_label.text = "SITE BRIEF — %s\n%s\nQUALITY CHECKS:%s\nSAFETY: %s" % [construction_sim.environment.to_upper(), brief.get("focus", ""), checklist, brief.get("risk", "Work safely and follow product instructions.")]
+
 func _build_construction_desk(layer: CanvasLayer) -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(860, 18)
@@ -1067,8 +1079,13 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	environment_picker.item_selected.connect(func(index: int):
 		var result: Dictionary = construction_sim.select_environment(environment_picker.get_item_text(index))
 		_apply_environment_visuals()
+		_refresh_environment_brief()
 		_show_construction_result(result)
 	)
+	environment_brief_label = Label.new()
+	environment_brief_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(environment_brief_label)
+	_refresh_environment_brief()
 	var finish_picker := OptionButton.new()
 	for item in ConstructionSim.MATERIALS:
 		finish_picker.add_item(item)
