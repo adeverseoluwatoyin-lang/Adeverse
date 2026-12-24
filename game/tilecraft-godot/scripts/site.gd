@@ -7,6 +7,9 @@ const TILE_SIZE := 0.72
 const JOINT := 0.025
 
 var camera: Camera3D
+var camera_pivot: Node3D
+var spring_arm: SpringArm3D
+var camera_pitch := -0.22
 var player: CharacterBody3D
 var installed := 0
 var swept_count := 0
@@ -324,11 +327,21 @@ func _build_player() -> void:
 	collider.position.y = 0.85
 	player.add_child(collider)
 	_build_character_visual()
+	camera_pivot = Node3D.new()
+	camera_pivot.name = "CameraPivot"
+	camera_pivot.position = Vector3(0, 1.42, 0)
+	camera_pivot.rotation.x = camera_pitch
+	player.add_child(camera_pivot)
+	spring_arm = SpringArm3D.new()
+	spring_arm.name = "CameraSpringArm"
+	spring_arm.spring_length = 5.2
+	spring_arm.margin = 0.18
+	spring_arm.collision_mask = 1
+	camera_pivot.add_child(spring_arm)
 	camera = Camera3D.new()
-	camera.position = Vector3(0, 2.75, 6.0)
+	camera.name = "ThirdPersonCamera"
 	camera.current = true
-	player.add_child(camera)
-	camera.look_at(player.global_position + Vector3(0, 1.1, 0), Vector3.UP)
+	spring_arm.add_child(camera)
 	var saved := ConfigFile.new()
 	if saved.load("user://tilecraft_gameplay.cfg") == OK:
 		var saved_position: Variant = saved.get_value("gameplay", "player_position", null)
@@ -869,7 +882,7 @@ func _refresh_hud() -> void:
 	_refresh_mode_objective()
 	hud_label.text = "Installed: %d/64   Swept: %d/64   Adhesive: %d/64" % [installed, swept_count, adhesive_count]
 	status_label.text = "SELECTED TOOL: %s  |  %s" % [selected_tool, _tool_hint()]
-	help_label.text = "1 Broom  •  2 Level  •  3 Trowel  •  4 Tile  •  5 Mallet\nWASD move • Mouse look • Left click work • Esc release mouse"
+	help_label.text = "1 Broom  •  2 Level  •  3 Trowel  •  4 Tile  •  5 Mallet\nWASD move • Shift sprint • Mouse/right-side drag look • Left click/WORK interact • Esc release mouse"
 
 func _tool_hint() -> String:
 	match selected_tool:
@@ -909,19 +922,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and mouse_captured:
 		player.rotate_y(-event.relative.x * 0.0025)
-		camera.rotate_x(-event.relative.y * 0.0025)
-		camera.rotation.x = clamp(camera.rotation.x, -1.35, 1.35)
+		camera_pitch = clampf(camera_pitch - event.relative.y * 0.0022, -0.95, 0.25)
+		camera_pivot.rotation.x = camera_pitch
 	if event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
 		player.rotate_y(-event.relative.x * 0.004)
-		camera.rotate_x(-event.relative.y * 0.004)
-		camera.rotation.x = clamp(camera.rotation.x, -1.35, 1.35)
+		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.95, 0.25)
+		camera_pivot.rotation.x = camera_pitch
 
 
 func _process(delta: float) -> void:
 	character_time += delta
-	if is_instance_valid(player) and is_instance_valid(camera):
-		# Keep the avatar in view from behind; the player is visibly walking toward the work area.
-		camera.look_at(player.global_position + Vector3(0, 1.12, 0), Vector3.UP)
 	if is_instance_valid(character_left_leg) and is_instance_valid(character_right_leg):
 		var moving := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_forward", "move_back")).length() > 0.1
 		var swing := sin(character_time * 9.0) * 0.48 if moving else 0.0
@@ -936,15 +946,18 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := (player.transform.basis * Vector3(input.x, 0, input.y)).normalized()
+	var direction := (player.global_transform.basis * Vector3(input.x, 0, input.y)).normalized()
+	var target_speed := 6.0 if Input.is_key_pressed(KEY_SHIFT) else 4.2
+	var horizontal_target := direction * target_speed
+	var acceleration := 18.0 if direction.length() > 0.01 else 22.0
+	player.velocity.x = move_toward(player.velocity.x, horizontal_target.x, acceleration * delta)
+	player.velocity.z = move_toward(player.velocity.z, horizontal_target.z, acceleration * delta)
 	if not player.is_on_floor():
 		player.velocity.y -= 22.0 * delta
 	else:
-		player.velocity.y = 0
+		player.velocity.y = -0.1
 	if Input.is_action_just_pressed("jump") and player.is_on_floor():
 		player.velocity.y = 5.0
-	player.velocity.x = direction.x * 4.2
-	player.velocity.z = direction.z * 4.2
 	player.move_and_slide()
 
 func _save_game_progress() -> void:
