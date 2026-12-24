@@ -25,5 +25,27 @@ func _initialize() -> void:
 	assert(not sim.complete_contract(contract["contract"]["id"], false, true)["ok"])
 	assert(sim.complete_contract(contract["contract"]["id"], true, true)["ok"])
 	assert(sim.reputation >= 15)
+
+	# Measured adhesive mixing, slaking and remixing.
+	assert(sim.measure_adhesive_components(20.0, 6.0)["ok"])
+	assert(sim.mix_with_paddle(180.0, true)["ok"])
+	assert(sim.slake_and_remix(10.0, 60.0)["ok"])
+	assert(sim.select_trowel_notch("10 mm square", true)["ok"])
+	assert(sim.validate_trowel_installation(0.36, 95.0, true)["ok"])
+	# Cutting safety: grinder requires eye/ear protection and dust/water control.
+	assert(not sim.prepare_cutting_station("Angle grinder", true, false, true, true)["ok"])
+	assert(sim.prepare_cutting_station("Angle grinder", true, true, true, true)["ok"])
+	# Pattern geometry and material take-off.
+	assert(sim.select_finish("Porcelain", "Brick Bond")["ok"])
+	var first: Vector2 = sim.calculate_pattern_position(0, 600.0, 600.0, 3.0)
+	var second_row: Vector2 = sim.calculate_pattern_position(8, 600.0, 600.0, 3.0)
+	assert(first.x != second_row.x)
+	var takeoff: Dictionary = sim.estimate_material_quantities(24.0, 600.0, 600.0, 10.0, 4.0, 0.25)
+	assert(takeoff["ok"] and takeoff["tile_count"] == 74 and takeoff["adhesive_bags"] == 6)
+	# Contract programme and milestones.
+	assert(sim.start_contract_schedule(14)["ok"])
+	assert(sim.record_project_milestone("Substrate preparation")["ok"])
+	assert(sim.advance_project_day(15)["overdue"])
+
 	print("TILECRAFT CONSTRUCTION TESTS: ALL PASSED")
 	quit(0)
