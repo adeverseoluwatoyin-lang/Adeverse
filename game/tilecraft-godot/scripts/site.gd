@@ -10,6 +10,7 @@ const ModeConfig = preload("res://scripts/core/tilecraft_mode_config.gd")
 const PlayerControllerScript = preload("res://scripts/player/player_controller.gd")
 const GameplaySaveService = preload("res://scripts/saving/gameplay_save_service.gd")
 const MobileInputService = preload("res://scripts/player/mobile_input_service.gd")
+const TileTargetingService = preload("res://scripts/floor_tiling/tile_targeting_service.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -954,19 +955,7 @@ func _load_game_progress() -> void:
 	selected_tool = str(saved_data.get("selected_tool", "BROOM"))
 
 func _get_target_bay() -> MeshInstance3D:
-	var origin := camera.global_position
-	var end := origin + -camera.global_transform.basis.z * 7.0
-	var query := PhysicsRayQueryParameters3D.create(origin, end)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return null
-	var point: Vector3 = hit.position
-	var x := int(round(point.x / TILE_SIZE + 3.5))
-	var z := int(round(point.z / TILE_SIZE + 3.5))
-	if x < 0 or x >= GRID_X or z < 0 or z >= GRID_Z:
-		return null
-	return tile_nodes[z * GRID_X + x]
+	return TileTargetingService.get_target_bay(camera, player, get_world_3d(), tile_nodes, GRID_X, GRID_Z, TILE_SIZE)
 
 func _use_selected_tool() -> void:
 	var bay := _get_target_bay()
