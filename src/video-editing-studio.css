@@ -100,3 +100,21 @@
 .ve-media-grid article{min-width:0}
 .ve-media-grid article>b{overflow-wrap:anywhere}
 @media(max-width:760px){.ve-topbar{position:relative}.ve-mode-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}.ve-mode-tabs button{flex:0 0 auto}.ve-creator-drawer>summary{padding:12px}.ve-creator-drawer>summary>small{padding-left:0}}
+
+
+/* ADEVERSE unified video post-production workspace */
+.ve-editor{background:#171b21;color:#e8edf2}
+.ve-topbar{background:#1e252d;border-color:#394550}
+.ve-editor-main{grid-template-columns:220px minmax(0,1fr) 280px;gap:10px;padding:12px;background:#171b21}
+.ve-library,.ve-inspector,.ve-timeline-panel{background:#202730;border-color:#3a4652;border-radius:8px}
+.ve-stage{background:#1a222a;border:1px solid #3a4652;border-radius:8px}
+.ve-canvas{background:#11171d}
+.ve-mode-tabs button,.ve-icon-btn,.ve-inspector-actions button,.ve-timeline-tools button{border-radius:6px}
+.ve-export-btn{background:#dce5ec;color:#17212a}
+.ve-timeline-panel{grid-column:1/-1}
+.ve-track-new{border-color:#3b4652}
+.ve-lane-new{background:#171e26}
+.ve-clip-new{border-radius:5px}
+.ve-render-panel,.ve-creator-drawer{background:#202730;border-color:#3a4652;border-radius:8px}
+@media(max-width:900px){.ve-editor-main{grid-template-columns:1fr}.ve-library,.ve-inspector{position:relative;max-height:none}.ve-timeline-panel{grid-column:auto}}
+@media(max-width:650px){.ve-topbar{height:auto;min-height:54px;flex-wrap:wrap;padding:8px}.ve-editor-main{padding:8px;gap:8px}.ve-library-nav{overflow-x:auto}.ve-media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ve-timeline-scroll{overflow-x:auto}.ve-track-new{min-width:700px}}
