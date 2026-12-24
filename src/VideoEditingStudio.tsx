@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DragEvent, FormEvent } from 'react'
 import { supabase } from './lib/supabase'
-import { ArrowLeft, Clapperboard, Film, FolderPlus, Music2, Play, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
+import { ArrowLeft, Clapperboard, Film, Music2, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
 import './video-editing-studio.css'
 
 type Project={id:string;title:string;description:string;aspect_ratio:string;frame_rate:number;status:string}
