@@ -51,3 +51,10 @@ Future live-AI expansion:
 - **Design Consultant:** discuss patterns, finishes and visual combinations.
 
 The game engine remains authoritative for dimensions, quantities, physics, tile coverage, inspections and safety rules. Any future language-model integration will be optional, routed through a secure ADEVERSE server/Edge Function, and must not expose provider secrets in Android or browser builds. The game must remain playable if the AI service is unavailable.
+
+### Live AI gateway integration
+The game now contains an HTTP client for ADEVERSE's existing authenticated `adeverse-ai` gateway and sends the dedicated `tilecraft` assistant key. It consumes the gateway's NDJSON completion response and retains the offline specialist mentor as a fallback.
+
+The game deliberately does not store credentials. The ADEVERSE host must call `configure_ai_session(access_token)` with the current signed-in Supabase user's access token, and call `clear_ai_session()` on sign-out. Until the website authentication bridge supplies that token, the game uses its offline mentor. The standalone Android build will need an authenticated sign-in/session handoff before live AI can be enabled there.
+
+The backend now recognises a dedicated TileCraft assistant in both the AI engine and conversation-memory service. Deployment and runtime configuration still need verification in Supabase; repository commits alone do not deploy Edge Functions.
