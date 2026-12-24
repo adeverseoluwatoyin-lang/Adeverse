@@ -60,15 +60,22 @@ var supplier_picker: OptionButton
 var game_day_input: SpinBox
 var worker_role_input: LineEdit
 var environment_prop_root: Node3D
+var environment_picker_ref: OptionButton
 
 func _ready() -> void:
 	_setup_input()
 	business_sim.load_state()
+	construction_sim.load_state()
 	simulated_cash = business_sim.cash
 	_build_materials()
 	_build_site()
 	_build_player()
 	_build_hud()
+	if environment_picker_ref != null:
+		for i in environment_picker_ref.item_count:
+			if environment_picker_ref.get_item_text(i) == construction_sim.environment:
+				environment_picker_ref.select(i)
+	_apply_environment_visuals()
 	ai_http = HTTPRequest.new()
 	ai_http.timeout = 60.0
 	ai_http.request_completed.connect(_on_ai_request_completed)
@@ -958,6 +965,7 @@ func _build_construction_desk(layer: CanvasLayer) -> void:
 	heading.add_theme_font_size_override("font_size", 18)
 	box.add_child(heading)
 	var environment_picker := OptionButton.new()
+	environment_picker_ref = environment_picker
 	for item in ConstructionSim.ENVIRONMENTS:
 		environment_picker.add_item(item)
 	box.add_child(environment_picker)
@@ -1088,3 +1096,4 @@ func _show_construction_result(result: Dictionary) -> void:
 	if result.has("score"):
 		message += "\nInspection: %s%% — %s" % [str(result["score"]), "PASSED" if result["passed"] else "FAILED"]
 	construction_status.text = ("SUCCESS: " if result.get("ok", result.get("passed", false)) else "ACTION REQUIRED: ") + message
+	construction_sim.save_state()
