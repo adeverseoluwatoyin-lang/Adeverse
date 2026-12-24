@@ -1,0 +1,58 @@
+name: TileCraft Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "game/tilecraft-godot/**"
+      - ".github/workflows/tilecraft-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    name: Export Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Godot 4.4.1 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Verify Godot
+        run: godot --version
+
+      - name: Import project resources
+        run: godot --headless --editor --path game/tilecraft-godot --quit
+
+      - name: Export debug APK
+        run: |
+          mkdir -p game/tilecraft-godot/build
+          godot --headless --path game/tilecraft-godot --export-debug "Android" game/tilecraft-godot/build/TileCraftSimulator-debug.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TileCraft-Simulator-Android-APK
+          path: game/tilecraft-godot/build/TileCraftSimulator-debug.apk
+          if-no-files-found: error
+          retention-days: 30
