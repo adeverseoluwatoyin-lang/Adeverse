@@ -8,8 +8,31 @@ const WORK_ORDERS := [
 	{"id":"install_tiles","title":"Install all 64 floor tiles","role":"Master Tiler","counter":"installed_tiles","required":64}
 ]
 
+const SAVE_PATH := "user://tilecraft_work_orders.cfg"
+
 var _next_id := 1
 var _orders: Array[Dictionary] = []
+
+func _init() -> void:
+	load_orders()
+
+func save_orders() -> Error:
+	var config := ConfigFile.new()
+	config.set_value("work_orders", "next_id", _next_id)
+	config.set_value("work_orders", "orders", _orders)
+	return config.save(SAVE_PATH)
+
+func load_orders() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	_next_id = maxi(1, int(config.get_value("work_orders", "next_id", 1)))
+	var stored: Variant = config.get_value("work_orders", "orders", [])
+	_orders.clear()
+	if stored is Array:
+		for item in stored:
+			if item is Dictionary and item.has("id") and item.has("template_id"):
+				_orders.append(item.duplicate(true))
 
 func create_order(template_id: String, assigned_role: String) -> Dictionary:
 	var template := _template(template_id)
@@ -31,6 +54,7 @@ func create_order(template_id: String, assigned_role: String) -> Dictionary:
 	}
 	_next_id += 1
 	_orders.append(order)
+	save_orders()
 	return {"ok":true,"order":order.duplicate(true),"message":"Work order assigned to %s." % assigned_role}
 
 func start_order(order_id: int) -> Dictionary:
@@ -40,6 +64,7 @@ func start_order(order_id: int) -> Dictionary:
 	if str(order.status) != "assigned":
 		return {"ok":false,"message":"Only an assigned work order can be started."}
 	order.status = "in_progress"
+	save_orders()
 	return {"ok":true,"order":order.duplicate(true),"message":"%s started. Work progress will be verified against the live site." % order.title}
 
 func verify_order(order_id: int, game_state: Dictionary) -> Dictionary:
@@ -57,6 +82,7 @@ func verify_order(order_id: int, game_state: Dictionary) -> Dictionary:
 	order.status = "completed"
 	order.blocker = ""
 	order.completed_at = Time.get_unix_time_from_system()
+	save_orders()
 	return {"ok":true,"completed":true,"order":order.duplicate(true),"message":"Verified by the game: %s (%d/%d)." % [order.title, actual, required]}
 
 func get_orders() -> Array[Dictionary]:
