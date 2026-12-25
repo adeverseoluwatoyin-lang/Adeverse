@@ -39,6 +39,10 @@ static func assess_bay(bay: MeshInstance3D) -> Dictionary:
 		issues.append("Grout has not been applied to the joints.")
 	if not bool(bay.get_meta("grout_cleaned", false)):
 		issues.append("Tile faces still need final grout-haze cleaning.")
+	var spacer_width := float(bay.get_meta("joint_width_mm", 0.0))
+	var grout_width := float(bay.get_meta("grout_joint_width_mm", 0.0))
+	if spacer_width <= 0.0 or grout_width <= 0.0 or absf(spacer_width - grout_width) > 0.1:
+		issues.append("Grout width does not match the spacer-set joint width.")
 	var passed := total >= PASS_SCORE and issues.is_empty()
 	var grade := "A" if total >= 95.0 else ("B" if total >= 85.0 else ("C" if passed else "REWORK"))
 	return {
