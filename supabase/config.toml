@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.tilecraft-ai]
 verify_jwt = true
+
+[functions.adeverse-sdo-gateway]
+verify_jwt = true
