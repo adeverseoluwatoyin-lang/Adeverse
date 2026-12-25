@@ -84,6 +84,26 @@ func _build_crew_avatars() -> void:
 		skin.albedo_color = Color("#9a674e") if i % 2 == 0 else Color("#bd8969")
 		head.material_override = skin
 		avatar.add_child(head)
+		for side in ["Left", "Right"]:
+			var arm_mesh := CapsuleMesh.new()
+			arm_mesh.radius = 0.075
+			arm_mesh.height = 0.62
+			var arm := MeshInstance3D.new()
+			arm.name = side + "Arm"
+			arm.mesh = arm_mesh
+			arm.position = Vector3(-0.31 if side == "Left" else 0.31, 0.84, 0.0)
+			arm.rotation.z = -0.12 if side == "Left" else 0.12
+			arm.material_override = body_mat
+			avatar.add_child(arm)
+			var leg_mesh := CapsuleMesh.new()
+			leg_mesh.radius = 0.09
+			leg_mesh.height = 0.68
+			var leg := MeshInstance3D.new()
+			leg.name = side + "Leg"
+			leg.mesh = leg_mesh
+			leg.position = Vector3(-0.13 if side == "Left" else 0.13, 0.27, 0.0)
+			leg.material_override = body_mat
+			avatar.add_child(leg)
 		var label := Label3D.new()
 		label.text = str(ROLES[i].name)
 		label.position.y = 1.95
@@ -116,9 +136,15 @@ func _process(delta: float) -> void:
 		avatar.position.x = next_position.x
 		avatar.position.z = next_position.z
 		avatar.position.y = sin(avatar_clock * 1.5 + float(i) * 0.8) * 0.025
-		if current.distance_to(target) > 0.08:
+		var walking := current.distance_to(target) > 0.08
+		if walking:
 			avatar.look_at(Vector3(target.x, avatar.position.y, target.z), Vector3.UP)
-		elif not assigned_order.is_empty():
+		for limb_name in ["LeftArm", "RightArm", "LeftLeg", "RightLeg"]:
+			var limb := avatar.get_node_or_null(limb_name) as MeshInstance3D
+			if is_instance_valid(limb):
+				var phase := 1.0 if limb_name in ["LeftArm", "RightLeg"] else -1.0
+				limb.rotation.x = sin(avatar_clock * (7.0 if walking else 9.0) + phase) * (0.34 if walking else (0.48 if not assigned_order.is_empty() else 0.025))
+		if not walking and not assigned_order.is_empty():
 			var order_id := int(assigned_order.get("id", -1))
 			crew_action_elapsed[order_id] = float(crew_action_elapsed.get(order_id, 0.0)) + delta
 			if float(crew_action_elapsed[order_id]) >= 0.24:
@@ -188,7 +214,14 @@ func _execute_work_step(order: Dictionary) -> void:
 		site.call("_save_game_progress")
 	var context := _game_context()
 	var current_order_id := int(order.get("id", -1))
-	if current_order_id >= 0:
+	var required_counter := ""
+	var required_count := 0
+	for template in WorkCrewService.WORK_ORDERS:
+		if str(template.id) == task:
+			required_counter = str(template.counter)
+			required_count = int(template.required)
+			break
+	if current_order_id >= 0 and not required_counter.is_empty() and int(context.get(required_counter, 0)) >= required_count:
 		var check := work_crew_service.verify_order(current_order_id, context)
 		if bool(check.get("completed", false)):
 			crew_action_feedback = str(check.get("message", "Work order completed."))
