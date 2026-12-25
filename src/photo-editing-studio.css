@@ -271,3 +271,8 @@
 .photo-layout,.sidebar-open .photo-layout{grid-template-columns:48px minmax(0,1fr);grid-template-rows:minmax(190px,1fr) 190px}.photo-side-menu{padding:3px}.photo-side-menu button{min-height:38px}.photo-side-menu button span{font-size:8px}
 .photo-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-height:190px}.photo-preview-head{font-size:9px}.photo-canvas{min-height:0}.sidebar-closed .photo-layout{grid-template-columns:0 minmax(0,1fr)}
 }
+
+
+/* Final grid owns the tool dock position; clear legacy floating-dock offsets. */
+.photo-controls{left:auto!important;right:auto!important}
+@media(max-width:900px){.photo-controls{left:auto!important;right:auto!important}}
