@@ -13,7 +13,7 @@ import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
 import {createRelationshipProfile,loadRelationshipProfile,saveRelationshipProfile,processRelationshipMessage,type RelationshipProfile} from './relationship-emotion-engine'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
-type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string;origin?:string;heritage?:string;race?:string;languages?:string[];history?:string;relationshipType?:string}
+type VirtualCharacter = {id:string;name:string;role:string;personality?:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string;origin?:string;heritage?:string;race?:string;languages?:string[];history?:string;relationshipType?:string}
 const coreCharacters:VirtualCharacter[]=[
 {gender:'Woman',skin:0x8a533d,hair:0x171216,id:'amara',name:'Amara',role:'Nigerian virtual friend',personality:'Warm, witty, curious and welcoming',origin:'Ibadan, Oyo State, Nigeria',heritage:'Yoruba heritage · fictional self-described identity',race:'Black African · fictional self-description',languages:['English','Yorùbá'],history:'A community radio producer who grew up around books, market conversations and family storytelling. She moved to Lagos for creative work and enjoys meeting people with different outlooks.',relationshipType:'Friend / potential romantic storyline',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
 {gender:'Woman',skin:0x9a6048,hair:0x21151a,id:'zara',name:'Zara',role:'Nigerian virtual companion',personality:'Independent, direct, creative and ambitious',origin:'Enugu, Enugu State, Nigeria',heritage:'Igbo heritage · fictional self-described identity',race:'Black African · fictional self-description',languages:['English','Igbo'],history:'A product designer raised in a lively extended family. She loves sketching, technology, live music and debating ideas; she is independent and direct.',relationshipType:'Friend / potential romantic storyline',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
@@ -642,6 +642,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [activeCharacter,setActiveCharacter]=useState<VirtualCharacter|null>(null)
  const [chatMessages,setChatMessages]=useState<{from:string;text:string}[]>([])
  const [chatDraft,setChatDraft]=useState('')
+  const [aiChatBusy,setAiChatBusy]=useState(false)
  const [characterMood,setCharacterMood]=useState('Curious')
  const [relationshipProfile,setRelationshipProfile]=useState<RelationshipProfile>(()=>createRelationshipProfile())
  const moodRef=useRef('Curious')
@@ -987,7 +988,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   const {data:existing,error:lookupError}=await supabase.from('adeverse_ai_companions').select('id').eq('companion_key',companionKey).maybeSingle()
   if(lookupError)throw new Error('Could not load this resident’s private AI identity: '+lookupError.message)
   if(existing?.id)return existing.id as string
-  const persona={personality:character.personality,occupation:character.role,origin:character.origin,heritage:character.heritage,race:character.race,languages:character.languages,backstory:character.history,relationshipType:'fictional friend',greeting:character.greeting,age:'adult fictional character',communicationStyle:'Speak naturally in a distinct voice consistent with this individual biography. Do not infer personality from ethnicity or birthplace.',boundaries:'Respect user boundaries, encourage healthy real-world relationships, never claim to be human or conscious.'}
+  const persona={personality:character.personality||'An individually written, friendly and curious personality',occupation:character.role,origin:character.origin,heritage:character.heritage,race:character.race,languages:character.languages,backstory:character.history,relationshipType:'fictional friend',greeting:character.greeting,age:'adult fictional character',communicationStyle:'Speak naturally in a distinct voice consistent with this individual biography. Do not infer personality from ethnicity or birthplace.',boundaries:'Respect user boundaries, encourage healthy real-world relationships, never claim to be human or conscious.'}
   const {data:created,error:createError}=await supabase.from('adeverse_ai_companions').insert({owner_id:userData.user.id,companion_key:companionKey,display_name:character.name,companion_type:'friend',persona}).select('id').single()
   if(createError||!created)throw new Error('Could not create the resident’s private AI identity: '+(createError?.message||'unknown database error'))
   return created.id as string
@@ -1020,7 +1021,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     buffer+=decoder.decode(value,{stream:true})
     const rows=buffer.split('\\n');buffer=rows.pop()||''
     for(const row of rows){if(!row.trim())continue;const packet=JSON.parse(row)
-     if(packet.type==='start'&&typeof packet.conversation_id==='string'){conversationId=packet.conversation_id;try{localStorage.setItem('adeverse-ai-character-conversation-'+character.id,conversationId)}catch{}}
+     if(packet.type==='start'&&typeof packet.conversation_id==='string'){conversationId=packet.conversation_id;try{localStorage.setItem('adeverse-ai-character-conversation-'+character.id,packet.conversation_id)}catch{}}
      if(packet.type==='delta'&&typeof packet.text==='string')answer+=packet.text
      if(packet.type==='done'){finished=true;if(typeof packet.answer==='string')answer=packet.answer}
      if(packet.type==='error')throw new Error(packet.error||'The AI response failed.')
