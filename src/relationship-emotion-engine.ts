@@ -89,15 +89,15 @@ export function processRelationshipMessage(
   // Keep the resident's emotional state separate from the emotion detected in the user's message.
   const emotion:RelationshipEmotion=difficult?'compassion':positive?'joy':userEmotion==='curiosity'?'curiosity':userEmotion==='surprise'?'surprise':'neutral'
   const mood=difficult?'Concerned':positive?'Warm':userEmotion==='curiosity'?'Curious':userEmotion==='surprise'?'Surprised':'Thoughtful'
-  const intensity=clamp(.3+(matches.length?.2:0)+(message.length>100?.1:0),.2,.85)
+  const intensity=clamp(.3+(matches.length ? .2 : 0)+(message.length>100 ? .1 : 0),.2,.85)
   const profile:RelationshipProfile={
     ...previous,
     emotion,
     userEmotion,
     mood,
     intensity,
-    valence:clamp(previous.valence+(difficult?.025:positive?.06:.02),-1,1),
-    arousal:clamp(previous.arousal+(['joy','surprise','curiosity'].includes(emotion)?.04:-.015),0,1),
+    valence:clamp(previous.valence+(difficult ? .025 : positive ? .06 : .02),-1,1),
+    arousal:clamp(previous.arousal+(['joy','surprise','curiosity'].includes(emotion) ? .04 : -.015),0,1),
     trust:clamp(previous.trust+.55,0,100),
     closeness:clamp(previous.closeness+.45,0,100),
     interactionCount:previous.interactionCount+1,
