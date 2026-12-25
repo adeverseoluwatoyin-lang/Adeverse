@@ -1044,7 +1044,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
       const {value,done}=await reader.read()
       if(done)break
       buffer+=decoder.decode(value,{stream:true})
-      const rows=buffer.split(/\\r?\\n/)
+      const rows=buffer.split(/\r?\n/)
       buffer=rows.pop()||''
       for(const row of rows)handlePacket(row)
      }
