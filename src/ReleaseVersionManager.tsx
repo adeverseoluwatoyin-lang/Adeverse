@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { GitBranch, Plus, Tag, Trash2 } from 'lucide-react'
 type Release={id:string;project:string;version:string;kind:string;status:string;date:string;commit:string;changes:string;migrations:string;tests:string;rollback:string}
 const KEY='adeverse-sdo-releases'
@@ -6,7 +7,7 @@ const load=():Release[]=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')
 export default function ReleaseVersionManager(){
  const [releases,setReleases]=useState<Release[]>(load),[form,setForm]=useState(false),[filter,setFilter]=useState('All'),[draft,setDraft]=useState({project:'',version:'1.0.0',kind:'Minor',status:'Planned',date:new Date().toISOString().slice(0,10),commit:'',changes:'',migrations:'',tests:'',rollback:''})
  const save=(next:Release[])=>{setReleases(next);localStorage.setItem(KEY,JSON.stringify(next))}
- const add=(e:React.FormEvent)=>{e.preventDefault();if(!draft.project.trim()||!/^v?\d+\.\d+\.\d+([+-][0-9A-Za-z.-]+)?$/.test(draft.version.trim()))return;save([{...draft,id:crypto.randomUUID()},...releases]);setForm(false);setDraft({...draft,version:'1.0.0',commit:'',changes:'',migrations:'',tests:'',rollback:''})}
+ const add=(e:FormEvent)=>{e.preventDefault();if(!draft.project.trim()||!/^v?[0-9]+[.][0-9]+[.][0-9]+([+-][0-9A-Za-z.-]+)?$/.test(draft.version.trim()))return;save([{...draft,id:crypto.randomUUID()},...releases]);setForm(false);setDraft({...draft,version:'1.0.0',commit:'',changes:'',migrations:'',tests:'',rollback:''})}
  const update=(id:string,status:string)=>save(releases.map(x=>x.id===id?{...x,status}:x))
  const visible=useMemo(()=>releases.filter(x=>filter==='All'||x.status===filter),[releases,filter])
  const counts={planned:releases.filter(x=>x.status==='Planned').length,testing:releases.filter(x=>x.status==='Testing').length,released:releases.filter(x=>x.status==='Released').length,rolled:releases.filter(x=>x.status==='Rolled back').length}
