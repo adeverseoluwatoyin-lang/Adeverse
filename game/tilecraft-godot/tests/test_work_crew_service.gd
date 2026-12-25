@@ -19,5 +19,8 @@ func _initialize() -> void:
 	assert(passed.ok and passed.completed)
 	assert(str(passed.order.status) == "completed")
 	assert(service.get_orders().size() == 1)
+	var restored = WorkCrew.new()
+	assert(restored.get_orders().size() == 1)
+	assert(str(restored.get_orders()[0].status) == "completed")
 	print("TILECRAFT WORK CREW SERVICE TESTS: ALL PASSED")
 	quit(0)
