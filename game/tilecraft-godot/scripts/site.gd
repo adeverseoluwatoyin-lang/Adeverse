@@ -98,13 +98,24 @@ var cut_width_input: SpinBox
 var wall_tiling: Node
 var career_training_rewarded := false
 
+func _mode_save_suffix() -> String:
+	return current_mode.strip_edges().to_lower().replace(" ", "_")
+
+func _business_save_path() -> String:
+	return "user://tilecraft_business_%s.cfg" % _mode_save_suffix()
+
+func _construction_save_path() -> String:
+	return "user://tilecraft_construction_%s.cfg" % _mode_save_suffix()
+
 func _ready() -> void:
 	var start_config := ConfigFile.new()
 	if start_config.load("user://tilecraft_start.cfg") == OK:
 		current_mode = ModeConfig.normalise(str(start_config.get_value("session", "mode", "CAREER")))
 	_setup_input()
-	business_sim.load_state()
-	construction_sim.load_state()
+	if not business_sim.load_state(_business_save_path()) and current_mode == "BUSINESS":
+		business_sim.load_state("user://tilecraft_business.cfg")
+	if not construction_sim.load_state(_construction_save_path()) and current_mode == "CAREER":
+		construction_sim.load_state("user://tilecraft_construction.cfg")
 	if not construction_sim.active_contracts.is_empty():
 		current_construction_contract_id = str(construction_sim.active_contracts.back().get("id", ""))
 	simulated_cash = business_sim.cash
@@ -773,7 +784,7 @@ func _pay_worker() -> void:
 
 func _refresh_business_outputs() -> void:
 	business_sim.cash = simulated_cash
-	business_sim.save_state()
+	business_sim.save_state(_business_save_path())
 	if inventory_output != null:
 		inventory_output.text = business_sim.inventory_summary() + "\n\nLOW-STOCK ALERTS\n" + ("\n".join(business_sim.inventory_reorder_alerts()) if not business_sim.inventory_reorder_alerts().is_empty() else "No low-stock alerts.")
 	if business_activity_output != null:
@@ -1189,7 +1200,7 @@ func _run_final_inspection() -> void:
 		construction_sim.career_xp += 100
 		construction_sim.reputation += 5
 		construction_sim.call("_update_career")
-		construction_sim.save_state()
+		construction_sim.save_state(_construction_save_path())
 		career_training_rewarded = true
 		status_label.text += " Career reward: +100 XP and +5 reputation."
 	if contract_accepted:
@@ -1554,6 +1565,6 @@ func _show_construction_result(result: Dictionary) -> void:
 	if result.has("score"):
 		message += "\nInspection: %s%% — %s" % [str(result["score"]), "PASSED" if result["passed"] else "FAILED"]
 	construction_status.text = ("SUCCESS: " if result.get("ok", result.get("passed", false)) else "ACTION REQUIRED: ") + message
-	construction_sim.save_state()
+	construction_sim.save_state(_construction_save_path())
 	if construction_career_label != null:
 		construction_career_label.text = "CAREER: %s | XP: %d | REPUTATION: %d\nActive projects: %d | Completed projects: %d\nSchedule: Day %d / %d" % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, construction_sim.active_contracts.size(), construction_sim.completed_contracts.size(), construction_sim.project_day, construction_sim.project_deadline]
