@@ -3,6 +3,7 @@ extends Node
 
 const ENDPOINT := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
 const OfflineCoach = preload("res://scripts/ai_coach.gd")
+const WorkCrewService = preload("res://scripts/ai/work_crew_service.gd")
 const MEMORY_PATH := "user://tilecraft_ai_crew_memory.cfg"
 const ROLES := [
 	{"name":"Master Tiler","tag":"Technical instructor","persona":"You are the Master Tiler: an experienced, patient craft instructor. Teach precise setting-out, substrate preparation, adhesive selection, coverage, cuts, joints, lippage and finishing. Explain why, demonstrate a safe sequence and quiz the player when useful."},
@@ -24,6 +25,10 @@ var send_button: Button
 var messages: Array[Dictionary] = []
 var role_histories: Dictionary = {}
 var offline_coach = OfflineCoach.new()
+var work_crew_service = WorkCrewService.new()
+var order_template_picker: OptionButton
+var active_order_picker: OptionButton
+var work_order_status: Label
 var active_role := 0
 var pending := false
 var access_token := ""
@@ -104,7 +109,7 @@ func _build_interface() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "CrewPanel"
 	panel.position = Vector2(18, 248)
-	panel.custom_minimum_size = Vector2(430, 420)
+	panel.custom_minimum_size = Vector2(430, 470)
 	panel.visible = false
 	layer.add_child(panel)
 	toggle.pressed.connect(func(): panel.visible = not panel.visible)
@@ -131,8 +136,38 @@ func _build_interface() -> void:
 		role_picker.add_item(str(role.name) + "  ·  " + str(role.tag))
 	outer.add_child(role_picker)
 	role_picker.item_selected.connect(_on_role_changed)
+	var work_heading := Label.new()
+	work_heading.text = "WORK ORDERS · ASSIGNMENT & VERIFICATION"
+	work_heading.add_theme_font_size_override("font_size", 13)
+	outer.add_child(work_heading)
+	order_template_picker = OptionButton.new()
+	for template in WorkCrewService.WORK_ORDERS:
+		order_template_picker.add_item(str(template.title))
+		order_template_picker.set_item_metadata(order_template_picker.item_count - 1, str(template.id))
+	outer.add_child(order_template_picker)
+	active_order_picker = OptionButton.new()
+	outer.add_child(active_order_picker)
+	var order_actions := HBoxContainer.new()
+	outer.add_child(order_actions)
+	var assign_order_button := Button.new()
+	assign_order_button.text = "ASSIGN"
+	assign_order_button.pressed.connect(_assign_work_order)
+	order_actions.add_child(assign_order_button)
+	var start_order_button := Button.new()
+	start_order_button.text = "START"
+	start_order_button.pressed.connect(_start_work_order)
+	order_actions.add_child(start_order_button)
+	var verify_order_button := Button.new()
+	verify_order_button.text = "VERIFY"
+	verify_order_button.pressed.connect(_verify_work_order)
+	order_actions.add_child(verify_order_button)
+	work_order_status = Label.new()
+	work_order_status.text = "Assignments are tracked here; completion requires confirmed site progress."
+	work_order_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outer.add_child(work_order_status)
+	_refresh_work_orders()
 	transcript = RichTextLabel.new()
-	transcript.custom_minimum_size = Vector2(390, 235)
+	transcript.custom_minimum_size = Vector2(390, 155)
 	transcript.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	transcript.bbcode_enabled = true
 	transcript.scroll_following = true
@@ -163,6 +198,52 @@ func _build_interface() -> void:
 	_refresh_token()
 	_on_role_changed(0)
 	_append("WORK CREWS", "Your eight work-crew roles are ready. Select a character and start a conversation. Live AI requires an active ADEVERSE browser session; offline guidance remains available in the main mentor panel.")
+
+func _refresh_work_orders() -> void:
+	if not is_instance_valid(active_order_picker):
+		return
+	active_order_picker.clear()
+	var orders := work_crew_service.get_orders()
+	for order in orders:
+		var caption := "#%d · %s · %s" % [int(order.id), str(order.assigned_role), str(order.status).to_upper()]
+		active_order_picker.add_item(caption)
+		active_order_picker.set_item_metadata(active_order_picker.item_count - 1, int(order.id))
+	if orders.is_empty():
+		active_order_picker.add_item("No work orders assigned yet")
+		active_order_picker.set_item_disabled(0, true)
+
+func _selected_work_order_id() -> int:
+	if not is_instance_valid(active_order_picker) or active_order_picker.item_count == 0:
+		return -1
+	var selected := active_order_picker.selected
+	if selected < 0 or active_order_picker.is_item_disabled(selected):
+		return -1
+	return int(active_order_picker.get_item_metadata(selected))
+
+func _assign_work_order() -> void:
+	var template_id := str(order_template_picker.get_item_metadata(order_template_picker.selected))
+	var role_name := str(ROLES[active_role].name)
+	var result: Dictionary = work_crew_service.create_order(template_id, role_name)
+	work_order_status.text = str(result.get("message", "Could not assign work order."))
+	_refresh_work_orders()
+
+func _start_work_order() -> void:
+	var order_id := _selected_work_order_id()
+	if order_id < 0:
+		work_order_status.text = "Select an assigned work order first."
+		return
+	var result: Dictionary = work_crew_service.start_order(order_id)
+	work_order_status.text = str(result.get("message", "Could not start work order."))
+	_refresh_work_orders()
+
+func _verify_work_order() -> void:
+	var order_id := _selected_work_order_id()
+	if order_id < 0:
+		work_order_status.text = "Select a work order to verify."
+		return
+	var result: Dictionary = work_crew_service.verify_order(order_id, _game_context())
+	work_order_status.text = str(result.get("message", "Verification unavailable."))
+	_refresh_work_orders()
 
 func _refresh_token() -> void:
 	if OS.has_feature("web") and ClassDB.class_exists("JavaScriptBridge"):
