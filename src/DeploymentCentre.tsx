@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CloudUpload, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
 type Deployment={id:string;project:string;environment:string;branch:string;commit:string;buildCommand:string;migrations:string;envNames:string;target:string;rollback:string;status:string;checks:string[];createdAt:string}
 const KEY='adeverse-sdo-deployment-register'
 const checks=['Correct project and target environment selected','Commit and branch reviewed','Build passes locally or in CI','Required environment variable names verified','Database migration reviewed and backup considered','Authentication and RLS smoke tests completed','Core user journey tested','Rollback path documented']
 const load=():Deployment[]=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
 export default function DeploymentCentre(){
  const [records,setRecords]=useState<Deployment[]>(load),[form,setForm]=useState(false),[filter,setFilter]=useState('All'),[draft,setDraft]=useState({project:'',environment:'Development',branch:'main',commit:'',buildCommand:'npm run build',migrations:'',envNames:'',target:'',rollback:'',status:'Planned'})
- const save=(next:Deployment[])=>{setRecords(next);localStorage.setItem(KEY,JSON.stringify(next))}
+ useEffect(()=>{let alive=true;loadSdoCollection<Deployment[]>('deployments',KEY,[]).then(v=>{if(alive)setRecords(v)});return()=>{alive=false}},[])
+ const save=(next:Deployment[])=>{setRecords(next);void saveSdoCollection('deployments',KEY,next)}
  const add=(e:FormEvent)=>{e.preventDefault();if(!draft.project.trim())return;save([{...draft,id:crypto.randomUUID(),checks:[],createdAt:new Date().toISOString()},...records]);setForm(false);setDraft({...draft,commit:'',migrations:'',envNames:'',target:'',rollback:''})}
  const toggle=(record:Deployment,check:string)=>save(records.map(x=>x.id===record.id?{...x,checks:x.checks.includes(check)?x.checks.filter(y=>y!==check):[...x.checks,check]}:x))
  const update=(id:string,status:string)=>save(records.map(x=>x.id===id?{...x,status}:x))
