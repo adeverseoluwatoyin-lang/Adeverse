@@ -6,22 +6,23 @@ import './virtual-universe.css'
 import OrientationControl from './OrientationControl'
 import VirtualSocietyPanel from './VirtualSocietyPanel'
 import VirtualEconomyPanel from './VirtualEconomyPanel'
+import VirtualConnectionLounge from './VirtualConnectionLounge'
 import {loadSociety} from './virtual-society'
 import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
 import {createRelationshipProfile,loadRelationshipProfile,saveRelationshipProfile,processRelationshipMessage,type RelationshipProfile} from './relationship-emotion-engine'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
-type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string}
+type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string;origin?:string;heritage?:string;languages?:string[];history?:string;relationshipType?:string}
 const coreCharacters:VirtualCharacter[]=[
-{gender:'Woman',skin:0x8a533d,hair:0x171216,id:'amara',name:'Amara',role:'Nigerian virtual friend',personality:'Warm, witty, curious and welcoming',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
-{gender:'Woman',skin:0x9a6048,hair:0x21151a,id:'zara',name:'Zara',role:'Nigerian virtual companion',personality:'Creative, thoughtful and playful',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
-{gender:'Man',skin:0xe0b28f,hair:0x34251f,id:'oliver',name:'Oliver',role:'British virtual friend',personality:'Calm, humorous and interested in music',greeting:'Hi there! Fancy exploring somewhere or having a chat?',position:[-3,0,-5],outfit:0x547fb0},
-{gender:'Woman',skin:0xe4b99b,hair:0x4a3026,id:'celine',name:'Céline',role:'French virtual friend',personality:'Artistic, expressive and curious about culture',greeting:'Bonjour! It is lovely to see you. What is on your mind?',position:[4,0,-5],outfit:0x9b78bd}
+{gender:'Woman',skin:0x8a533d,hair:0x171216,id:'amara',name:'Amara',role:'Nigerian virtual friend',origin:'Ibadan, Oyo State, Nigeria',heritage:'Yoruba heritage · fictional self-described identity',languages:['English','Yorùbá'],history:'A community radio producer who grew up around books, market conversations and family storytelling. She moved to Lagos for creative work and enjoys meeting people with different outlooks.',relationshipType:'Friend / potential romantic storyline',greeting:'Hey! Welcome to ADEVERSE. How has your day been?',position:[-3,0,2],outfit:0x238b78},
+{gender:'Woman',skin:0x9a6048,hair:0x21151a,id:'zara',name:'Zara',role:'Nigerian virtual companion',origin:'Enugu, Enugu State, Nigeria',heritage:'Igbo heritage · fictional self-described identity',languages:['English','Igbo'],history:'A product designer raised in a lively extended family. She loves sketching, technology, live music and debating ideas; she is independent and direct.',relationshipType:'Friend / potential romantic storyline',greeting:'Hello! I was just exploring the garden. What would you like to do?',position:[3,0,3],outfit:0xd27b9c},
+{gender:'Man',skin:0xe0b28f,hair:0x34251f,id:'oliver',name:'Oliver',role:'British virtual friend',origin:'Manchester, England, United Kingdom',heritage:'English cultural background · fictional identity',languages:['English'],history:'A sound engineer from a working creative household. He follows independent music, supports local arts projects and uses dry humour when he feels comfortable.',relationshipType:'Friend',greeting:'Hi there! Fancy exploring somewhere or having a chat?',position:[-3,0,-5],outfit:0x547fb0},
+{gender:'Woman',skin:0xe4b99b,hair:0x4a3026,id:'celine',name:'Céline',role:'French virtual friend',origin:'Lyon, France',heritage:'French cultural background · fictional identity',languages:['French','English'],history:'An illustrator who studied visual arts and now works between galleries and community workshops. She is expressive, observant and enjoys thoughtful disagreement.',relationshipType:'Friend / potential romantic storyline',greeting:'Bonjour! It is lovely to see you. What is on your mind?',position:[4,0,-5],outfit:0x9b78bd}
 ]
 const generatedResidents:VirtualCharacter[]=loadSociety().map((person,index)=>{
  const angle=(index/48)*Math.PI*2,ring=index%3===0?13:index%3===1?16:9
  const palette=[0x386b83,0x9a6b4e,0x547b61,0x9b6681,0x8b7952,0x526e9d,0x6b658e,0x3f817c]
- return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',status:person.status,position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length],gender:person.gender,skin:[0x8a533d,0x9a6048,0xb97858,0xe0b28f,0x75432f,0xe4b99b][index%6],hair:[0x171216,0x21151a,0x34251f,0x4a3026][index%4]}
+ return{id:person.id,name:person.name,role:person.occupation+' · '+person.origin,origin:person.origin,heritage:'Cultural background not yet specified',languages:['English'],history:'A resident profile awaiting a fuller fictional biography. Their personality is individually authored and is not inferred from their place of origin.',relationshipType:'Friend',personality:person.personality,greeting:'Hello, I am '+person.name+'. It is nice to meet you in ADEVERSE.',status:person.status,position:[Math.cos(angle)*ring,0,Math.sin(angle)*ring] as [number,number,number],outfit:palette[index%palette.length],gender:person.gender,skin:[0x8a533d,0x9a6048,0xb97858,0xe0b28f,0x75432f,0xe4b99b][index%6],hair:[0x171216,0x21151a,0x34251f,0x4a3026][index%4]}
 })
 const characters:VirtualCharacter[]=[...coreCharacters,...generatedResidents]
 const savedSetting=(key:string,fallback:string)=>{try{return localStorage.getItem(key)||fallback}catch{return fallback}}
@@ -1231,6 +1232,8 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     </div>
     <div className="vu-social-next"><div><strong>Virtual girlfriend & friends</strong><p>Meeting spaces are being built now. Fictional AI companions, real-time conversations, voice and relationship progression will be added in the later AI phase.</p></div><span>AI PHASE · PLANNED</span></div>
    </section>
+
+   <VirtualConnectionLounge people={characters} onOpen={c=>{openCharacterChat(c);logWorldActivity('Social','Opened conversation with '+c.name)}} />
 
    <VirtualSocietyPanel />
 
