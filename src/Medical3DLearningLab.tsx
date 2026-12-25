@@ -97,6 +97,7 @@ export default function Medical3DLearningLab(){
   return()=>{bodyRoot.current=null;cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown);renderer.domElement.removeEventListener('pointermove',onMove);renderer.domElement.removeEventListener('pointerup',onUp);root.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(x=>x.dispose());else m.dispose()}});renderer.dispose();if(el.contains(renderer.domElement))el.removeChild(renderer.domElement)}
  },[])
  useEffect(()=>{if(!layerGroups.current)return;layerGroups.current.organs.visible=layers.organs;layerGroups.current.muscles.visible=layers.muscles;layerGroups.current.skeleton.visible=layers.skeleton},[layers])
+ useEffect(()=>{const group=layerGroups.current?.organs;if(!group)return;group.children.forEach(child=>{if(child instanceof THREE.Mesh&&child.material instanceof THREE.MeshStandardMaterial){const active=child.userData.organ===selected;child.material.emissive.setHex(active?0x245b52:0x000000);child.material.emissiveIntensity=active?.55:0}})},[selected])
  useEffect(()=>{if(!bodyRoot.current)return;bodyRoot.current.rotation.y=bodyView==='Front'?0:bodyView==='Back'?Math.PI:Math.PI/2;bodyRoot.current.rotation.x=0},[bodyView])
  const visibleOrgans=systemFilter==='All systems'?organs:organs.filter(o=>o.system.toLowerCase().includes(systemFilter.toLowerCase()))
  const homePercent=Math.max(0,Math.min(100,50+(value-selectedHome.baseline)/(selectedHome.max-selectedHome.min)*100))
