@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CircleDollarSign, Plus, Search, Trash2, Users } from 'lucide-react'
+import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
 type Client={id:string;name:string;organisation:string;email:string;phone:string;project:string;amount:number;currency:string;status:string;createdAt:string}
 type Payment={id:string;clientId:string;amount:number;currency:string;date:string;method:string;reference:string;status:string}
 type Expense={id:string;project:string;category:string;amount:number;currency:string;date:string;note:string}
@@ -10,9 +11,10 @@ const money=(n:number,c:string)=>new Intl.NumberFormat('en-NG',{style:'currency'
 export default function ClientBillingCentre(){
  const [clients,setClients]=useState<Client[]>(()=>load(CK)),[payments,setPayments]=useState<Payment[]>(()=>load(PK)),[expenses,setExpenses]=useState<Expense[]>(()=>load(EK)),[tab,setTab]=useState('clients'),[query,setQuery]=useState(''),[clientForm,setClientForm]=useState(false),[paymentForm,setPaymentForm]=useState(false),[expenseForm,setExpenseForm]=useState(false)
  const [client,setClient]=useState({name:'',organisation:'',email:'',phone:'',project:'',amount:'',currency:'NGN',status:'Lead'}),[payment,setPayment]=useState({clientId:'',amount:'',currency:'NGN',date:new Date().toISOString().slice(0,10),method:'Bank transfer',reference:'',status:'Pending review'}),[expense,setExpense]=useState({project:'',category:'Software / tools',amount:'',currency:'NGN',date:new Date().toISOString().slice(0,10),note:''})
- const persistClients=(v:Client[])=>{setClients(v);localStorage.setItem(CK,JSON.stringify(v))}
- const persistPayments=(v:Payment[])=>{setPayments(v);localStorage.setItem(PK,JSON.stringify(v))}
- const persistExpenses=(v:Expense[])=>{setExpenses(v);localStorage.setItem(EK,JSON.stringify(v))}
+ useEffect(()=>{let alive=true;Promise.all([loadSdoCollection<Client[]>('clients',CK,[]),loadSdoCollection<Payment[]>('payments',PK,[]),loadSdoCollection<Expense[]>('expenses',EK,[])]).then(([c,p,e])=>{if(alive){setClients(c);setPayments(p);setExpenses(e)}});return()=>{alive=false}},[])
+ const persistClients=(v:Client[])=>{setClients(v);void saveSdoCollection('clients',CK,v)}
+ const persistPayments=(v:Payment[])=>{setPayments(v);void saveSdoCollection('payments',PK,v)}
+ const persistExpenses=(v:Expense[])=>{setExpenses(v);void saveSdoCollection('expenses',EK,v)}
  const received=(id:string,currency:string)=>payments.filter(x=>x.clientId===id&&x.currency===currency&&x.status==='Recorded').reduce((s,x)=>s+x.amount,0)
  const outstanding=(c:Client)=>Math.max(0,c.amount-received(c.id,c.currency))
  const totalOutstanding=clients.filter(c=>c.currency==='NGN').reduce((s,c)=>s+outstanding(c),0)
