@@ -489,12 +489,12 @@ func _refresh_mode_objective() -> void:
 	var wall_completed := int(wall_tiling.call("get_completed_count")) if is_instance_valid(wall_tiling) else 0
 	match current_mode:
 		"CAREER":
-			mode_objective_label.text = "CAREER · %s · %d XP · %d reputation\\nFloor installation: %d/64  |  Wall installation: %d/24\\nNext: finish grout, pass quality inspection and complete handover." % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, installed, wall_completed]
+			mode_objective_label.text = "CAREER · %s · %d XP · %d reputation\nFloor installation: %d/64  |  Wall installation: %d/24\nNext: finish grout, pass quality inspection and complete handover." % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, installed, wall_completed]
 		"FREE BUILD":
-			mode_objective_label.text = "FREE BUILD · CREATIVE WORKSPACE\\n%s · %s · %s\\nExperiment with floor and wall layouts, materials and finishes. Projects save independently; no customer contract is required." % [construction_sim.environment, construction_sim.material, construction_sim.pattern]
+			mode_objective_label.text = "FREE BUILD · CREATIVE WORKSPACE\n%s · %s · %s\nExperiment with floor and wall layouts, materials and finishes. Projects save independently; no customer contract is required." % [construction_sim.environment, construction_sim.material, construction_sim.pattern]
 		"BUSINESS":
 			var contract_line := "No active customer contract." if not contract_accepted else "Contract #%d · %s · quoted %s" % [contract_reference, accepted_customer, _money(contract_revenue)]
-			mode_objective_label.text = "BUSINESS · COMPANY OPERATIONS\\nAvailable cash: %s\\n%s\\nNext: manage procurement, labour, costs and customer handover." % [_money(business_sim.cash), contract_line]
+			mode_objective_label.text = "BUSINESS · COMPANY OPERATIONS\nAvailable cash: %s\n%s\nNext: manage procurement, labour, costs and customer handover." % [_money(business_sim.cash), contract_line]
 		_:
 			mode_objective_label.text = "Follow the highlighted task and explore the site."
 
