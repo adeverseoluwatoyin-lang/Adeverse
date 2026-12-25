@@ -398,7 +398,7 @@ func _build_hud() -> void:
 	cut_row.add_child(cut_caption)
 	cut_width_input = SpinBox.new()
 	cut_width_input.min_value = 50
-	cut_width_input.max_value = TILE_SIZE * 1000.0
+	cut_width_input.max_value = TileCuttingService.TILE_SIZE_MM
 	cut_width_input.step = 10
 	cut_width_input.value = 300
 	cut_width_input.custom_minimum_size.x = 110
