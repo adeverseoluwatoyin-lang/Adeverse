@@ -147,8 +147,8 @@ func _execute_work_step(order: Dictionary) -> void:
 		match task:
 			"sweep_floor":
 				if not bool(bay.get_meta("swept", false)):
-					var result: Dictionary = FloorWorkflow.sweep(bay)
-					if bool(result.get("ok", false)):
+					var sweep_result: Dictionary = FloorWorkflow.sweep(bay)
+					if bool(sweep_result.get("ok", false)):
 						site.set("swept_count", int(site.get("swept_count")) + 1)
 						bay.material_override = site.call("_make_surface_material", Color("#8f8d82"))
 						changed = true
@@ -157,8 +157,8 @@ func _execute_work_step(order: Dictionary) -> void:
 			"apply_adhesive":
 				if bool(bay.get_meta("swept", false)) and not bool(bay.get_meta("adhesive", false)):
 					FloorWorkflow.inspect_level(bay)
-					var result: Dictionary = FloorWorkflow.apply_adhesive(bay)
-					if bool(result.get("ok", false)):
+					var adhesive_result: Dictionary = FloorWorkflow.apply_adhesive(bay)
+					if bool(adhesive_result.get("ok", false)):
 						site.set("adhesive_count", int(site.get("adhesive_count")) + 1)
 						bay.material_override = site.call("_make_surface_material", Color("#b7a27f"))
 						changed = true
