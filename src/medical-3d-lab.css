@@ -68,3 +68,10 @@
 .m3d-exam-completion button{display:flex;align-items:center;gap:7px;border:1px solid #cfe0dc;border-radius:8px;padding:9px 12px;background:#fff;color:#31545c;font-size:12px}
 @media(max-width:650px){.m3d-exam-focus{grid-template-columns:1fr}.m3d-exam-completion{align-items:stretch;flex-direction:column}.m3d-exam-completion button{justify-content:center}}
 @media print{.m3d-exam-case-picker,.m3d-exam-steps>button,.m3d-exam-feedback>button,.m3d-exam-nav,.m3d-exam-completion button{display:none!important}.m3d-exam-documentation textarea{min-height:55px}}
+
+.m3d-exam-step-row{display:flex;align-items:center;gap:8px;margin:5px 0;padding-right:9px;border:1px solid #e1ebe9;border-radius:8px;background:#fff}
+.m3d-exam-step-row>button{display:flex;align-items:center;gap:9px;flex:1;min-width:0;border:0;background:transparent;padding:10px;text-align:left;color:#31545c;font-size:12px}
+.m3d-exam-step-row>button span{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:50%;background:#edf4f2;color:#547078;font-size:10px;font-weight:800}
+.m3d-exam-step-row>input{accent-color:#087f70}
+.m3d-exam-step-row.selected{border-color:#168b78;background:#eef8f5}
+.m3d-exam-step-row.complete>button span{background:#d8f1e8;color:#087362}
