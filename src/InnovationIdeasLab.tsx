@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Copy, Lightbulb, Plus, Sparkles, Trash2 } from 'lucide-react'
 type Idea={id:string;title:string;problem:string;solution:string;audience:string;impact:number;effort:number;stage:string;notes:string;createdAt:string}
 const KEY='adeverse-sdo-innovation-ideas'
@@ -6,7 +7,7 @@ const load=():Idea[]=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}ca
 export default function InnovationIdeasLab(){
  const [ideas,setIdeas]=useState<Idea[]>(load),[form,setForm]=useState(false),[filter,setFilter]=useState('All'),[draft,setDraft]=useState({title:'',problem:'',solution:'',audience:'',impact:3,effort:3,stage:'New',notes:''}),[copied,setCopied]=useState(false)
  const save=(next:Idea[])=>{setIdeas(next);localStorage.setItem(KEY,JSON.stringify(next))}
- const add=(e:React.FormEvent)=>{e.preventDefault();if(!draft.title.trim())return;save([{...draft,id:crypto.randomUUID(),createdAt:new Date().toISOString()},...ideas]);setDraft({title:'',problem:'',solution:'',audience:'',impact:3,effort:3,stage:'New',notes:''});setForm(false)}
+ const add=(e:FormEvent)=>{e.preventDefault();if(!draft.title.trim())return;save([{...draft,id:crypto.randomUUID(),createdAt:new Date().toISOString()},...ideas]);setDraft({title:'',problem:'',solution:'',audience:'',impact:3,effort:3,stage:'New',notes:''});setForm(false)}
  const update=(id:string,stage:string)=>save(ideas.map(x=>x.id===id?{...x,stage}:x))
  const filtered=useMemo(()=>ideas.filter(x=>filter==='All'||x.stage===filter),[ideas,filter])
  const report=ideas.map(x=>[x.title,'Stage: '+x.stage,'Impact: '+x.impact+'/5 · Effort: '+x.effort+'/5','Problem: '+x.problem,'Solution: '+x.solution,'Audience: '+x.audience,'Notes: '+x.notes].join('\n')).join('\n\n')
