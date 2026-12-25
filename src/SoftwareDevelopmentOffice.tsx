@@ -4,7 +4,7 @@ import { Activity, ArrowUpRight, BadgeCheck, Bug, CheckCircle2, ChevronRight, Ci
 import { supabase } from './lib/supabase'
 import './software-development.css'
 
-type Project={id:string;name:string;type:string;repo:string;stack:string;status:string;notes:string}
+type Project={id:string;name:string;type:string;repo:string;vercelProjectId?:string;productionUrl?:string;stack:string;status:string;notes:string}
 type Quote={id:string;client:string;project:string;kind:string;amount:number;status:string;created:string}
 type Secret={id:string;name:string;env:string;service:string}
 type Review={id:string;project:string;area:string;finding:string;action:string;severity:string;done:boolean}
