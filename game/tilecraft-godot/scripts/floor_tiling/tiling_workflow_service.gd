@@ -47,9 +47,11 @@ static func seat_tile(bay: MeshInstance3D) -> Dictionary:
 		return {"ok": false, "message": "Fit tile spacers and set the grout joint before seating."}
 	var x := int(bay.get_meta("grid_x", 0))
 	var z := int(bay.get_meta("grid_z", 0))
-	var coverage := 86 + ((x * 7 + z * 11) % 15)
+	var attempt := int(bay.get_meta("coverage_rework_attempts", 0))
+	var coverage := mini(100, 86 + ((x * 7 + z * 11) % 15) + attempt * 5)
 	bay.set_meta("coverage", coverage)
 	if coverage < 90:
+		bay.set_meta("coverage_rework_attempts", attempt + 1)
 		bay.set_meta("tile_placed", false)
 		return {"ok": true, "installed": false, "coverage": coverage, "message": "HOLLOW SOUND — %d%% coverage. Lift tile, add adhesive and reset it." % coverage}
 	bay.set_meta("installed", true)
