@@ -17,8 +17,7 @@ const tabs=[['workspace','Research workspace'],['immersive','Live 3D laboratory'
 export default function ScienceResearchCentre({onClose}:{onClose:()=>void}){
  const [projects,setProjects]=useState<Project[]>(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')||starter}catch{return starter}})
  const [tab,setTab]=useState('workspace'),[selected,setSelected]=useState('starter-micro'),[query,setQuery]=useState(''),[newTitle,setNewTitle]=useState(''),[newField,setNewField]=useState('Microbiology'),[newQuestion,setNewQuestion]=useState(''),[showNew,setShowNew]=useState(false)
- const [experiment,setExperiment]=useState('Microbial growth model'),[temperature,setTemperature]=useState(37),[nutrient,setNutrient]=useState(70),[time,setTime]=useState(24)
- const [csvName,setCsvName]=useState(''),[rows,setRows]=useState<number[][]>([]),[headers,setHeaders]=useState<string[]>([]),[analysis,setAnalysis]=useState('')
+  const [csvName,setCsvName]=useState(''),[rows,setRows]=useState<number[][]>([]),[headers,setHeaders]=useState<string[]>([]),[analysis,setAnalysis]=useState('')
  const [citation,setCitation]=useState<Citation>({author:'',year:'',title:'',source:'',doi:''}),[citations,setCitations]=useState<Citation[]>([])
  const [saved,setSaved]=useState('Changes save automatically on this device.')
  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(projects));setSaved('Saved on this device · '+new Date().toLocaleTimeString())},[projects])
