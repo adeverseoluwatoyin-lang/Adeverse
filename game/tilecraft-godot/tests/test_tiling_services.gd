@@ -33,6 +33,9 @@ func _initialize() -> void:
 	assert(Modes.starting_page(Modes.CAREER) == "CONSTRUCTION")
 	assert(Modes.starting_page(Modes.FREE_BUILD) == "SITE")
 	assert(Modes.starting_page(Modes.BUSINESS) == "BUSINESS")
+	assert(not Modes.can_access_page(Modes.CAREER, "BUSINESS"))
+	assert(not Modes.can_access_page(Modes.FREE_BUILD, "BUSINESS"))
+	assert(Modes.can_access_page(Modes.BUSINESS, "BUSINESS"))
 
 	assert(Patterns.supported_patterns().size() == 6)
 	assert(Patterns.supported_patterns().has("Herringbone"))
