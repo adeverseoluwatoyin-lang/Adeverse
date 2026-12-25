@@ -367,7 +367,7 @@ func _build_player() -> void:
 	player_controller.set_script(PlayerControllerScript)
 	add_child(player_controller)
 	player_controller.call("configure", player, camera_pivot, character_left_leg, character_right_leg, character_left_arm, character_right_arm, camera_pitch)
-	var saved_data: Dictionary = GameplaySaveService.load_session()
+	var saved_data: Dictionary = GameplaySaveService.load_session(current_mode)
 	var saved_position: Variant = saved_data.get("player_position", null)
 	var saved_rotation: Variant = saved_data.get("player_rotation", null)
 	if saved_position is Vector3:
@@ -978,15 +978,21 @@ func _save_game_progress() -> void:
 		"selected_tool": selected_tool,
 		"environment": construction_sim.environment,
 		"material": construction_sim.material,
-		"pattern": construction_sim.pattern
+		"pattern": construction_sim.pattern,
+		"current_mode": current_mode,
+		"contract_accepted": contract_accepted,
+		"contract_revenue": contract_revenue,
+		"contract_cost": contract_cost,
+		"accepted_customer": accepted_customer,
+		"contract_reference": contract_reference
 	}
 	if is_instance_valid(player):
 		data["player_position"] = player.position
 		data["player_rotation"] = player.rotation
-	GameplaySaveService.save_session(data)
+	GameplaySaveService.save_session(data, current_mode)
 
 func _load_game_progress() -> void:
-	var saved_data: Dictionary = GameplaySaveService.load_session()
+	var saved_data: Dictionary = GameplaySaveService.load_session(current_mode)
 	if saved_data.is_empty():
 		return
 	var saved_bays: Array = saved_data.get("bays", [])
@@ -1022,6 +1028,11 @@ func _load_game_progress() -> void:
 		else:
 			bay.position.y = 0.015
 	selected_tool = str(saved_data.get("selected_tool", "BROOM"))
+	contract_accepted = bool(saved_data.get("contract_accepted", false))
+	contract_revenue = float(saved_data.get("contract_revenue", 0.0))
+	contract_cost = float(saved_data.get("contract_cost", 0.0))
+	accepted_customer = str(saved_data.get("accepted_customer", ""))
+	contract_reference = int(saved_data.get("contract_reference", 1001))
 
 func _get_target_bay() -> MeshInstance3D:
 	return TileTargetingService.get_target_bay(camera, player, get_world_3d(), tile_nodes, GRID_X, GRID_Z, TILE_SIZE)
