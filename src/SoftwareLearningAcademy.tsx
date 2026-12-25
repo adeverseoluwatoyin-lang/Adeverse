@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, CheckCircle2, ChevronRight, GraduationCap, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2, ChevronRight, GraduationCap, Search } from 'lucide-react'
 import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
 type Lesson={id:string;title:string;level:string;minutes:number;objective:string;content:string[];exercise:string}
 type Course={id:string;title:string;category:string;description:string;lessons:Lesson[]}
