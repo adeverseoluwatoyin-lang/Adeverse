@@ -93,9 +93,44 @@ func _build_crew_avatars() -> void:
 
 func _process(delta: float) -> void:
 	avatar_clock += delta
+	var active_orders := work_crew_service.get_orders()
 	for i in avatar_nodes.size():
-		if is_instance_valid(avatar_nodes[i]):
-			avatar_nodes[i].position.y = sin(avatar_clock * 1.5 + float(i) * 0.8) * 0.025
+		if not is_instance_valid(avatar_nodes[i]):
+			continue
+		var avatar := avatar_nodes[i]
+		var role_name := str(ROLES[i].name)
+		var destination := _crew_idle_position(i)
+		for order in active_orders:
+			if str(order.get("assigned_role", "")) == role_name and str(order.get("status", "")) == "in_progress":
+				destination = _crew_work_position(str(order.get("template_id", "")), i)
+				break
+		var target := Vector3(destination.x, 0.0, destination.z)
+		var current := Vector3(avatar.position.x, 0.0, avatar.position.z)
+		var next_position := current.move_toward(target, delta * 1.15)
+		avatar.position.x = next_position.x
+		avatar.position.z = next_position.z
+		avatar.position.y = sin(avatar_clock * 1.5 + float(i) * 0.8) * 0.025
+		if current.distance_to(target) > 0.08:
+			avatar.look_at(Vector3(target.x, avatar.position.y, target.z), Vector3.UP)
+
+func _crew_idle_position(index: int) -> Vector3:
+	var positions := [
+		Vector3(-3.55, 0.0, 2.7), Vector3(3.55, 0.0, 2.7),
+		Vector3(-3.55, 0.0, 0.0), Vector3(3.55, 0.0, 0.0),
+		Vector3(-3.55, 0.0, -2.7), Vector3(3.55, 0.0, -2.7),
+		Vector3(-1.1, 0.0, -3.65), Vector3(1.1, 0.0, -3.65)
+	]
+	return positions[index]
+
+func _crew_work_position(template_id: String, index: int) -> Vector3:
+	match template_id:
+		"sweep_floor":
+			return Vector3(-1.4 + float(index % 3) * 1.4, 0.0, 1.1)
+		"apply_adhesive":
+			return Vector3(0.0, 0.0, -0.4)
+		"install_tiles":
+			return Vector3(1.2, 0.0, 0.9)
+	return _crew_idle_position(index)
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
