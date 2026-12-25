@@ -9,6 +9,8 @@ const FloorQuality = preload("res://scripts/floor_tiling/floor_quality_service.g
 const Precision = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 const Cutting = preload("res://scripts/floor_tiling/tile_cutting_service.gd")
 const Grout = preload("res://scripts/floor_tiling/grout_workflow_service.gd")
+const WallLayout = preload("res://scripts/wall_tiling/wall_tile_layout_service.gd")
+const WallWorkflow = preload("res://scripts/wall_tiling/wall_tiling_workflow_service.gd")
 
 func _initialize() -> void:
 	var room := Measurements.floor_area(4.0, 5.0)
@@ -34,6 +36,31 @@ func _initialize() -> void:
 
 	assert(Patterns.supported_patterns().size() == 6)
 	assert(Patterns.supported_patterns().has("Herringbone"))
+
+	# Wall layouts use a vertical X/Y plane and independent wall workflow state.
+	assert(WallLayout.supported_patterns().has("Brick Bond"))
+	var wall_tile := Node3D.new()
+	WallLayout.apply_layout(wall_tile, 2, 1, 0.3, 0.6, "Brick Bond")
+	assert(is_equal_approx(wall_tile.position.x, 0.75))
+	assert(is_equal_approx(wall_tile.position.y, 0.6))
+	assert(is_equal_approx(wall_tile.position.z, 0.0))
+	WallLayout.apply_layout(wall_tile, 1, 1, 0.3, 0.6, "Diagonal")
+	assert(is_equal_approx(wall_tile.rotation.z, PI / 4.0))
+	wall_tile.free()
+
+	var wall_bay := Node3D.new()
+	assert(not WallWorkflow.prepare_surface(wall_bay).ok)
+	assert(WallWorkflow.inspect_substrate(wall_bay).ok)
+	assert(WallWorkflow.prepare_surface(wall_bay).ok)
+	assert(not WallWorkflow.prepare_surface(wall_bay).ok)
+	assert(WallWorkflow.apply_adhesive(wall_bay).ok)
+	assert(not WallWorkflow.place_tile(wall_bay).ok == false)
+	assert(WallWorkflow.place_tile(wall_bay).ok)
+	assert(not WallWorkflow.finish_tile(wall_bay, 12.0).ok)
+	assert(WallWorkflow.finish_tile(wall_bay, 3.0).ok)
+	assert(not WallWorkflow.finish_tile(wall_bay, 3.0).ok)
+	assert(float(wall_bay.get_meta("wall_joint_width_mm")) == 3.0)
+	wall_bay.free()
 	var bay := MeshInstance3D.new()
 	bay.set_meta("grid_x", 2)
 	bay.set_meta("grid_z", 2)
