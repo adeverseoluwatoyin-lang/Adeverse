@@ -14,7 +14,8 @@ export default function BusinessDocumentsStudio(){
  const saveDocs=(next:BusinessDocument[])=>{setDocs(next);localStorage.setItem(KEY,JSON.stringify(next))}
  const patch=(key:keyof BusinessDocument,value:any)=>setDraft(d=>d?{...d,[key]:value}:d)
  const subtotal=useMemo(()=>draft?.items.reduce((s,x)=>s+x.quantity*x.rate,0)||0,[draft])
- const taxableBase=Math.max(0,subtotal-Math.min(Math.max(0,draft?.discount||0),subtotal))\n const total=taxableBase+taxableBase*(draft?.tax||0)/100
+ const taxableBase=Math.max(0,subtotal-Math.min(Math.max(0,draft?.discount||0),subtotal))
+ const total=taxableBase+taxableBase*(draft?.tax||0)/100
  const start=(type:'Quotation'|'Invoice')=>{setDraft(fresh(type));setPreview(false)}
  const save=()=>{if(!draft)return;if(!draft.client.trim()||!draft.items.some(x=>x.description.trim()))return;const next=[draft,...docs.filter(x=>x.id!==draft.id)];saveDocs(next);setDraft(null);setPreview(false)}
  const open=(d:BusinessDocument)=>{setDraft({...d,items:d.items.map(x=>({...x}))});setPreview(false)}
