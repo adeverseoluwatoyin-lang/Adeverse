@@ -953,6 +953,7 @@ func _save_game_progress() -> void:
 			"tile_placed": bool(bay.get_meta("tile_placed", false)),
 			"installed": bool(bay.get_meta("installed", false)),
 			"coverage": int(bay.get_meta("coverage", 0)),
+			"coverage_rework_attempts": int(bay.get_meta("coverage_rework_attempts", 0)),
 			"level_checked": bool(bay.get_meta("level_checked", false)),
 			"level_ok": bool(bay.get_meta("level_ok", false)),
 			"alignment_deviation_mm": float(bay.get_meta("alignment_deviation_mm", 0.0)),
@@ -1007,8 +1008,8 @@ func _load_game_progress() -> void:
 	for i in tile_nodes.size():
 		var bay: MeshInstance3D = tile_nodes[i]
 		var saved: Dictionary = saved_bays[i]
-		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm", "tile_cut", "cut_width_mm", "offcut_width_mm", "cut_waste_m2", "cut_edge_deviation_mm", "grout_applied", "grout_cleaned", "grout_joint_width_mm", "grout_depth_mm"]:
-			bay.set_meta(key, saved.get(key, 0 if key == "coverage" else false))
+		for key in ["swept", "adhesive", "tile_placed", "installed", "coverage", "coverage_rework_attempts", "level_checked", "level_ok", "alignment_deviation_mm", "joint_deviation_mm", "joint_width_mm", "spacers_inserted", "levelling_clip_fitted", "lippage_mm", "tile_cut", "cut_width_mm", "offcut_width_mm", "cut_waste_m2", "cut_edge_deviation_mm", "grout_applied", "grout_cleaned", "grout_joint_width_mm", "grout_depth_mm"]:
+			bay.set_meta(key, saved.get(key, 0 if key in ["coverage", "coverage_rework_attempts"] else false))
 		if bay.get_meta("swept", false):
 			swept_count += 1
 		if bay.get_meta("adhesive", false):
