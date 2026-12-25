@@ -25,3 +25,19 @@
 .template-card-meta small{font-size:9px;color:#969baa}
 @media(max-width:900px){.template-centre-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:650px){.template-centre-entry{align-items:flex-start;flex-wrap:wrap}.template-centre-entry>strong{margin-left:58px}.template-centre-head{grid-template-columns:1fr;gap:12px}.template-centre-head>div,.template-centre-head>strong{grid-column:1;grid-row:auto}.template-centre-tools{grid-template-columns:1fr}.template-centre-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.template-card-preview{min-height:120px}.template-card-meta b{font-size:9px}}
+
+/* Distinct miniature art direction for the 10 template families */
+.template-card-preview{position:relative;isolation:isolate;border:1px solid #ffffff25}
+.template-card-preview::before,.template-card-preview::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.template-card-preview b,.template-card-preview small,.template-card-preview i{position:relative;z-index:1}
+.template-card-preview[data-variant="1"]::before{inset:6%;border:2px double currentColor;opacity:.55}
+.template-card-preview[data-variant="2"]::before{left:8%;right:8%;top:15%;height:2px;background:currentColor;box-shadow:0 5px 0 currentColor,0 115px 0 currentColor}
+.template-card-preview[data-variant="3"]::before{inset:0 auto 0 0;width:7%;background:currentColor;box-shadow:8px 0 18px #0002}
+.template-card-preview[data-variant="4"]::before{width:46%;aspect-ratio:1;left:27%;top:7%;border:2px solid currentColor;border-radius:50%;box-shadow:inset 0 0 0 5px transparent,inset 0 0 0 7px currentColor}
+.template-card-preview[data-variant="5"]::before{inset:-20%;background:repeating-linear-gradient(45deg,transparent 0 13px,currentColor 14px 15px);opacity:.14}
+.template-card-preview[data-variant="6"]::before{inset:8% 6%;border-top:3px solid currentColor;border-bottom:3px solid currentColor}
+.template-card-preview[data-variant="7"]::before{inset:8%;background-image:radial-gradient(currentColor 1px,transparent 1.5px);background-size:12px 12px;opacity:.2}
+.template-card-preview[data-variant="8"]::before{inset:5% 10%;border:2px solid currentColor;border-radius:48% 48% 0 0 / 22% 22% 0 0;opacity:.7}
+.template-card-preview[data-variant="9"]::before{left:7%;top:7%;width:22%;height:3px;background:currentColor;box-shadow:0 0 0 0 currentColor}
+.template-card-preview[data-variant="9"]::after{right:7%;bottom:7%;width:22%;height:3px;background:currentColor}
+.template-card-preview[data-variant="10"]::before{inset:12%;border:1px solid currentColor;box-shadow:0 0 0 5px transparent,0 0 0 6px currentColor}
