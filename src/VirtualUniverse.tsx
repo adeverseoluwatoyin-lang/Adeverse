@@ -1006,27 +1006,55 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    if(sessionError||!accessToken)throw new Error('Sign in to ADEVERSE to use persistent AI conversations. Your message remains saved locally.')
    const companionId=await ensureVirtualCompanion(character)
    if(!companionId)throw new Error('Could not verify your signed-in account.')
+   const ownerId=sessionData.session?.user.id
+   if(!ownerId)throw new Error('Your sign-in session expired. Sign in again to continue this conversation.')
+   const conversationStorageKey='adeverse-ai-character-conversation-'+ownerId+'-'+character.id
    let conversationId:string|null=null
-   try{conversationId=localStorage.getItem('adeverse-ai-character-conversation-'+character.id)}catch{}
-   const response=await fetch(import.meta.env.VITE_SUPABASE_URL+'/functions/v1/adeverse-ai',{
-    method:'POST',
-    headers:{'Content-Type':'application/json',Authorization:'Bearer '+accessToken,apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},
-    body:JSON.stringify({assistant_key:'virtual_friend',conversation_id:conversationId,companion_id:companionId,message})
-   })
-   if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload?.error||'AI request failed ('+response.status+').')}
-   if(!response.body)throw new Error('The AI response stream is unavailable.')
-   const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='';let answer='';let finished=false
-   while(true){
-    const {value,done}=await reader.read();if(done)break
-    buffer+=decoder.decode(value,{stream:true})
-    const rows=buffer.split('\\n');buffer=rows.pop()||''
-    for(const row of rows){if(!row.trim())continue;const packet=JSON.parse(row)
-     if(packet.type==='start'&&typeof packet.conversation_id==='string'){conversationId=packet.conversation_id;try{localStorage.setItem('adeverse-ai-character-conversation-'+character.id,packet.conversation_id)}catch{}}
+   try{conversationId=localStorage.getItem(conversationStorageKey)}catch{}
+   const controller=new AbortController()
+   const requestTimeout=window.setTimeout(()=>controller.abort(),65000)
+   let answer=''
+   let finished=false
+   try{
+    const response=await fetch(import.meta.env.VITE_SUPABASE_URL+'/functions/v1/adeverse-ai',{
+     method:'POST',
+     headers:{'Content-Type':'application/json',Authorization:'Bearer '+accessToken,apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},
+     body:JSON.stringify({assistant_key:'virtual_friend',conversation_id:conversationId,companion_id:companionId,message}),
+     signal:controller.signal
+    })
+    if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload?.error||'AI request failed ('+response.status+').')}
+    if(!response.body)throw new Error('The AI response stream is unavailable.')
+    const reader=response.body.getReader()
+    const decoder=new TextDecoder()
+    let buffer=''
+    const handlePacket=(row:string)=>{
+     if(!row.trim())return
+     let packet:any
+     try{packet=JSON.parse(row)}catch{throw new Error('The AI service returned an unreadable response. Please try again.')}
+     if(packet.type==='start'&&typeof packet.conversation_id==='string'){
+      conversationId=packet.conversation_id
+      try{localStorage.setItem(conversationStorageKey,packet.conversation_id)}catch{}
+     }
      if(packet.type==='delta'&&typeof packet.text==='string')answer+=packet.text
      if(packet.type==='done'){finished=true;if(typeof packet.answer==='string')answer=packet.answer}
      if(packet.type==='error')throw new Error(packet.error||'The AI response failed.')
     }
-   }
+    try{
+     while(true){
+      const {value,done}=await reader.read()
+      if(done)break
+      buffer+=decoder.decode(value,{stream:true})
+      const rows=buffer.split(/\\r?\\n/)
+      buffer=rows.pop()||''
+      for(const row of rows)handlePacket(row)
+     }
+     buffer+=decoder.decode()
+     if(buffer.trim())handlePacket(buffer)
+    }finally{reader.releaseLock()}
+   }catch(error){
+    if(controller.signal.aborted)throw new Error('The AI companion took too long to respond. Your message is saved; please try again.')
+    throw error
+   }finally{window.clearTimeout(requestTimeout)}
    if(!finished||!answer.trim())throw new Error('The AI response ended unexpectedly. Please try again.')
    const replyMessages=[...nextMessages,{from:character.name,text:answer.trim()}]
    setChatMessages(replyMessages);persistCharacterChat(character,replyMessages)
@@ -1241,7 +1269,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-reference-actions"><span className="vu-camera-indicator">◉ {cameraMode==='third'?'Third-person':'First-person'}</span><button onClick={()=>setSprint(v=>!v)} className={sprint?'active':''}>🏃 <small>{sprint?'Running':'Run'}</small></button><button onClick={switchCameraMode}>🎥 <small>Cam</small></button><button onClick={jumpAvatar}>⬆ <small>Jump</small></button><button onClick={()=>{if(selected)enterPlace(selected);else if(insidePlace)exitInterior();else setWorldInteraction('Tap a building or interactive object first, then use the action button.')}}>⚡ <small>Use</small></button></div>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={switchCameraMode}>{cameraMode==='third'?'First-person view':'Third-person view'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(17,14,19);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null);setCameraMode('third')}}><RotateCcw size={16}/> Reset view</button></div>
-   {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {relationshipProfile.emotion} · {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-relationship-stats"><span>Trust <b>{Math.round(relationshipProfile.trust)}%</b></span><span>Closeness <b>{Math.round(relationshipProfile.closeness)}%</b></span><span>Interactions <b>{relationshipProfile.interactionCount}</b></span></div>{relationshipProfile.memories.length>0&&<div className="vu-relationship-memories"><strong>RECENT EMOTIONAL MEMORIES</strong>{relationshipProfile.memories.slice(-3).reverse().map((memory,i)=><div key={memory.at+i}><span>{memory.emotion}</span><p>{memory.text}</p></div>)}</div>}<div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder={aiChatBusy?'Your companion is thinking…':'Write a message...'}/><button type="submit" disabled={aiChatBusy}>{aiChatBusy?'Thinking…':'Send'}</button></form><p className="vu-chat-disclaimer">Emotion model preview · feelings, trust, closeness and short memory are simulated locally on this device. Characters are fictional; this is not human consciousness or live AI dialogue.</p></aside>}
+   {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">AI-POWERED VIRTUAL CHARACTER</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {relationshipProfile.emotion} · {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-relationship-stats"><span>Trust <b>{Math.round(relationshipProfile.trust)}%</b></span><span>Closeness <b>{Math.round(relationshipProfile.closeness)}%</b></span><span>Interactions <b>{relationshipProfile.interactionCount}</b></span></div>{relationshipProfile.memories.length>0&&<div className="vu-relationship-memories"><strong>RECENT EMOTIONAL MEMORIES</strong>{relationshipProfile.memories.slice(-3).reverse().map((memory,i)=><div key={memory.at+i}><span>{memory.emotion}</span><p>{memory.text}</p></div>)}</div>}<div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder={aiChatBusy?'Your companion is thinking…':'Write a message...'}/><button type="submit" disabled={aiChatBusy}>{aiChatBusy?'Thinking…':'Send'}</button></form><p className="vu-chat-disclaimer">AI-generated conversation with account-backed chat history when signed in and the service is available. Characters are fictional, not conscious people. Browser speech tools provide speech input and read-aloud, not live voice calls.</p></aside>}
    {interactionPrompt&&<div className="vu-interaction-prompt"><span>{interactionPrompt}</span><button onClick={stopAvatarAction}>Stand up / Finish</button></div>}
    {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()} <small>WASD / ARROWS / JOYSTICK · WALK TO THE ENTRANCE TO EXIT</small></span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
