@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FilePlus2, FileText, Printer, Plus, Trash2, Copy, Eye, X, Save } from 'lucide-react'
+import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
 
 type LineItem={id:string;description:string;quantity:number;rate:number}
 type BusinessDocument={id:string;type:'Quotation'|'Invoice';number:string;template:string;company:string;companyEmail:string;companyPhone:string;companyAddress:string;client:string;clientEmail:string;clientAddress:string;project:string;issueDate:string;dueDate:string;currency:string;items:LineItem[];discount:number;tax:number;terms:string;payment:string;notes:string;status:string;createdAt:string}
@@ -11,7 +12,8 @@ const today=()=>new Date().toISOString().slice(0,10)
 const fresh=(type:'Quotation'|'Invoice'):BusinessDocument=>({id:crypto.randomUUID(),type,number:(type==='Quotation'?'QUO':'INV')+'-'+today().replaceAll('-','')+'-'+String(Date.now()).slice(-4),template:type==='Quotation'?'Software Project':'Classic Professional',company:'ADESHINA X / A&S Ifemide Creations',companyEmail:'',companyPhone:'',companyAddress:'',client:'',clientEmail:'',clientAddress:'',project:'',issueDate:today(),dueDate:'',currency:'NGN',items:[{id:crypto.randomUUID(),description:'Software development services',quantity:1,rate:0}],discount:0,tax:0,terms:type==='Quotation'?'This quotation is valid for 14 days. Work begins after written approval and any agreed deposit.':'Please make payment by the due date. Work or delivery terms are subject to the agreed project scope.',payment:'',notes:'',status:'Draft',createdAt:new Date().toISOString()})
 export default function BusinessDocumentsStudio(){
  const [docs,setDocs]=useState<BusinessDocument[]>(readDocs),[draft,setDraft]=useState<BusinessDocument|null>(null),[preview,setPreview]=useState(false),[filter,setFilter]=useState('All')
- const saveDocs=(next:BusinessDocument[])=>{setDocs(next);localStorage.setItem(KEY,JSON.stringify(next))}
+ useEffect(()=>{let alive=true;loadSdoCollection<BusinessDocument[]>('business-documents',KEY,readDocs()).then(v=>{if(alive)setDocs(v)});return()=>{alive=false}},[])
+ const saveDocs=(next:BusinessDocument[])=>{setDocs(next);void saveSdoCollection('business-documents',KEY,next)}
  const patch=(key:keyof BusinessDocument,value:any)=>setDraft(d=>d?{...d,[key]:value}:d)
  const subtotal=useMemo(()=>draft?.items.reduce((s,x)=>s+x.quantity*x.rate,0)||0,[draft])
  const taxableBase=Math.max(0,subtotal-Math.min(Math.max(0,draft?.discount||0),subtotal))
