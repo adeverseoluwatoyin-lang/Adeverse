@@ -13,6 +13,7 @@ import AcademicOffice from './AcademicOffice'
 import GPACentre from './GPACentre'
 import IslamicCentre from './IslamicCentre'
 import MedicineHealthCentre from './MedicineHealthCentre'
+import ScienceResearchCentre from './ScienceResearchCentre'
 import ADEVERSEAI from './ADEVERSEAI'
 import VirtualUniverse from './VirtualUniverse'
 import OrientationControl from './OrientationControl'
@@ -42,7 +43,7 @@ const departments: Department[] = [
   { name: 'Music Creation & Audio Production Centre', group: 'CREATIVE STUDIOS', description: 'Compose melodies, programme beats, play virtual instruments, record audio, mix projects and write original songs and creative work.', icon: AudioWaveform, status: 'Foundation', tone: 'violet' },
   { name: 'A&S Creations HQ', group: 'CREATIVE STUDIOS', description: 'A professional workspace for client projects, design and creative services.', icon: Sparkles, status: 'Foundation', tone: 'gold' },
   { name: 'Software Development Office', group: 'TECH & RESEARCH', description: 'Manage projects, code, integrations, client billing and secure releases.', icon: MonitorCog, status: 'Foundation', tone: 'cyan' },
-  { name: 'Science & Research Centre', group: 'TECH & RESEARCH', description: 'Explore scientific subjects, research workflows and virtual experiments.', icon: FlaskConical, status: 'Planned', tone: 'emerald' },
+  { name: 'Science & Research Centre', group: 'TECH & RESEARCH', description: 'Plan research projects, explore virtual experiments, analyse scientific data, organise literature and prepare research writing.', icon: FlaskConical, status: 'Foundation', tone: 'emerald' },
   { name: 'Medicine & Health Sciences', group: 'TECH & RESEARCH', description: 'A structured learning environment for anatomy, physiology, biomedical science, microbiology, pathology, pharmacology and public health.', icon: HeartHandshake, status: 'Foundation', tone: 'blue' },
   { name: 'Learning Academy', group: 'TECH & RESEARCH', description: 'Build knowledge through guided lessons, practice and revision.', icon: BookOpen, status: 'Planned', tone: 'indigo' },
   { name: 'Tiling Simulator & Virtual Tiling Career', group: 'REAL-WORLD SKILLS', description: 'Practise tile layouts, calculate materials, learn professional methods and manage tiling projects.', icon: Layers3, status: 'Foundation', tone: 'orange' },
@@ -78,6 +79,7 @@ function App() {
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
   const [medicineOpen, setMedicineOpen] = useState(false)
+  const [scienceOpen, setScienceOpen] = useState(false)
   const [softwareOfficeOpen, setSoftwareOfficeOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
@@ -122,6 +124,7 @@ function App() {
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'Medicine & Health Sciences') { setMedicineOpen(true); setNotice(''); return }
+    if (name === 'Science & Research Centre') { setScienceOpen(true); setNotice(''); return }
     if (name === 'Software Development Office') { setSoftwareOfficeOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
@@ -262,6 +265,7 @@ function App() {
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
       {medicineOpen && <MedicineHealthCentre onClose={() => setMedicineOpen(false)} />}
+      {scienceOpen && <ScienceResearchCentre onClose={() => setScienceOpen(false)} />}
       {softwareOfficeOpen && <SoftwareDevelopmentOffice onClose={() => setSoftwareOfficeOpen(false)} onOpenMusic={() => { setSoftwareOfficeOpen(false); setMusicStudioOpen(true) }} />}
       {aiOpen && <ADEVERSEAI onClose={() => setAiOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
