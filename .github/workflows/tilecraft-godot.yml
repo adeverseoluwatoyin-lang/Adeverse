@@ -38,6 +38,12 @@ jobs:
       - name: Run business simulation unit tests
         run: godot --headless --path game/tilecraft-godot --script res://tests/test_business_simulation.gd
 
+      - name: Run tiling service unit tests
+        run: godot --headless --path game/tilecraft-godot --script res://tests/test_tiling_services.gd
+
+      - name: Run work crew service unit tests
+        run: godot --headless --path game/tilecraft-godot --script res://tests/test_work_crew_service.gd
+
       - name: Run construction workflow unit tests
         run: godot --headless --path game/tilecraft-godot --script res://tests/test_construction_simulation.gd
 
