@@ -19,6 +19,16 @@ const organs = [
   { id:'bladder',name:'Urinary bladder',system:'Urinary',function:'Stores urine before it is expelled through the urethra.',pos:[0,-1.35,.16],scale:[.23,.2,.17],color:0xd8a8ad },
   { id:'spleen',name:'Spleen',system:'Lymphatic / immune',function:'Filters blood and supports immune responses to blood-borne antigens.',pos:[-.58,.18,.02],scale:[.13,.23,.13],color:0x88536a },
   { id:'thyroid',name:'Thyroid',system:'Endocrine',function:'Produces thyroid hormones that influence metabolic activity, growth and development.',pos:[0,1.82,.27],scale:[.19,.1,.1],color:0xc77b88 },
+
+  { id:'trachea',name:'Trachea',system:'Respiratory',function:'Conducts air between the larynx and bronchi; its cartilage helps keep the airway open.',pos:[0,1.48,.18],scale:[.095,.43,.09],color:0x8bbbc0 },
+  { id:'spinal-cord',name:'Spinal cord',system:'Nervous',function:'Carries sensory and motor signals between the brain and body and coordinates spinal reflexes.',pos:[0,.45,-.29],scale:[.075,1.42,.07],color:0xe8c98b },
+  { id:'esophagus',name:'Oesophagus',system:'Digestive',function:'Moves swallowed food and liquid from the pharynx to the stomach by coordinated peristalsis.',pos:[.08,.48,-.24],scale:[.09,.75,.08],color:0xc58b76 },
+  { id:'gallbladder',name:'Gallbladder',system:'Digestive',function:'Stores and concentrates bile produced by the liver and releases it into the small intestine.',pos:[-.25,-.02,.29],scale:[.09,.16,.08],color:0x78a77c },
+  { id:'adrenal-glands',name:'Adrenal glands',system:'Endocrine',function:'Paired glands above the kidneys produce hormones involved in stress responses, salt balance and metabolism.',pos:[-.32,-.22,-.02],scale:[.12,.08,.1],color:0xd6a64f },
+  { id:'thymus',name:'Thymus',system:'Lymphatic / immune',function:'Supports maturation of T lymphocytes, especially during childhood and adolescence.',pos:[0,1.42,.28],scale:[.2,.18,.08],color:0xb77d9d },
+  { id:'lymph-nodes',name:'Major lymph-node groups',system:'Lymphatic / immune',function:'Lymph nodes filter lymph and provide sites where immune cells encounter antigens.',pos:[0,.35,-.34],scale:[.34,.28,.06],color:0x75a98c },
+  { id:'skin',name:'Skin',system:'Integumentary',function:'Forms a protective barrier, limits water loss, supports sensation and contributes to thermoregulation.',pos:[0,.25,-.43],scale:[.72,1.45,.035],color:0xd9a18c },
+  { id:'bone-marrow',name:'Bone marrow',system:'Haematopoietic',function:'Red bone marrow is a major site of blood-cell production (haematopoiesis).',pos:[0,-.25,-.18],scale:[.13,.58,.08],color:0x9e5366 },
 ] as const
 const diseases = [
  {name:'Malaria',cause:'Plasmodium parasites transmitted by infected Anopheles mosquitoes',steps:['Vector inoculation','Liver-stage development','Red blood cell invasion and replication','Red-cell rupture and inflammatory response','Clinical features vary; severe disease can affect multiple organs'],organs:'Liver · blood · spleen · brain (in severe malaria)',note:'The parasite has a complex life cycle involving liver cells and red blood cells. The pathway is a simplified educational overview.'},
