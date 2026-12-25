@@ -114,6 +114,7 @@ func _ready() -> void:
 	wall_tiling = Node3D.new()
 	wall_tiling.name = "PlayableWallTiling"
 	wall_tiling.set_script(WallTilingPlayableScript)
+	wall_tiling.set("mode_name", current_mode)
 	add_child(wall_tiling)
 	_build_hud()
 	_apply_mode_start_page()
