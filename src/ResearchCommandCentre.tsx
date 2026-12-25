@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
-import {Activity,BrainCircuit,BookOpen,CheckCircle2,Download,FileUp,FolderOpen,Lightbulb,Plus,Search,ShieldCheck,Trash2,Users} from 'lucide-react'
+import {Activity,BrainCircuit,BookOpen,CheckCircle2,Download,FileUp,Lightbulb,Plus,Search,ShieldCheck,Trash2,Users} from 'lucide-react'
 import {supabase} from './lib/supabase'
 import './research-command.css'
 type Dept={name:string;scope:string;topics:string[];questions:string[]}
