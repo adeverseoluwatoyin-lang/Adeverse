@@ -186,3 +186,60 @@
 @media(max-width:480px){.ve-topbar{align-items:center}.ve-project-name{min-width:90px}.ve-project-resume{max-width:115px;min-width:90px;font-size:10px}.ve-top-actions{gap:4px}
 .ve-editor-main,.ve-editor-main.sidebar-collapsed{grid-template-rows:minmax(220px,1fr) 190px minmax(190px,auto)}.ve-stage{min-height:220px}.ve-timeline-panel{min-height:190px;padding:7px}.ve-inspector{min-height:190px}
 }
+
+
+/* Layout completion pass — AURA CUT: predictable panels and responsive timeline */
+.ve-editor{--ve-gap:8px;min-width:0}
+.ve-topbar{display:flex;align-items:center;min-width:0;gap:9px}
+.ve-project-name{flex:0 1 210px;min-width:110px}
+.ve-mode-tabs{min-width:0;scrollbar-width:thin;overscroll-behavior-x:contain}
+.ve-top-actions{display:flex;align-items:center;flex:0 0 auto;min-width:0;gap:6px}
+.ve-editor-main{min-width:0;min-height:0;grid-template-columns:245px minmax(320px,1fr) 260px;grid-template-rows:minmax(260px,1fr) 230px;gap:var(--ve-gap)}
+.ve-library,.ve-stage,.ve-inspector,.ve-timeline-panel{min-width:0;min-height:0}
+.ve-library-content,.ve-inspector,.ve-stage,.ve-timeline-panel{overscroll-behavior:contain}
+.ve-stage{display:flex;flex-direction:column}
+.ve-canvas{min-width:0;min-height:0}
+.ve-canvas-inner{max-width:100%;max-height:100%}
+.ve-timeline-panel{display:flex;flex-direction:column}
+.ve-timeline-scroll{min-width:0;flex:1;height:auto;overflow:auto;overscroll-behavior:contain}
+.ve-track-new{min-width:680px}
+.ve-editor-main button:focus-visible,.ve-topbar button:focus-visible{outline:2px solid #f0b45b;outline-offset:2px}
+@media(max-width:1100px){
+ .ve-topbar{flex-wrap:wrap}
+ .ve-mode-tabs{max-width:100%;flex:1 1 100%;order:5}
+ .ve-editor-main,.ve-editor-main.sidebar-collapsed{grid-template-columns:210px minmax(0,1fr);grid-template-rows:minmax(270px,1fr) 220px minmax(190px,auto);grid-template-areas:"library stage" "library timeline" "inspector inspector"}
+ .ve-inspector{max-height:none;min-height:190px}
+}
+@media(max-width:760px){
+ .ve-editor{height:100dvh;min-height:0;overflow:hidden}
+ .ve-topbar{margin:4px;gap:5px;padding:6px}
+ .ve-project-name{flex:1 1 110px;max-width:150px;min-width:90px}
+ .ve-project-resume{max-width:125px;min-width:90px}
+ .ve-top-actions{gap:4px;overflow-x:auto;max-width:100%}
+ .ve-top-actions button{flex:0 0 auto}
+ .ve-mode-tabs{order:6;width:100%;max-width:none;flex:1 0 100%;overflow-x:auto;flex-wrap:nowrap}
+ .ve-editor-main,.ve-editor-main.sidebar-collapsed{flex:1;min-height:0;grid-template-columns:48px minmax(0,1fr);grid-template-rows:minmax(250px,1fr) 205px minmax(185px,auto);grid-template-areas:"library stage" "timeline timeline" "inspector inspector";padding:0 5px 6px;gap:6px;overflow-y:auto;overflow-x:hidden}
+ .ve-library{grid-area:library;min-height:0}
+ .ve-library-nav{width:48px;flex:0 0 48px;padding:5px 3px}
+ .ve-library-nav button{min-height:42px}
+ .ve-library-content{padding:7px}
+ .ve-stage{grid-area:stage;min-height:250px}
+ .ve-timeline-panel{grid-area:timeline;min-height:205px;max-height:205px}
+ .ve-timeline-scroll{height:auto;min-height:0;overflow:auto}
+ .ve-inspector{grid-area:inspector;min-height:185px;max-height:none}
+ .ve-track-new{min-width:680px}
+ .ve-editor-main.sidebar-collapsed{grid-template-columns:48px minmax(0,1fr)}
+ .ve-editor-main.sidebar-collapsed .ve-library{width:48px}
+}
+@media(max-width:480px){
+ .ve-topbar{align-items:center}
+ .ve-topbar .ve-sidebar-toggle{width:30px;height:30px}
+ .ve-project-name{min-width:80px;max-width:120px;font-size:11px}
+ .ve-project-resume{min-width:78px;max-width:100px;font-size:9px;padding:6px}
+ .ve-top-actions button{padding:6px 7px;font-size:10px}
+ .ve-editor-main,.ve-editor-main.sidebar-collapsed{grid-template-rows:minmax(220px,1fr) 185px minmax(185px,auto)}
+ .ve-stage{min-height:220px}
+ .ve-timeline-panel{min-height:185px;max-height:185px;padding:6px}
+ .ve-inspector{min-height:185px}
+ .ve-library-nav button{min-height:38px;font-size:9px}
+}
