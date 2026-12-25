@@ -471,13 +471,15 @@ func _apply_mode_start_page() -> void:
 func _refresh_mode_objective() -> void:
 	if not is_instance_valid(mode_objective_label):
 		return
+	var wall_completed := int(wall_tiling.call("get_completed_count")) if is_instance_valid(wall_tiling) else 0
 	match current_mode:
 		"CAREER":
-			mode_objective_label.text = "CAREER OBJECTIVE: Complete the professional tiling workflow, pass inspection and build your reputation.\\nProgress: %d / 64 floor tiles installed." % installed
+			mode_objective_label.text = "CAREER · PROFESSIONAL TRADE PROGRESSION\\nFloor installation: %d/64  |  Wall installation: %d/24\\nNext: finish grout, pass quality inspection and complete handover." % [installed, wall_completed]
 		"FREE BUILD":
-			mode_objective_label.text = "FREE BUILD: Explore the site, choose an environment and experiment with construction tools. No career deadline."
+			mode_objective_label.text = "FREE BUILD · CREATIVE WORKSPACE\\n%s · %s · %s\\nExperiment with floor and wall layouts, materials and finishes. Projects save independently; no customer contract is required." % [construction_sim.environment, construction_sim.material, construction_sim.pattern]
 		"BUSINESS":
-			mode_objective_label.text = "BUSINESS OBJECTIVE: Prepare a customer quotation, accept a viable contract, manage stock and grow your company."
+			var contract_line := "No active customer contract." if not contract_accepted else "Contract #%d · %s · quoted %s" % [contract_reference, accepted_customer, _money(contract_revenue)]
+			mode_objective_label.text = "BUSINESS · COMPANY OPERATIONS\\nAvailable cash: %s\\n%s\\nNext: manage procurement, labour, costs and customer handover." % [_money(business_sim.cash), contract_line]
 		_:
 			mode_objective_label.text = "Follow the highlighted task and explore the site."
 
@@ -871,7 +873,7 @@ func _refresh_hud() -> void:
 	_refresh_mode_objective()
 	hud_label.text = "Installed: %d/64   Swept: %d/64   Adhesive: %d/64" % [installed, swept_count, adhesive_count]
 	status_label.text = "SELECTED TOOL: %s  |  %s" % [selected_tool, _tool_hint()]
-	help_label.text = "FLOOR: Broom → Level → Trowel → Tile → Mallet → Spacers → Grout → Clean → Inspect.\nWALL: aim at the back wall; Level → Broom (prepare) → Trowel → Tile → Grout.\nWASD move • Shift sprint • Mouse/right-side drag look • Left click/WORK interact • Esc release mouse"
+	help_label.text = "FLOOR: Broom → Level → Trowel → Tile → Mallet → Spacers → Grout → Clean → Inspect.\nWALL: aim at the back wall; Level → Broom → Trowel → Tile → Align / Clip → Inspect → Grout.\nWASD move • Shift sprint • Mouse/right-side drag look • Left click/WORK interact • Esc release mouse"
 
 func _tool_hint() -> String:
 	match selected_tool:
