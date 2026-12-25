@@ -3,7 +3,10 @@ extends Node3D
 
 const Workflow = preload("res://scripts/wall_tiling/wall_tiling_workflow_service.gd")
 const Layout = preload("res://scripts/wall_tiling/wall_tile_layout_service.gd")
-const SAVE_PATH := "user://tilecraft_wall_progress.cfg"
+var mode_name := "CAREER"
+
+func _save_path() -> String:
+	return "user://tilecraft_wall_%s_progress.cfg" % mode_name.strip_edges().to_lower().replace(" ", "_")
 const COLUMNS := 6
 const ROWS := 4
 const TILE_WIDTH := 0.60
@@ -108,11 +111,11 @@ func _save_progress() -> void:
 			state[key] = bay.get_meta(key, false)
 		states.append(state)
 	config.set_value("wall", "bays", states)
-	config.save(SAVE_PATH)
+	config.save(_save_path())
 
 func _load_progress() -> void:
 	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
+	if config.load(_save_path()) != OK:
 		return
 	var states: Array = config.get_value("wall", "bays", [])
 	if states.size() != wall_bays.size():
