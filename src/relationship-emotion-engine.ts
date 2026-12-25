@@ -8,6 +8,7 @@ export type RelationshipEmotion =
 
 export type RelationshipProfile = {
   emotion: RelationshipEmotion
+  userEmotion?: RelationshipEmotion
   mood: string
   intensity: number
   valence: number
@@ -21,7 +22,7 @@ export type RelationshipProfile = {
 
 const clamp = (n:number,min:number,max:number) => Math.max(min,Math.min(max,n))
 export const createRelationshipProfile = ():RelationshipProfile => ({
-  emotion:'curiosity', mood:'Curious', intensity:.35, valence:.15, arousal:.35,
+  emotion:'curiosity', userEmotion:'neutral', mood:'Curious', intensity:.35, valence:.15, arousal:.35,
   trust:10, closeness:5, interactionCount:0, lastInteraction:'',
   memories:[]
 })
@@ -82,23 +83,26 @@ export function processRelationshipMessage(
   const now=new Date().toISOString()
   const matches=signals.filter(([,pattern])=>pattern.test(message))
   const primary=matches[0]
-  const emotion:RelationshipEmotion=matches.length>1?'mixed':primary?.[0]||'neutral'
-  const mood=matches.length>1?'Mixed feelings':primary?.[3]||'Thoughtful'
-  const positive=['gratitude','joy','affection','pride','hope','calm','admiration','belonging','compassion','attraction'].includes(emotion)
-  const difficult=['sadness','anger','fear','anxiety','loneliness','disappointment','rejection','insecurity','guilt','disgust'].includes(emotion)
-  const intensity=clamp(.35+(matches.length? .3:0)+(message.length>100?.12:0),.2,.95)
+  const userEmotion:RelationshipEmotion=matches.length>1?'mixed':primary?.[0]||'neutral'
+  const positive=['gratitude','joy','affection','pride','hope','calm','admiration','belonging','compassion','attraction'].includes(userEmotion)
+  const difficult=['sadness','anger','fear','anxiety','loneliness','disappointment','rejection','insecurity','guilt','disgust'].includes(userEmotion)
+  // Keep the resident's emotional state separate from the emotion detected in the user's message.
+  const emotion:RelationshipEmotion=difficult?'compassion':positive?'joy':userEmotion==='curiosity'?'curiosity':userEmotion==='surprise'?'surprise':'neutral'
+  const mood=difficult?'Concerned':positive?'Warm':userEmotion==='curiosity'?'Curious':userEmotion==='surprise'?'Surprised':'Thoughtful'
+  const intensity=clamp(.3+(matches.length?.2:0)+(message.length>100?.1:0),.2,.85)
   const profile:RelationshipProfile={
     ...previous,
     emotion,
+    userEmotion,
     mood,
     intensity,
-    valence:clamp(previous.valence+(positive?.08:difficult?-.1:0),-1,1),
-    arousal:clamp(previous.arousal+(['anger','fear','anxiety','joy','mixed','surprise','attraction'].includes(emotion)?.12:-.04),0,1),
-    trust:clamp(previous.trust+(positive?1.5:difficult?-.15:message.length>12?.65:.2),0,100),
-    closeness:clamp(previous.closeness+(positive?1.2:difficult?.15:.35),0,100),
+    valence:clamp(previous.valence+(difficult?.025:positive?.06:.02),-1,1),
+    arousal:clamp(previous.arousal+(['joy','surprise','curiosity'].includes(emotion)?.04:-.015),0,1),
+    trust:clamp(previous.trust+.55,0,100),
+    closeness:clamp(previous.closeness+.45,0,100),
     interactionCount:previous.interactionCount+1,
     lastInteraction:now,
-    memories:[...previous.memories,{text:message.slice(0,180),emotion,at:now}].slice(-12)
+    memories:[...previous.memories,{text:message.slice(0,180),emotion:userEmotion,at:now}].slice(-12)
   }
   let reply=primary?.[2]||'I am listening. What is the part of that which matters most to you?'
   if(matches.length>1) reply='It sounds like a few feelings are arriving together. That can happen. Which feeling is strongest for you right now?'
