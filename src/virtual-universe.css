@@ -271,3 +271,10 @@
 .vu-region-buttons button small{font-size:8px;color:#a8bfd4;line-height:1.2}
 .vu-region-travel>p{font-size:9px;line-height:1.4;color:#bfd0e1;margin:8px 1px 0}
 @media(max-width:680px){.vu-region-travel{left:8px;top:72px;width:min(280px,calc(100vw - 16px));padding:9px}.vu-region-buttons button{padding:6px}.vu-region-buttons button span{font-size:9px}.vu-region-buttons button small{font-size:7px}}
+
+
+.vu-relationship-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0;padding:9px;border:1px solid rgba(142,190,220,.22);border-radius:12px;background:rgba(15,32,49,.62)}
+.vu-relationship-stats span{display:flex;flex-direction:column;gap:3px;color:#aebfce;font-size:10px;letter-spacing:.04em;text-transform:uppercase}
+.vu-relationship-stats b{color:#f3f7fb;font-size:15px;letter-spacing:0}
+.vu-chat-disclaimer{line-height:1.45}
+@media(max-width:520px){.vu-relationship-stats{gap:4px;padding:7px}.vu-relationship-stats b{font-size:13px}.vu-relationship-stats span{font-size:9px}}
