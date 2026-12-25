@@ -54,7 +54,7 @@ func _initialize() -> void:
 	assert(WallWorkflow.prepare_surface(wall_bay).ok)
 	assert(not WallWorkflow.prepare_surface(wall_bay).ok)
 	assert(WallWorkflow.apply_adhesive(wall_bay).ok)
-	assert(not WallWorkflow.place_tile(wall_bay).ok == false)
+	assert(not WallWorkflow.place_tile(wall_bay).ok)
 	assert(WallWorkflow.place_tile(wall_bay).ok)
 	assert(not WallWorkflow.finish_tile(wall_bay, 12.0).ok)
 	assert(WallWorkflow.finish_tile(wall_bay, 3.0).ok)
