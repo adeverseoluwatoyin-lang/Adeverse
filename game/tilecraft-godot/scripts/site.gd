@@ -96,6 +96,7 @@ var current_mode := "CAREER"
 var mode_objective_label: Label
 var cut_width_input: SpinBox
 var wall_tiling: Node
+var career_training_rewarded := false
 
 func _ready() -> void:
 	var start_config := ConfigFile.new()
@@ -459,6 +460,9 @@ func _build_gameplay_navigation(layer: CanvasLayer) -> void:
 	for page in ["SITE", "CONSTRUCTION", "BUSINESS", "AI TEAM"]:
 		var button := Button.new()
 		button.text = page
+		button.disabled = not ModeConfig.can_access_page(current_mode, page)
+		if button.disabled:
+			button.tooltip_text = "This office is available in Business Mode."
 		button.custom_minimum_size.y = 44
 		button.pressed.connect(func(): _show_gameplay_page(page))
 		menu.add_child(button)
@@ -474,7 +478,7 @@ func _refresh_mode_objective() -> void:
 	var wall_completed := int(wall_tiling.call("get_completed_count")) if is_instance_valid(wall_tiling) else 0
 	match current_mode:
 		"CAREER":
-			mode_objective_label.text = "CAREER · PROFESSIONAL TRADE PROGRESSION\\nFloor installation: %d/64  |  Wall installation: %d/24\\nNext: finish grout, pass quality inspection and complete handover." % [installed, wall_completed]
+			mode_objective_label.text = "CAREER · %s · %d XP · %d reputation\\nFloor installation: %d/64  |  Wall installation: %d/24\\nNext: finish grout, pass quality inspection and complete handover." % [construction_sim.career_level, construction_sim.career_xp, construction_sim.reputation, installed, wall_completed]
 		"FREE BUILD":
 			mode_objective_label.text = "FREE BUILD · CREATIVE WORKSPACE\\n%s · %s · %s\\nExperiment with floor and wall layouts, materials and finishes. Projects save independently; no customer contract is required." % [construction_sim.environment, construction_sim.material, construction_sim.pattern]
 		"BUSINESS":
@@ -484,6 +488,10 @@ func _refresh_mode_objective() -> void:
 			mode_objective_label.text = "Follow the highlighted task and explore the site."
 
 func _show_gameplay_page(page: String) -> void:
+	if not ModeConfig.can_access_page(current_mode, page):
+		if is_instance_valid(status_label):
+			status_label.text = "The Business Office is available only in Business Mode."
+		return
 	if is_instance_valid(gameplay_hud_panel):
 		gameplay_hud_panel.visible = page == "SITE" or page == "AI TEAM"
 	if is_instance_valid(construction_desk_panel):
@@ -988,7 +996,8 @@ func _save_game_progress() -> void:
 		"contract_revenue": contract_revenue,
 		"contract_cost": contract_cost,
 		"accepted_customer": accepted_customer,
-		"contract_reference": contract_reference
+		"contract_reference": contract_reference,
+		"career_training_rewarded": career_training_rewarded
 	}
 	if is_instance_valid(player):
 		data["player_position"] = player.position
@@ -1037,6 +1046,7 @@ func _load_game_progress() -> void:
 	contract_cost = float(saved_data.get("contract_cost", 0.0))
 	accepted_customer = str(saved_data.get("accepted_customer", ""))
 	contract_reference = int(saved_data.get("contract_reference", 1001))
+	career_training_rewarded = bool(saved_data.get("career_training_rewarded", false))
 
 func _get_target_bay() -> MeshInstance3D:
 	return TileTargetingService.get_target_bay(camera, player, get_world_3d(), tile_nodes, GRID_X, GRID_Z, TILE_SIZE)
@@ -1175,6 +1185,13 @@ func _run_final_inspection() -> void:
 		status_label.text += " Correct failed bays using ALIGN, SPACER or CLIP, then inspect again."
 		return
 	status_label.text += " Training floor approved for handover."
+	if current_mode == "CAREER" and not career_training_rewarded:
+		construction_sim.career_xp += 100
+		construction_sim.reputation += 5
+		construction_sim.call("_update_career")
+		construction_sim.save_state()
+		career_training_rewarded = true
+		status_label.text += " Career reward: +100 XP and +5 reputation."
 	if contract_accepted:
 		var deposit_rate: float = business_inputs["deposit"].value / 100.0
 		var final_balance := contract_revenue * (1.0 - deposit_rate)
