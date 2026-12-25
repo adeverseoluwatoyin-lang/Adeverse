@@ -4,7 +4,8 @@ import './science-research.css'
 import ImmersiveVirtualLab from './ImmersiveVirtualLab'
 import LiveChemistryLab from './LiveChemistryLab'
 import MedicalLaboratoryScienceLab from './MedicalLaboratoryScienceLab'
-import AdvancedScienceLabs from './AdvancedScienceLabs'\nimport ScientificResearchToolkit from './ScientificResearchToolkit'
+import AdvancedScienceLabs from './AdvancedScienceLabs'
+import ScientificResearchToolkit from './ScientificResearchToolkit'
 
 type Project={id:string;title:string;field:string;question:string;status:string;updated:string;notes:string}
 type Citation={author:string;year:string;title:string;source:string;doi:string}
