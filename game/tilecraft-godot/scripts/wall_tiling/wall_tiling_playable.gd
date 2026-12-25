@@ -26,7 +26,7 @@ func _ready() -> void:
 func _build_wall_grid() -> void:
 	var root := Node3D.new()
 	root.name = "WallTileGrid"
-	root.position = Vector3(-1.8, 0.42, -4.005)
+	root.position = Vector3(-1.8, 0.42, -3.72)
 	add_child(root)
 	for row in ROWS:
 		for column in COLUMNS:
