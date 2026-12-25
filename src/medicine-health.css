@@ -77,3 +77,27 @@
 .mh-saved-research article small{font-size:10px;color:#87949b}
 .mh-saved-research article b{margin-top:5px;color:#174b49}
 .mh-saved-research article p{white-space:pre-wrap}
+
+.mh-case-selector{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:15px 0}
+.mh-case-selector button{border:1px solid #dfe9e9;background:#fff;border-radius:12px;padding:13px;text-align:left;min-width:0}
+.mh-case-selector button.active{border-color:#087d70;background:#eef7f4;box-shadow:0 0 0 1px #087d70}
+.mh-case-selector span,.mh-case-selector small{display:block;font-size:9px;color:#087d70;font-weight:900;letter-spacing:.7px}
+.mh-case-selector b{display:block;color:#294752;font-size:12px;margin:7px 0;line-height:1.4}
+.mh-case-selector small{color:#829198;font-weight:600;letter-spacing:0}
+.mh-case>h4{margin:20px 0 8px;color:#174b49}
+.mh-case-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:13px 0}
+.mh-case-options button{padding:12px;border:1px solid #dce7e9;background:#fff;border-radius:10px;text-align:left;color:#405966;font-size:12px}
+.mh-case-options button.chosen{border-color:#087d70;background:#edf7f4;color:#075e54}
+.mh-case-feedback{padding:13px;border-radius:10px;background:#fff3e8;color:#875126;font-size:12px;line-height:1.65;margin:12px 0}
+.mh-case-feedback.correct{background:#eaf5f2;color:#17665b}
+.mh-quiz-toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;max-width:920px;margin:0 auto 14px;color:#71818c;font-size:12px}
+.mh-quiz-toolbar label{display:grid;gap:6px;font-weight:800;color:#31515c}
+.mh-quiz-toolbar select{border:1px solid #dce7e9;border-radius:9px;padding:10px 14px;background:#fff;color:#31515c}
+.mh-quiz-score button:disabled{opacity:.45;cursor:not-allowed}
+.mh-neural-track{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:18px;background:#f1f7f6;border-radius:13px}
+.mh-neural-node{padding:12px 14px;border:1px solid #d4e7e2;background:#fff;border-radius:10px;color:#17665b;font-size:11px;font-weight:900}
+.mh-neural-arrow{color:#087d70;font-weight:900}
+.mh-inflammation-meter{height:16px;border-radius:20px;background:#edf0f1;overflow:hidden;margin:18px 0}
+.mh-inflammation-meter i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#83c9a8,#e2b35e,#c66b70);transition:width .2s}
+@media(max-width:760px){.mh-case-selector{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mh-case-options{grid-template-columns:1fr}.mh-quiz-toolbar{align-items:stretch;flex-direction:column}.mh-neural-track{justify-content:center}}
