@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ClipboardCheck, Copy, Plus, Search, Trash2 } from 'lucide-react'
+import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
 type TestCase={id:string;title:string;area:string;steps:string;expected:string;status:'Not run'|'Pass'|'Fail'|'Blocked';actual:string;priority:string;createdAt:string}
 const KEY='adeverse-sdo-qa-cases'
 const starter:TestCase[]=[
@@ -13,7 +14,8 @@ const starter:TestCase[]=[
 const loadCases=():TestCase[]=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')||starter}catch{return starter}}
 export default function TestingQualityCentre(){
  const [cases,setCases]=useState<TestCase[]>(loadCases),[query,setQuery]=useState(''),[area,setArea]=useState('All'),[status,setStatus]=useState('All'),[showForm,setShowForm]=useState(false),[draft,setDraft]=useState({title:'',area:'Functional',steps:'',expected:'',priority:'Medium'}),[copied,setCopied]=useState(false)
- const persist=(next:TestCase[])=>{setCases(next);localStorage.setItem(KEY,JSON.stringify(next))}
+ useEffect(()=>{let alive=true;loadSdoCollection<TestCase[]>('qa-cases',KEY,starter).then(v=>{if(alive)setCases(v)});return()=>{alive=false}},[])
+ const persist=(next:TestCase[])=>{setCases(next);void saveSdoCollection('qa-cases',KEY,next)}
  const filtered=useMemo(()=>cases.filter(x=>(area==='All'||x.area===area)&&(status==='All'||x.status===status)&&(x.title+x.area+x.steps).toLowerCase().includes(query.toLowerCase())),[cases,area,status,query])
  const counts={total:cases.length,passed:cases.filter(x=>x.status==='Pass').length,failed:cases.filter(x=>x.status==='Fail').length,blocked:cases.filter(x=>x.status==='Blocked').length}
  const areas=['All',...Array.from(new Set(cases.map(x=>x.area)))]
