@@ -55,7 +55,7 @@ export default function PhotoEditingStudio({onClose}:{onClose:()=>void}){
   const capacity=Math.max(0,4-existingIds.length)
   const batch=Array.from(files).filter(x=>x.type.startsWith('image/')).slice(0,append?capacity:4)
   if(!batch.length){setMessage(append?'A collage can contain up to four photos.':'Choose image files.');return}
-  if(!append){setStudioView('editor');setFile(batch[0]);setSourceGalleryId('');setCurrentProjectId('');setS(initial);setLayers([]);setSelectedLayerId('');setHistory([]);setFuture([]);setCollageFiles(batch);setCollageGalleryIds([]);setS(old=>old.template?old:initial)}
+  if(!append){setStudioView('editor');setFile(batch[0]);setSourceGalleryId('');setCurrentProjectId('');setS(old=>old.template?old:initial);setLayers([]);setSelectedLayerId('');setHistory([]);setFuture([]);setCollageFiles(batch);setCollageGalleryIds([])}
   try{
    const saved=[]
    for(const image of batch)saved.push(await saveBlobToGallery(image,image.name))
