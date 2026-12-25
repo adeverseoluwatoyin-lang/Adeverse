@@ -3,7 +3,12 @@ import type { FormEvent } from 'react'
 import { Activity, ArrowUpRight, BadgeCheck, BookOpen, Bug, CheckCircle2, ClipboardCheck, Database, ChevronRight, CircleDollarSign, Cloud, Code2, FolderGit2, Image, KeyRound, LayoutDashboard, LockKeyhole, Music2, Plus, ReceiptText, Search, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './software-development.css'
-import BusinessDocumentsStudio from './BusinessDocumentsStudio'\nimport AIDebuggingLab from './AIDebuggingLab'\nimport DatabaseArchitect from './DatabaseArchitect'\nimport TestingQualityCentre from './TestingQualityCentre'\nimport APIIntegrationLab from './APIIntegrationLab'\nimport DocumentationCentre from './DocumentationCentre'
+import BusinessDocumentsStudio from './BusinessDocumentsStudio'
+import AIDebuggingLab from './AIDebuggingLab'
+import DatabaseArchitect from './DatabaseArchitect'
+import TestingQualityCentre from './TestingQualityCentre'
+import APIIntegrationLab from './APIIntegrationLab'
+import DocumentationCentre from './DocumentationCentre'
 
 type Project={id:string;name:string;type:string;repo:string;vercelProjectId?:string;productionUrl?:string;stack:string;status:string;notes:string}
 type Quote={id:string;client:string;project:string;kind:string;amount:number;status:string;created:string}
