@@ -1,6 +1,6 @@
 // Supabase Edge Function: software-office-gateway
-// Configure GITHUB_TOKEN, VERCEL_TOKEN, OPENROUTER_API_KEY and
-// SOFTWARE_OFFICE_OWNER_USER_ID as Edge Function secrets.
+// Configure GITHUB_TOKEN, VERCEL_TOKEN, OPENROUTER_API_KEY, GROQ_API_KEY and
+// SOFTWARE_OFFICE_OWNER_USER_ID as Edge Function secrets. Optional model overrides: OPENROUTER_MODEL, GROQ_MODEL.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
@@ -79,27 +79,59 @@ Deno.serve(async (req) => {
   }
 
   if (input.action === "ai_assist") {
-    const apiKey = Deno.env.get("OPENROUTER_API_KEY");
-    if (!apiKey) return reply({ error: "AI assistant is not configured. Add OPENROUTER_API_KEY to Supabase Edge Function secrets." }, 503);
     const prompt = (input.prompt || "").trim();
     if (!prompt) return reply({ error: "Enter a question or development task." }, 400);
+    const requestedProvider = (input.provider || "auto").toLowerCase();
+    if (!["auto", "groq", "openrouter"].includes(requestedProvider)) {
+      return reply({ error: "Choose auto, Groq or OpenRouter as the AI provider." }, 400);
+    }
     const history = (input.history || []).filter((m) => ["user", "assistant"].includes(m.role) && typeof m.content === "string").slice(-10);
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "HTTP-Referer": "https://adeverse.vercel.app", "X-Title": "ADEVERSE Software Engineering Office" },
-      body: JSON.stringify({
-        model: Deno.env.get("OPENROUTER_MODEL") || "openai/gpt-4o-mini",
-        messages: [
-          { role: "system", content: "You are ADESHINA X, a senior software engineering assistant inside ADEVERSE. Give accurate, practical React, TypeScript, Supabase, SQL, GitHub, Vercel, testing and security guidance. Never claim to have inspected a repository, run code, deployed an app, or changed a database unless the tool result proves it. Flag destructive SQL and security risks. Give copy-ready code when useful." },
-          ...history,
-          { role: "user", content: prompt },
-        ],
-        temperature: 0.25,
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) return reply({ error: data.error?.message || `AI provider request failed (${response.status}).` }, response.status);
-    return reply({ answer: data.choices?.[0]?.message?.content || "The AI provider returned an empty response.", model: data.model });
+    const messages = [
+      { role: "system", content: "You are ADESHINA X, a senior software engineering assistant inside ADEVERSE. Give accurate, practical React, TypeScript, Supabase, SQL, GitHub, Vercel, testing and security guidance. Never claim to have inspected a repository, run code, deployed an app, or changed a database unless the tool result proves it. Flag destructive SQL and security risks. Give copy-ready code when useful." },
+      ...history,
+      { role: "user", content: prompt },
+    ];
+    const providers = requestedProvider === "auto" ? ["groq", "openrouter"] : [requestedProvider];
+    const failures: string[] = [];
+    for (const provider of providers) {
+      const apiKey = Deno.env.get(provider === "groq" ? "GROQ_API_KEY" : "OPENROUTER_API_KEY");
+      if (!apiKey) {
+        failures.push(provider + " is not configured.");
+        continue;
+      }
+      const endpoint = provider === "groq"
+        ? "https://api.groq.com/openai/v1/chat/completions"
+        : "https://openrouter.ai/api/v1/chat/completions";
+      const model = provider === "groq"
+        ? (Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b")
+        : (Deno.env.get("OPENROUTER_MODEL") || "openrouter/free");
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      };
+      if (provider === "openrouter") {
+        headers["HTTP-Referer"] = "https://adeverse.vercel.app";
+        headers["X-Title"] = "ADEVERSE Software Engineering Office";
+      }
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ model, messages, temperature: 0.25 }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          const answer = data.choices?.[0]?.message?.content;
+          if (answer) return reply({ answer, provider, model: data.model || model, fallback_used: requestedProvider === "auto" && provider !== providers[0] });
+          failures.push(provider + " returned an empty response.");
+        } else {
+          failures.push(provider + " returned " + response.status + ": " + (data.error?.message || "request failed"));
+        }
+      } catch (error) {
+        failures.push(provider + " request failed: " + (error instanceof Error ? error.message : "network error"));
+      }
+    }
+    return reply({ error: "No configured AI provider completed the request. " + failures.join(" | ") }, 502);
   }
 
   return reply({ error: "Unknown action." }, 400);
