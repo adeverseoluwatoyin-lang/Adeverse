@@ -111,11 +111,15 @@ func try_use(camera: Camera3D, actor: CharacterBody3D, tool_name: String) -> boo
 	_save_progress()
 	return true
 
-func _update_progress_label() -> void:
+func get_completed_count() -> int:
 	var completed := 0
 	for bay in wall_bays:
 		if bool(bay.get_meta("wall_installed", false)):
 			completed += 1
+	return completed
+
+func _update_progress_label() -> void:
+	var completed := get_completed_count()
 	if is_instance_valid(progress_label):
 		progress_label.text = "WALL TILING · %d/%d FINISHED" % [completed, COLUMNS * ROWS]
 
