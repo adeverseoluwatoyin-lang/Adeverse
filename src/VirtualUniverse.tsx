@@ -976,7 +976,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   setChatMessages(history.length?history:[{from:character.name,text:character.greeting}])
  }
  const persistCharacterChat=(character:VirtualCharacter,messages:{from:string;text:string}[])=>{
-  try{localStorage.setItem('adeverse-relationship-chat-'+character.id,JSON.stringify(messages.slice(-100)))}catch{}
+  try{localStorage.setItem('adeverse-relationship-chat-'+character.id,JSON.stringify(messages.slice(-100)));localStorage.setItem('adeverse-relationship-chat-updated-'+character.id,String(Date.now()));window.dispatchEvent(new CustomEvent('adeverse:relationship-chat-updated',{detail:{personId:character.id}}))}catch{}
  }
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
