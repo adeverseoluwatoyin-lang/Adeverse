@@ -22,7 +22,7 @@ type AIAction={type:'set_look'|'adjust'|'set_template'|'set_text'|'add_layer'|'u
 function parseAI(raw:string):{message:string;actions:AIAction[]}|null{const clean=raw.replace(/```(?:json)?/g,'').trim(),a=clean.indexOf('{'),b=clean.lastIndexOf('}');if(a<0||b<=a)return null;try{const v=JSON.parse(clean.slice(a,b+1));if(typeof v.message!=='string'||!Array.isArray(v.actions))return null;return{message:v.message,actions:v.actions.filter((x:any)=>x&&['set_look','adjust','set_template','set_text','add_layer','update_layer','delete_layer'].includes(x.type)).slice(0,12)}}catch{return null}}
 export default function PhotoEditingStudio({onClose}:{onClose:()=>void}){
  const [studioView,setStudioView]=useState<'import'|'editor'>('import')
- const [toolDockOpen,setToolDockOpen]=useState(true),[sidebarOpen,setSidebarOpen]=useState(true),[activeDockTool,setActiveDockTool]=useState('filters')
+ const [toolDockOpen,setToolDockOpen]=useState(true),[sidebarOpen,setSidebarOpen]=useState(true),[activeDockTool,setActiveDockTool]=useState('adjust')
  const [file,setFile]=useState<File|null>(null),[url,setUrl]=useState(''),[s,setS]=useState<EditorState>(initial),[format,setFormat]=useState('image/png'),[message,setMessage]=useState('')
  const [history,setHistory]=useState<EditorState[]>([]),[future,setFuture]=useState<EditorState[]>([])
  const [layers,setLayers]=useState<DesignLayer[]>([]),[selectedLayerId,setSelectedLayerId]=useState('')
@@ -118,8 +118,7 @@ export default function PhotoEditingStudio({onClose}:{onClose:()=>void}){
   if(cw/ch>ratio)cw=ch*ratio;else ch=cw/ratio
   const t=templates.find(x=>x[0]===s.template),scale=t?Math.min(t[2]/cw,t[3]/ch):Math.min(1,1800/Math.max(cw,ch)),mw=t?.[2]??Math.round(cw*scale),mh=t?.[3]??Math.round(ch*scale),w=cw*scale,h=ch*scale;c.width=mw;c.height=mh
   const ctx=c.getContext('2d');if(!ctx)return
-  const raw=selected[3].match(/[a-z-]+([^)]*)/g)??[]
-  const fx=raw.map(v=>{const m=v.match(/^([a-z-]+)(([-d.]+)(.*))$/);if(!m)return v;const n=Number(m[2]);return m[1]+'('+(1+(n-1)*s.intensity/100)+m[3]+')'}).join(' ')
+  const fx=scaleFilterStrength(selected[3]||'none',s.intensity)
   ctx.save();ctx.translate(mw/2,mh/2);ctx.rotate(s.rotation*Math.PI/180);ctx.scale(s.flip?-1:1,1)
   const effectCss=scaleFilterStrength(effects.find(x=>x[0]===s.effect)?.[2]||'none',s.intensity);ctx.filter=[fx,effectCss,'brightness('+Math.max(0,s.brightness+s.exposure)+'%)','contrast('+s.contrast+'%)','saturate('+s.saturation+'%)','sepia('+Math.abs(s.warmth)/200+')','blur('+s.blur+'px)'].join(' ')
   if(imgs.length>1){ctx.restore();ctx.save();ctx.translate(mw/2,mh/2);ctx.rotate(s.rotation*Math.PI/180);ctx.scale(s.flip?-1:1,1);const gap=Math.max(8,Math.round(Math.min(mw,mh)*.012)),cols=collageLayout==='vertical'?1:collageLayout==='horizontal'?imgs.length:2,rows=Math.ceil(imgs.length/cols),slotW=(mw-gap*(cols+1))/cols,slotH=(mh-gap*(rows+1))/rows;imgs.forEach((photo,i)=>{const col=collageLayout==='vertical'?0:collageLayout==='horizontal'?i:i%cols,row=collageLayout==='horizontal'?0:Math.floor(i/cols),x=gap+col*(slotW+gap),y=gap+row*(slotH+gap);ctx.save();ctx.filter=[fx,effectCss,'brightness('+Math.max(0,s.brightness+s.exposure)+'%)','contrast('+s.contrast+'%)','saturate('+s.saturation+'%)','sepia('+Math.abs(s.warmth)/200+')','blur('+s.blur+'px)'].join(' ');const r=photo.naturalWidth/photo.naturalHeight,box=slotW/slotH;let sw=photo.naturalWidth,sh=photo.naturalHeight;if(r>box)sw=sh*box;else sh=sw/box;ctx.drawImage(photo,(photo.naturalWidth-sw)/2,(photo.naturalHeight-sh)/2,sw,sh,x-mw/2,y-mh/2,slotW,slotH);ctx.restore()})}else{const sx=(img.naturalWidth-cw)/2,sy=(img.naturalHeight-ch)/2;ctx.drawImage(img,sx,sy,cw,ch,-w/2,-h/2,w,h)}ctx.restore();ctx.filter='none'
