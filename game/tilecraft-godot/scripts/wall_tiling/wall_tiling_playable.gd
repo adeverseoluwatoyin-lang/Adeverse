@@ -16,6 +16,7 @@ const MAX_DISTANCE := 9.0
 
 var wall_bays: Array[MeshInstance3D] = []
 var progress_label: Label3D
+var action_label: Label3D
 
 func _ready() -> void:
 	_build_wall_grid()
@@ -57,6 +58,13 @@ func _build_wall_grid() -> void:
 	progress_label.outline_size = 8
 	progress_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	root.add_child(progress_label)
+	action_label = Label3D.new()
+	action_label.text = "LEVEL → BROOM → TROWEL → TILE → ALIGN / CLIP → INSPECT → GROUT"
+	action_label.position = Vector3(0.0, -0.28, 0.04)
+	action_label.font_size = 18
+	action_label.outline_size = 5
+	action_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	root.add_child(action_label)
 
 func try_use(camera: Camera3D, actor: CharacterBody3D, tool_name: String) -> bool:
 	if not is_instance_valid(camera) or not is_instance_valid(actor):
@@ -84,12 +92,21 @@ func try_use(camera: Camera3D, actor: CharacterBody3D, tool_name: String) -> boo
 			if bool(result.get("ok", false)):
 				bay.material_override = _surface_material(Color("#e5e1d8"))
 				bay.position.z = 0.025
+		"ALIGN":
+			result = Workflow.correct_alignment(bay)
+		"CLIP":
+			result = Workflow.apply_levelling_clip(bay)
+		"INSPECT":
+			result = Workflow.assess_quality(bay)
+			result["message"] = str(result.get("message", "Wall inspection unavailable.")) + (" " + ", ".join(PackedStringArray(result.get("issues", []))) if not bool(result.get("passed", false)) else "")
 		"GROUT":
 			result = Workflow.finish_tile(bay, 3.0)
 			if bool(result.get("ok", false)):
 				bay.material_override = _surface_material(Color("#c9c5bb"))
 		_:
 			return true
+	if is_instance_valid(action_label):
+		action_label.text = str(result.get("message", "Wall task attempted."))
 	_update_progress_label()
 	_save_progress()
 	return true
@@ -107,7 +124,7 @@ func _save_progress() -> void:
 	var states: Array[Dictionary] = []
 	for bay in wall_bays:
 		var state: Dictionary = {}
-		for key in ["wall_inspected", "wall_substrate_ok", "wall_prepared", "wall_adhesive", "wall_tile_placed", "wall_joint_width_mm", "wall_grouted", "wall_installed"]:
+		for key in ["wall_inspected", "wall_substrate_ok", "wall_prepared", "wall_adhesive", "wall_tile_placed", "wall_coverage_percent", "wall_alignment_deviation_mm", "wall_lippage_mm", "wall_joint_width_mm", "wall_clip_fitted", "wall_grouted", "wall_installed"]:
 			state[key] = bay.get_meta(key, false)
 		states.append(state)
 	config.set_value("wall", "bays", states)
@@ -130,6 +147,8 @@ func _load_progress() -> void:
 			bay.material_override = _surface_material(Color("#e5e1d8"))
 		if bool(bay.get_meta("wall_installed", false)):
 			bay.material_override = _surface_material(Color("#c9c5bb"))
+	if is_instance_valid(action_label):
+		action_label.text = "Loaded saved wall project. Continue the installation sequence."
 
 func _surface_material(colour: Color) -> Material:
 	var material := StandardMaterial3D.new()
