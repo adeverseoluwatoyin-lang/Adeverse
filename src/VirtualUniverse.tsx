@@ -8,6 +8,7 @@ import VirtualSocietyPanel from './VirtualSocietyPanel'
 import VirtualEconomyPanel from './VirtualEconomyPanel'
 import {loadSociety} from './virtual-society'
 import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
+import {createRelationshipProfile,loadRelationshipProfile,saveRelationshipProfile,processRelationshipMessage,type RelationshipProfile} from './relationship-emotion-engine'
 
 type Place = { id:string; title:string; subtitle:string; description:string; position:[number,number,number]; colour:number }
 type VirtualCharacter = {id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string}
@@ -625,6 +626,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const [chatMessages,setChatMessages]=useState<{from:string;text:string}[]>([])
  const [chatDraft,setChatDraft]=useState('')
  const [characterMood,setCharacterMood]=useState('Curious')
+ const [relationshipProfile,setRelationshipProfile]=useState<RelationshipProfile>(()=>createRelationshipProfile())
  const moodRef=useRef('Curious')
  const updateMood=(mood:string)=>{moodRef.current=mood;setCharacterMood(mood)}
  const [guestToInvite,setGuestToInvite]=useState('amara')
@@ -873,18 +875,18 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    npcMeshes.forEach((n,i)=>{const c=characters[i],target=routineTargets[i];if(t>target.next||target.phase!==worldHour){const destination=routineDestination(c,i,worldHour,target.step,String(n.root.userData.societyStatus||c.status||'stranger'));target.x=destination.x;target.z=destination.z;target.next=t+9+(i%5)*1.7;target.phase=worldHour;target.step++}
    const vx=target.x-n.root.position.x,vz=target.z-n.root.position.z,dist=Math.hypot(vx,vz),walking=dist>.18,speed=1.05
    if(walking){n.root.position.x+=vx/dist*speed*delta;n.root.position.z+=vz/dist*speed*delta;n.root.rotation.y=Math.atan2(vx,vz)}
-   const mood=moodRef.current,ara=n.root.userData.araCharacter as any,araMixer=n.root.userData.araMixer as THREE.AnimationMixer|undefined,locomotion=n.root.userData.araLocomotion as {speed:number}|undefined
+   const mood=String(n.root.userData.relationshipMood||'Curious'),ara=n.root.userData.araCharacter as any,araMixer=n.root.userData.araMixer as THREE.AnimationMixer|undefined,locomotion=n.root.userData.araLocomotion as {speed:number}|undefined
    if(ara&&araMixer&&locomotion){
     n.root.position.y=0;locomotion.speed=walking?speed:0;araMixer.update(delta);ara.update(delta)
-    if(n.root.userData.lastMood!==mood){ara.setExpression(mood==='Excited'?'happy':mood==='Empathetic'?'sad':mood==='Curious'?'surprised':'laughing');n.root.userData.lastMood=mood}
+    if(n.root.userData.lastMood!==mood){ara.setExpression(/joy|happy|grateful|proud|affection/i.test(mood)?'happy':/sad|concern|frustrat|reflect/i.test(mood)?'sad':/curious|thoughtful|nostalgic/i.test(mood)?'surprised':'laughing');n.root.userData.lastMood=mood}
     if(n.root.position.distanceTo(player.position)<5)ara.lookAt(player.position);else ara.lookAt(null)
     return
    }
    n.root.position.y=Math.sin(t*1.7+i)*.035
-   const gesture=mood==='Excited'?Math.sin(t*5+i)*.28:mood==='Empathetic'?.16+Math.sin(t*1.2+i)*.035:Math.sin(t*1.8+i)*.08
+   const gesture=/joy|happy|proud|affection|hope/i.test(mood)?Math.sin(t*5+i)*.28:/sad|concern|gentle|reflect/i.test(mood)?.16+Math.sin(t*1.2+i)*.035:/frustrat|angry/i.test(mood)?Math.sin(t*3+i)*.22:Math.sin(t*1.8+i)*.08
    n.armL.rotation.z=gesture-.12+(walking?Math.sin(t*8+i)*.13:0);n.armR.rotation.z=-gesture+.12-(walking?Math.sin(t*8+i)*.13:0)
    n.legs[0].rotation.x=walking?Math.sin(t*8+i)*.32:0;n.legs[1].rotation.x=walking?-Math.sin(t*8+i)*.32:0
-   n.head.rotation.y=Math.sin(t*.8+i)*.09+(mood==='Curious'?.12:0);n.root.rotation.z=mood==='Excited'?Math.sin(t*3+i)*.035:0
+   n.head.rotation.y=Math.sin(t*.8+i)*.09+(/curious|thoughtful/i.test(mood)?.12:0);n.root.rotation.z=/joy|happy|proud/i.test(mood)?Math.sin(t*3+i)*.035:0
   });controls.update();renderer.render(scene,camera)}
   animate()
   const resize=()=>{if(!host.current)return;camera.aspect=host.current.clientWidth/host.current.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.current.clientWidth,host.current.clientHeight)}
@@ -945,8 +947,13 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   void rebuild()
   return()=>{cancelled=true}
  },[avatarOutfit,wardrobeMode,avatarTop,avatarBottom,avatarFootwear])
+ const applyResidentEmotion=(character:VirtualCharacter,mood:string)=>{
+  const resident=engine.current?.characters.find(n=>n.root.userData.characterId===character.id)
+  if(resident)resident.root.userData.relationshipMood=mood
+ }
  const openCharacterChat=(character:VirtualCharacter)=>{
-  setActiveCharacter(character);setChatDraft('');updateMood('Curious')
+  setActiveCharacter(character);setChatDraft('')
+  const profile=loadRelationshipProfile(character.id);setRelationshipProfile(profile);updateMood(profile.mood||'Curious');applyResidentEmotion(character,profile.mood||'Curious')
   let history:{from:string;text:string}[]=[]
   try{const saved=localStorage.getItem('adeverse-relationship-chat-'+character.id);if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))history=parsed.filter((m:any)=>m&&typeof m.from==='string'&&typeof m.text==='string').slice(-100)}}catch{}
   setChatMessages(history.length?history:[{from:character.name,text:character.greeting}])
@@ -957,14 +964,10 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
   setChatMessages(m=>{const next=[...m,{from:'You',text:message}];persistCharacterChat(activeCharacter,next);return next});setChatDraft('')
-  updateMood(/happy|great|excited|love|wonderful|thank/i.test(message)?'Excited':/sad|bad|hurt|angry|difficult|sorry|stress/i.test(message)?'Empathetic':'Curious')
-  const lower=message.toLowerCase()
-  let reply='That is interesting. Tell me a little more — I would like to understand what you mean.'
-  if(lower.includes('how are you')){reply='I am doing well, thank you for asking! What has been the best part of your day?';updateMood('Joyful')}
-  else if(lower.includes('name'))reply='I am '+activeCharacter.name+'. '+activeCharacter.personality+'. It is nice to meet you!'
-  else if(lower.includes('music'))reply='I enjoy discovering music from different places. What have you been listening to lately?'
-  else if(lower.includes('where'))reply='We can explore the Social & Connection District together. Which destination interests you?'
-  else if(lower.includes('sad')||lower.includes('bad')){reply='I am sorry things feel difficult. Do you want to tell me what happened? I am here to listen.';updateMood('Empathetic')}
+  const result=processRelationshipMessage(activeCharacter.name,message,relationshipProfile)
+  setRelationshipProfile(result.profile);saveRelationshipProfile(activeCharacter.id,result.profile)
+  updateMood(result.profile.mood);applyResidentEmotion(activeCharacter,result.profile.mood)
+  const reply=result.reply
   window.setTimeout(()=>setChatMessages(m=>{const next=[...m,{from:activeCharacter.name,text:reply}];persistCharacterChat(activeCharacter,next);return next}),450)
  }
  const speak=(value:string)=>{if('speechSynthesis'in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(value);u.rate=.96;window.speechSynthesis.speak(u)}}
@@ -1170,7 +1173,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    <div className="vu-reference-actions"><span className="vu-camera-indicator">◉ {cameraMode==='third'?'Third-person':'First-person'}</span><button onClick={()=>setSprint(v=>!v)} className={sprint?'active':''}>🏃 <small>{sprint?'Running':'Run'}</small></button><button onClick={switchCameraMode}>🎥 <small>Cam</small></button><button onClick={jumpAvatar}>⬆ <small>Jump</small></button><button onClick={()=>{if(selected)enterPlace(selected);else if(insidePlace)exitInterior();else setWorldInteraction('Tap a building or interactive object first, then use the action button.')}}>⚡ <small>Use</small></button></div>
    <div className="vu-controls-hint">{walkMode?'W A S D / ARROW KEYS TO MOVE':'DRAG TO ORBIT · SCROLL TO ZOOM · DOUBLE-TAP PEOPLE OR BUILDINGS'}</div>
    <div className="vu-action-rail"><button className={walkMode?'active':''} onClick={()=>setWalkMode(v=>!v)}><Move3D size={16}/>{walkMode?'Walk mode on':'Walk mode'}</button><button onClick={switchCameraMode}>{cameraMode==='third'?'First-person view':'Third-person view'}</button><button onClick={()=>{const e=engine.current;if(e){e.camera.position.set(17,14,19);e.controls.target.set(0,1,0);e.controls.update()}setSelected(null);setCameraMode('third')}}><RotateCcw size={16}/> Reset view</button></div>
-   {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Prototype conversation · scripted replies · natural AI dialogue, persistent memory and expressive emotions are planned for AI integration.</p></aside>}
+   {activeCharacter&&<aside className="vu-chat-card"><button className="vu-chat-close" onClick={()=>setActiveCharacter(null)}><X size={15}/></button><span className="vu-card-kicker">VIRTUAL CHARACTER · INTERACTION PREVIEW</span><h3>{activeCharacter.name}</h3><span className="vu-mood-chip">● {relationshipProfile.emotion} · {characterMood}</span><small>{activeCharacter.role} · {activeCharacter.personality}</small><div className="vu-relationship-stats"><span>Trust <b>{Math.round(relationshipProfile.trust)}%</b></span><span>Closeness <b>{Math.round(relationshipProfile.closeness)}%</b></span><span>Interactions <b>{relationshipProfile.interactionCount}</b></span></div><div className="vu-chat-log">{chatMessages.map((m,i)=><div key={i} className={m.from==='You'?'vu-chat-message mine':m.from==='System'?'vu-chat-message system':'vu-chat-message'}><b>{m.from}</b><p>{m.text}</p>{m.from===activeCharacter.name&&<button onClick={()=>speak(m.text)}>🔊 Listen</button>}</div>)}</div><form onSubmit={e=>{e.preventDefault();sendMessage(chatDraft)}} className="vu-chat-compose"><button type="button" onClick={startVoiceInput}>🎙</button><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} placeholder="Write a message..."/><button type="submit">Send</button></form><p className="vu-chat-disclaimer">Emotion model preview · feelings, trust, closeness and short memory are simulated locally on this device. Characters are fictional; this is not human consciousness or live AI dialogue.</p></aside>}
    {interactionPrompt&&<div className="vu-interaction-prompt"><span>{interactionPrompt}</span><button onClick={stopAvatarAction}>Stand up / Finish</button></div>}
    {insidePlace&&<div className="vu-interior-banner"><span>INSIDE · {insidePlace.title.toUpperCase()} · {activeRoom.toUpperCase()} <small>WASD / ARROWS / JOYSTICK · WALK TO THE ENTRANCE TO EXIT</small></span><button onClick={exitInterior}><ArrowLeft size={15}/> Exit building</button></div>}
    {selected&&<aside className="vu-place-card"><button className="vu-card-close" onClick={()=>setSelected(null)}><X size={15}/></button><span className="vu-card-kicker"><MapPin size={12}/> WORLD LANDMARK</span><h3>{selected.title}</h3><small>{selected.subtitle}</small><p>{selected.description}</p><button className="vu-enter-place" onClick={()=>enterPlace(selected)}>Enter with your avatar <ArrowLeft size={14}/></button>{['nigeria','uk','france','uae'].includes(selected.id)&&<><button className="vu-enter-place" onClick={()=>{setMeetingPlace(selected.id);try{localStorage.setItem('adeverse-social-meeting-place',selected.id)}catch{}}}>{meetingPlace===selected.id?'Your meeting place ✓':'Set as meeting place'} <ArrowLeft size={14}/></button>{meetingPlace===selected.id&&<small className="vu-meeting-confirm">Saved as your preferred virtual meeting destination.</small>}</>}</aside>}
