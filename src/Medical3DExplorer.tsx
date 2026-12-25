@@ -10,6 +10,12 @@ const parts = [
   { id: 'stomach', name: 'Stomach', system: 'Digestive system', note: 'Stores and mixes food with gastric secretions before gradual delivery to the small intestine.', color: 0xd58b68, pos: [0.38, -0.05, 0.12], size: [0.32, 0.4, 0.24] },
   { id: 'kidneys', name: 'Kidneys', system: 'Urinary system', note: 'Nephrons filter plasma and regulate fluid, electrolyte and acid-base balance.', color: 0x9c5262, pos: [-0.35, -0.65, -0.02], size: [0.22, 0.34, 0.2] },
   { id: 'intestine', name: 'Small intestine', system: 'Digestive system', note: 'Completes much chemical digestion and absorbs most dietary nutrients.', color: 0xd6a65c, pos: [0.1, -1.0, 0.25], size: [0.44, 0.32, 0.2] },
+  { id: 'spinal-cord', name: 'Spinal cord', system: 'Nervous system', note: 'Carries signals between the brain and much of the body and coordinates important spinal reflexes.', color: 0xe6c2a4, pos: [0, 1.1, -0.28], size: [0.09, 1.25, 0.08] },
+  { id: 'spleen', name: 'Spleen', system: 'Lymphatic and immune system', note: 'Filters blood, removes aged red blood cells and supports immune responses to blood-borne antigens.', color: 0x8d5368, pos: [-0.55, 0.25, 0.1], size: [0.18, 0.3, 0.15] },
+  { id: 'pancreas', name: 'Pancreas', system: 'Digestive and endocrine system', note: 'Produces digestive enzymes and hormones including insulin and glucagon, which contribute to glucose regulation.', color: 0xd9a477, pos: [0.08, -0.28, 0.28], size: [0.48, 0.12, 0.13] },
+  { id: 'bladder', name: 'Urinary bladder', system: 'Urinary system', note: 'A muscular hollow organ that stores urine before it is expelled through the urethra.', color: 0xd8a8ad, pos: [0.05, -1.55, 0.15], size: [0.25, 0.22, 0.2] },
+  { id: 'thyroid', name: 'Thyroid gland', system: 'Endocrine system', note: 'Produces thyroid hormones that influence metabolic activity, growth and development.', color: 0xc77b88, pos: [0, 1.65, 0.24], size: [0.22, 0.1, 0.12] },
+  { id: 'bone', name: 'Spinal vertebrae', system: 'Musculoskeletal system', note: 'Vertebrae form the bony column that supports the trunk and protects the spinal cord.', color: 0xe8dfc9, pos: [0, 0.25, -0.36], size: [0.14, 1.15, 0.08] },
 ] as const
 
 export default function Medical3DExplorer() {
@@ -39,7 +45,8 @@ export default function Medical3DExplorer() {
     const meshes: THREE.Mesh[] = []
     parts.forEach(part => {
       const geometry = part.id === 'intestine' ? new THREE.TorusKnotGeometry(0.27, 0.07, 90, 10, 2, 3) : new THREE.SphereGeometry(1, 24, 18)
-      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: part.color, roughness: 0.55 }))
+      const material = new THREE.MeshStandardMaterial({ color: part.color, roughness: 0.55, emissive: part.id === selected ? 0x315e55 : 0x000000, emissiveIntensity: part.id === selected ? 0.45 : 0 })
+      const mesh = new THREE.Mesh(geometry, material)
       mesh.position.set(part.pos[0], part.pos[1], part.pos[2])
       mesh.scale.set(part.size[0], part.size[1], part.size[2])
       mesh.userData.organId = part.id
@@ -90,12 +97,12 @@ export default function Medical3DExplorer() {
       renderer.dispose()
       if (host.contains(renderer.domElement)) host.removeChild(renderer.domElement)
     }
-  }, [autoRotate])
-  const uniqueParts = parts.filter((part, index) => parts.findIndex(p => p.name === part.name) === index)
+  }, [autoRotate, selected])
+  const uniqueParts = parts
   return <section className="mh-3d-explorer">
-    <div className="mh-3d-heading"><div><span>INTERACTIVE ANATOMY · 3D SCHEMATIC</span><h3>Explore the organ systems</h3><p>Drag to rotate the model. Select an organ to study its function.</p></div><button onClick={() => setAutoRotate(v => !v)}>{autoRotate ? 'Pause rotation' : 'Resume rotation'}</button></div>
+    <div className="mh-3d-heading"><div><span>INTERACTIVE ANATOMY · 3D SCHEMATIC</span><h3>Explore the organ systems</h3><p>Drag to rotate the model. Select an organ to study its function. The highlighted structure is your current selection.</p></div><button onClick={() => setAutoRotate(v => !v)}>{autoRotate ? 'Pause rotation' : 'Resume rotation'}</button></div>
     <div className="mh-3d-layout"><div ref={mount} className="mh-3d-canvas" aria-label="Interactive three-dimensional educational organ schematic" />
-      <aside className="mh-3d-details"><span>{detail.system}</span><h4>{detail.name}</h4><p>{detail.note}</p><b>SELECT AN ORGAN</b><div className="mh-organ-list">{uniqueParts.map(part => <button key={part.id} className={detail.name === part.name ? 'active' : ''} onClick={() => setSelected(part.id)}>{part.name}</button>)}</div><small>Educational schematic: organ size, position and shape are simplified and are not to anatomical scale.</small></aside>
+      <aside className="mh-3d-details"><span>{detail.system}</span><h4>{detail.name}</h4><p>{detail.note}</p><b>SELECT AN ORGAN</b><div className="mh-organ-list">{uniqueParts.map(part => <button key={part.id} className={selected === part.id ? 'active' : ''} onClick={() => setSelected(part.id)}>{part.name}</button>)}</div><small>Educational schematic: organ size, position and shape are simplified and are not to anatomical scale.</small></aside>
     </div>
   </section>
 }
