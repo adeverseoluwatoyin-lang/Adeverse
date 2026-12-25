@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { LockKeyhole, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
 type Control={id:string;category:string;title:string;guidance:string;status:'Not reviewed'|'Verified'|'Needs work'|'Not applicable';evidence:string}
 type Finding={id:string;title:string;severity:string;mitigation:string;status:string;createdAt:string}
 const controls:Control[]=[
@@ -22,8 +23,9 @@ const loadControls=():Control[]=>{try{const saved:Control[]=JSON.parse(localStor
 const loadFindings=():Finding[]=>{try{return JSON.parse(localStorage.getItem(FK)||'[]')}catch{return []}}
 export default function SecurityAccessCentre(){
  const [items,setItems]=useState<Control[]>(loadControls),[findings,setFindings]=useState<Finding[]>(loadFindings),[filter,setFilter]=useState('All'),[form,setForm]=useState(false),[draft,setDraft]=useState({title:'',severity:'Medium',mitigation:''})
- const persist=(next:Control[])=>{setItems(next);localStorage.setItem(CK,JSON.stringify(next))}
- const persistFindings=(next:Finding[])=>{setFindings(next);localStorage.setItem(FK,JSON.stringify(next))}
+ useEffect(()=>{let alive=true;Promise.all([loadSdoCollection<Control[]>('security-controls',CK,controls),loadSdoCollection<Finding[]>('security-findings',FK,[])]).then(([c,f])=>{if(alive){setItems(c);setFindings(f)}});return()=>{alive=false}},[])
+ const persist=(next:Control[])=>{setItems(next);void saveSdoCollection('security-controls',CK,next)}
+ const persistFindings=(next:Finding[])=>{setFindings(next);void saveSdoCollection('security-findings',FK,next)}
  const verified=items.filter(x=>x.status==='Verified').length,needs=items.filter(x=>x.status==='Needs work').length
  const groups=useMemo(()=>Array.from(new Set(items.map(x=>x.category))).filter(x=>filter==='All'||x===filter),[items,filter])
  const add=(e:FormEvent)=>{e.preventDefault();if(!draft.title.trim())return;persistFindings([{...draft,id:crypto.randomUUID(),status:'Open',createdAt:new Date().toISOString()},...findings]);setDraft({title:'',severity:'Medium',mitigation:''});setForm(false)}
