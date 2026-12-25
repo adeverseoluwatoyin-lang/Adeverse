@@ -4,6 +4,8 @@ extends Node
 const ENDPOINT := "https://yvtnyyvswrhffostattp.supabase.co/functions/v1/tilecraft-ai"
 const OfflineCoach = preload("res://scripts/ai_coach.gd")
 const WorkCrewService = preload("res://scripts/ai/work_crew_service.gd")
+const FloorWorkflow = preload("res://scripts/floor_tiling/tiling_workflow_service.gd")
+const Precision = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 const MEMORY_PATH := "user://tilecraft_ai_crew_memory.cfg"
 const ROLES := [
 	{"name":"Master Tiler","tag":"Technical instructor","persona":"You are the Master Tiler: an experienced, patient craft instructor. Teach precise setting-out, substrate preparation, adhesive selection, coverage, cuts, joints, lippage and finishing. Explain why, demonstrate a safe sequence and quiz the player when useful."},
@@ -34,6 +36,8 @@ var pending := false
 var access_token := ""
 var avatar_nodes: Array[Node3D] = []
 var avatar_clock := 0.0
+var crew_action_elapsed: Dictionary = {}
+var crew_action_feedback := "No active work order."
 
 func _ready() -> void:
 	_load_role_memories()
@@ -99,9 +103,11 @@ func _process(delta: float) -> void:
 			continue
 		var avatar := avatar_nodes[i]
 		var role_name := str(ROLES[i].name)
+		var assigned_order: Dictionary = {}
 		var destination := _crew_idle_position(i)
 		for order in active_orders:
 			if str(order.get("assigned_role", "")) == role_name and str(order.get("status", "")) == "in_progress":
+				assigned_order = order
 				destination = _crew_work_position(str(order.get("template_id", "")), i)
 				break
 		var target := Vector3(destination.x, 0.0, destination.z)
@@ -112,6 +118,82 @@ func _process(delta: float) -> void:
 		avatar.position.y = sin(avatar_clock * 1.5 + float(i) * 0.8) * 0.025
 		if current.distance_to(target) > 0.08:
 			avatar.look_at(Vector3(target.x, avatar.position.y, target.z), Vector3.UP)
+		elif not assigned_order.is_empty():
+			var order_id := int(assigned_order.get("id", -1))
+			crew_action_elapsed[order_id] = float(crew_action_elapsed.get(order_id, 0.0)) + delta
+			if float(crew_action_elapsed[order_id]) >= 0.24:
+				crew_action_elapsed[order_id] = 0.0
+				_execute_work_step(assigned_order)
+				avatar.rotation.z = sin(avatar_clock * 8.0) * 0.08
+				if is_instance_valid(work_order_status):
+					work_order_status.text = crew_action_feedback
+	if active_orders.is_empty():
+		crew_action_feedback = "No active work order."
+
+func _execute_work_step(order: Dictionary) -> void:
+	var site := get_parent()
+	if not is_instance_valid(site):
+		return
+	var bays_variant: Variant = site.get("tile_nodes")
+	if not bays_variant is Array:
+		return
+	var bays: Array = bays_variant
+	var task := str(order.get("template_id", ""))
+	var changed := false
+	for bay_variant in bays:
+		if not bay_variant is MeshInstance3D:
+			continue
+		var bay := bay_variant as MeshInstance3D
+		match task:
+			"sweep_floor":
+				if not bool(bay.get_meta("swept", false)):
+					var result: Dictionary = FloorWorkflow.sweep(bay)
+					if bool(result.get("ok", false)):
+						site.set("swept_count", int(site.get("swept_count")) + 1)
+						bay.material_override = site.call("_make_surface_material", Color("#8f8d82"))
+						changed = true
+						crew_action_feedback = "Apprentice is sweeping floor bay %d/%d." % [int(site.get("swept_count")), bays.size()]
+					break
+			"apply_adhesive":
+				if bool(bay.get_meta("swept", false)) and not bool(bay.get_meta("adhesive", false)):
+					FloorWorkflow.inspect_level(bay)
+					var result: Dictionary = FloorWorkflow.apply_adhesive(bay)
+					if bool(result.get("ok", false)):
+						site.set("adhesive_count", int(site.get("adhesive_count")) + 1)
+						bay.material_override = site.call("_make_surface_material", Color("#b7a27f"))
+						changed = true
+						crew_action_feedback = "Master Tiler is spreading adhesive: %d/%d bays." % [int(site.get("adhesive_count")), bays.size()]
+					break
+			"install_tiles":
+				if bool(bay.get_meta("adhesive", false)) and not bool(bay.get_meta("installed", false)):
+					if not bool(bay.get_meta("tile_placed", false)):
+						FloorWorkflow.place_tile(bay)
+					if not bool(bay.get_meta("spacers_inserted", false)):
+						Precision.insert_spacers(bay)
+					var seat: Dictionary = FloorWorkflow.seat_tile(bay)
+					if bool(seat.get("installed", false)):
+						site.set("installed", int(site.get("installed")) + 1)
+						var gx := int(bay.get_meta("grid_x", 0))
+						var gz := int(bay.get_meta("grid_z", 0))
+						bay.material_override = site.call("_selected_tile_material", gx, gz)
+						site.call("_apply_tile_pattern_transform", bay, gx, gz)
+						bay.position.y = 0.045
+						changed = true
+						crew_action_feedback = "Master Tiler installed tile %d/%d." % [int(site.get("installed")), bays.size()]
+					elif bool(seat.get("ok", false)):
+						crew_action_feedback = "Crew is reworking low mortar coverage at bay %d." % (int(bay.get_meta("grid_x", 0)) + int(bay.get_meta("grid_z", 0)) * 8 + 1)
+					break
+	if changed:
+		site.call("_refresh_hud")
+		site.call("_save_game_progress")
+	var context := _game_context()
+	var current_order_id := int(order.get("id", -1))
+	if current_order_id >= 0:
+		var check := work_crew_service.verify_order(current_order_id, context)
+		if bool(check.get("completed", false)):
+			crew_action_feedback = str(check.get("message", "Work order completed."))
+			crew_action_elapsed.erase(current_order_id)
+			_refresh_work_orders()
 
 func _crew_idle_position(index: int) -> Vector3:
 	var positions := [
