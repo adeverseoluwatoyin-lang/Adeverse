@@ -4,11 +4,11 @@ import './immersive-lab.css'
 
 type Props={onObservation:(text:string)=>void}
 export default function ImmersiveVirtualLab({onObservation}:Props){
- const mount=useRef<HTMLDivElement>(null),sceneRef=useRef<THREE.Scene|null>(null),dishRef=useRef<THREE.Group|null>(null),coloniesRef=useRef<THREE.Mesh[]>([])
- const [running,setRunning]=useState(false),[temperature,setTemperature]=useState(37),[nutrient,setNutrient]=useState(65),[magnification,setMagnification]=useState(40),[focus,setFocus]=useState(55),[elapsed,setElapsed]=useState(0),[selected,setSelected]=useState('Petri dish'),[tool,setTool]=useState('Select'),[observations,setObservations]=useState<string[]>([])
+ const mount=useRef<HTMLDivElement>(null),dishRef=useRef<THREE.Group|null>(null),coloniesRef=useRef<THREE.Mesh[]>([])
+ const [running,setRunning]=useState(false),[temperature,setTemperature]=useState(37),[nutrient,setNutrient]=useState(65),[magnification,setMagnification]=useState(40),[focus,setFocus]=useState(55),[elapsed,setElapsed]=useState(0),[selected,setSelected]=useState('Petri dish'),[observations,setObservations]=useState<string[]>([])
  const runningRef=useRef(running);runningRef.current=running
  useEffect(()=>{const host=mount.current;if(!host)return
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#09182a');scene.fog=new THREE.Fog('#09182a',9,22);sceneRef.current=scene
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#09182a');scene.fog=new THREE.Fog('#09182a',9,22)
   const camera=new THREE.PerspectiveCamera(42,host.clientWidth/host.clientHeight,.1,100);camera.position.set(5.8,5.1,7.2);camera.lookAt(0,.4,0)
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement)
   scene.add(new THREE.HemisphereLight(0xb9e4ff,0x172238,2));const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(4,8,5);key.castShadow=true;scene.add(key)
