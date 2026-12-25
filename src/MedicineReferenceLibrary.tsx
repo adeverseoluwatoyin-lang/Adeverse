@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, ChevronRight, HeartPulse, Pill, RotateCcw, Search, ShieldCheck, Stethoscope } from 'lucide-react'
+import { ChevronRight, HeartPulse, Pill, RotateCcw, Search, ShieldCheck } from 'lucide-react'
 
 type ReferenceTab = 'Dictionary' | 'Disease Library' | 'Medicines' | 'First Aid' | 'Flashcards'
 const terms = [
