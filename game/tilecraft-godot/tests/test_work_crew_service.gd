@@ -14,7 +14,7 @@ func _initialize() -> void:
 	assert(service.start_order(order_id).ok)
 	var early: Dictionary = service.verify_order(order_id, {"swept_bays":12})
 	assert(not early.ok and not early.completed)
-	assert(int(early.order.status == "in_progress"))
+	assert(str(early.order.status) == "in_progress")
 	var passed: Dictionary = service.verify_order(order_id, {"swept_bays":64})
 	assert(passed.ok and passed.completed)
 	assert(str(passed.order.status) == "completed")
