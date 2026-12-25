@@ -25,3 +25,9 @@ static func starting_page(mode: String) -> String:
 			return "BUSINESS"
 		_:
 			return "CONSTRUCTION"
+
+static func can_access_page(mode: String, page: String) -> bool:
+	var selected := normalise(mode)
+	if page.strip_edges().to_upper() == "BUSINESS":
+		return selected == BUSINESS
+	return page.strip_edges().to_upper() in ["SITE", "CONSTRUCTION", "AI TEAM"]
