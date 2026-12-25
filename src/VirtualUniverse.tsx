@@ -813,7 +813,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
     return
    }
    const person=hits.find(h=>h.object.userData.characterId)
-   if(person){const c=characters.find(x=>x.id===person.object.userData.characterId);if(c){setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null)}return}
+   if(person){const c=characters.find(x=>x.id===person.object.userData.characterId);if(c){openCharacterChat(c);setSelected(null)}return}
    const feature=hits.find(h=>h.object.userData.worldFeature||h.object.userData.transport)
   if(feature){
    const kind=feature.object.userData.worldFeature||feature.object.userData.transport
@@ -945,9 +945,18 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   void rebuild()
   return()=>{cancelled=true}
  },[avatarOutfit,wardrobeMode,avatarTop,avatarBottom,avatarFootwear])
+ const openCharacterChat=(character:VirtualCharacter)=>{
+  setActiveCharacter(character);setChatDraft('');updateMood('Curious')
+  let history:{from:string;text:string}[]=[]
+  try{const saved=localStorage.getItem('adeverse-relationship-chat-'+character.id);if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))history=parsed.filter((m:any)=>m&&typeof m.from==='string'&&typeof m.text==='string').slice(-100)}}catch{}
+  setChatMessages(history.length?history:[{from:character.name,text:character.greeting}])
+ }
+ const persistCharacterChat=(character:VirtualCharacter,messages:{from:string;text:string}[])=>{
+  try{localStorage.setItem('adeverse-relationship-chat-'+character.id,JSON.stringify(messages.slice(-100)))}catch{}
+ }
  const sendMessage=(value:string)=>{
   const message=value.trim();if(!message||!activeCharacter)return
-  setChatMessages(m=>[...m,{from:'You',text:message}]);setChatDraft('')
+  setChatMessages(m=>{const next=[...m,{from:'You',text:message}];persistCharacterChat(activeCharacter,next);return next});setChatDraft('')
   updateMood(/happy|great|excited|love|wonderful|thank/i.test(message)?'Excited':/sad|bad|hurt|angry|difficult|sorry|stress/i.test(message)?'Empathetic':'Curious')
   const lower=message.toLowerCase()
   let reply='That is interesting. Tell me a little more — I would like to understand what you mean.'
@@ -956,7 +965,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
   else if(lower.includes('music'))reply='I enjoy discovering music from different places. What have you been listening to lately?'
   else if(lower.includes('where'))reply='We can explore the Social & Connection District together. Which destination interests you?'
   else if(lower.includes('sad')||lower.includes('bad')){reply='I am sorry things feel difficult. Do you want to tell me what happened? I am here to listen.';updateMood('Empathetic')}
-  window.setTimeout(()=>setChatMessages(m=>[...m,{from:activeCharacter.name,text:reply}]),450)
+  window.setTimeout(()=>setChatMessages(m=>{const next=[...m,{from:activeCharacter.name,text:reply}];persistCharacterChat(activeCharacter,next);return next}),450)
  }
  const speak=(value:string)=>{if('speechSynthesis'in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(value);u.rate=.96;window.speechSynthesis.speak(u)}}
  const startVoiceInput=()=>{
@@ -1229,12 +1238,12 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
      <article className="vu-life-card"><span>01 · HOME & LIFESTYLE</span><h3>At home</h3><p>Use your residence for everyday activities.</p><div className="vu-life-actions"><button onClick={()=>{setAvatarAction('sitting');logWorldActivity('Home','Relaxing in the residence')}}>🛋 Relax</button><button onClick={()=>{setAvatarAction('eating');window.dispatchEvent(new CustomEvent('adeverse:world-expense',{detail:{amount:35,category:'Food & lifestyle',description:'A meal at home'}}));logWorldActivity('Home','Having a meal')}}>🍽 Eat</button><button onClick={()=>{setAvatarAction('sleeping');logWorldActivity('Home','Resting in the bedroom')}}>🛏 Rest</button><button onClick={()=>{setAvatarAction('standing');logWorldActivity('Home','Ready to continue the day')}}>↗ Stand up</button></div><small>{insidePlace?.id==='residence'?'You are inside your residence.':'Tip: enter Founder Residence for a more contextual home experience.'}</small></article>
      <article className="vu-life-card"><span>02 · NATURE & OUTDOORS</span><h3>Explore nature</h3><p>Switch the world atmosphere or explore the water.</p><div className="vu-life-actions"><button onClick={()=>{setWorldTime('sunset');logWorldActivity('Nature','Watching the sunset')}}>🌇 Sunset walk</button><button onClick={()=>{setWorldWeather('rain');logWorldActivity('Nature','Exploring during rainfall')}}>🌧 Rainy day</button><button onClick={()=>{setAvatarAction('swimming');logWorldActivity('Nature','Swimming activity started')}}>🏊 Swim</button><button onClick={()=>{setWorldWeather('clear');setWorldTime('day');logWorldActivity('Nature','Clear daytime exploration')}}>🌤 Clear day</button></div></article>
      <article className="vu-life-card"><span>03 · RECREATION</span><h3>Take a break</h3><p>Start a recreational session in the virtual world.</p><div className="vu-life-actions"><button onClick={()=>logWorldActivity('Recreation','Chess and strategy session opened')}>♟ Chess</button><button onClick={()=>logWorldActivity('Recreation','Cinema night selected')}>🎬 Cinema</button><button onClick={()=>logWorldActivity('Recreation','Music lounge session selected')}>🎵 Music</button><button onClick={()=>logWorldActivity('Recreation','Mystery investigation session selected')}>🔎 Mystery</button></div></article>
-     <article className="vu-life-card"><span>04 · SOCIAL LIFE</span><h3>Meet people</h3><p>Choose a resident to greet or open a conversation preview.</p><div className="vu-life-actions">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');logWorldActivity('Social','Meeting '+c.name)}}>👋 {c.name}</button>)}</div><small>These residents are fictional characters. Their conversations remain scripted until the later AI phase.</small></article>
+     <article className="vu-life-card"><span>04 · SOCIAL LIFE</span><h3>Meet people</h3><p>Choose a resident to greet or open a conversation preview.</p><div className="vu-life-actions">{characters.map(c=><button key={c.id} onClick={()=>{openCharacterChat(c);logWorldActivity('Social','Meeting '+c.name)}}>👋 {c.name}</button>)}</div><small>These residents are fictional characters. Their conversations remain scripted until the later AI phase.</small></article>
      <article className="vu-life-card"><span>05 · TRAVEL & DISCOVERY</span><h3>Choose a destination</h3><p>Focus the world camera on another district or facility.</p><div className="vu-life-actions">{places.slice(0,6).map(p=><button key={p.id} onClick={()=>{focus(p);logWorldActivity('Travel','Destination selected: '+p.title)}}>📍 {p.title.replace('Founder ','')}</button>)}</div><small>Use the transport controls above to select your current travel mode.</small></article>
     </div>
     <div className="vu-activity-journal"><div><strong>YOUR WORLD ACTIVITY JOURNAL</strong><small>Recent activity · saved locally on this device</small></div><button onClick={()=>{setWorldActivityLog([]);try{localStorage.removeItem('adeverse-world-activity-log')}catch{};setWorldInteraction('Your activity journal has been cleared.')}}>Clear journal</button><div className="vu-activity-entries">{worldActivityLog.length?worldActivityLog.slice(0,6).map((entry,i)=><p key={i}>{entry}</p>):<p>Your ADEVERSE activity history will appear here as you explore.</p>}</div></div>
    </section>
-   <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{setActiveCharacter(c);setChatMessages([{from:c.name,text:c.greeting}]);updateMood('Curious');setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
+   <div className="vu-character-strip"><div><span>MEET THE FIRST RESIDENTS</span><h2>People of ADEVERSE</h2><p>Double-tap a person in the 3D scene to open a conversation preview.</p></div><div className="vu-character-list">{characters.map(c=><button key={c.id} onClick={()=>{openCharacterChat(c);setSelected(null);const e=engine.current;if(e){e.controls.target.set(...c.position);e.camera.position.set(c.position[0]+5,4,c.position[2]+7)}}}><strong>{c.name}</strong><small>{c.role}</small></button>)}</div></div>
    <footer className="vu-footer"><span><Sparkles size={13}/> THE WORLD WITHIN YOUR WORLD</span><span>OPEN WORLD · 4 REGION FOUNDATION</span><span>PRIVATE · OWNER CONTROLLED</span></footer>
    </div>
   </section>
