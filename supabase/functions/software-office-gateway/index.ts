@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     user.app_metadata?.role === "admin" || (ownerId && user.id === ownerId);
   if (!isOwner) return reply({ error: "You are not authorised to use the founder's Software Development Office." }, 403);
 
-  let input: { action?: string; repository?: string; vercelProjectId?: string; prompt?: string; history?: Array<{role:string;content:string}> };
+  let input: { action?: string; repository?: string; vercelProjectId?: string; workflowFile?: string; ref?: string; prompt?: string; history?: Array<{role:string;content:string}> };
   try { input = await req.json(); } catch { return reply({ error: "Invalid JSON request." }, 400); }
 
   if (input.action === "github_repository") {
@@ -60,6 +60,25 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (input.action === "github_build_status" || input.action === "github_dispatch_build") {
+    const token = Deno.env.get("GITHUB_TOKEN");
+    if (!token) return reply({ error: "GitHub is not configured. Add GITHUB_TOKEN to Supabase Edge Function secrets." }, 503);
+    const repository = (input.repository || "").trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) return reply({ error: "Enter a valid owner/repository value." }, 400);
+    const workflowFile = (input.workflowFile || "build.yml").trim();
+    if (!/^[\w.-]+$/.test(workflowFile)) return reply({ error: "Invalid workflow file name." }, 400);
+    const headers = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+    const endpoint = "https://api.github.com/repos/" + repository + "/actions/workflows/" + encodeURIComponent(workflowFile);
+    if (input.action === "github_dispatch_build") {
+      const dispatch = await fetch(endpoint + "/dispatches", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ ref: input.ref || "main" }) });
+      if (!dispatch.ok) { const details = await dispatch.json().catch(() => ({})); return reply({ error: details.message || "GitHub could not dispatch the workflow (" + dispatch.status + "). Ensure workflow_dispatch is enabled and GITHUB_TOKEN has Actions write permission." }, dispatch.status); }
+      return reply({ queued: true, workflow: workflowFile, ref: input.ref || "main", message: "Build workflow successfully dispatched. Refresh build status in a few seconds." });
+    }
+    const response = await fetch(endpoint + "/runs?per_page=8", { headers });
+    const data = await response.json();
+    if (!response.ok) return reply({ error: data.message || "GitHub build lookup failed (" + response.status + ")." }, response.status);
+    return reply({ runs: (data.workflow_runs || []).map((run: any) => ({ id: run.id, name: run.name, status: run.status, conclusion: run.conclusion, event: run.event, head_branch: run.head_branch, head_sha: run.head_sha, created_at: run.created_at, html_url: run.html_url })), checked_at: new Date().toISOString() });
+  }
   if (input.action === "vercel_deployments") {
     const token = Deno.env.get("VERCEL_TOKEN");
     const projectId = (input.vercelProjectId || "").trim();
