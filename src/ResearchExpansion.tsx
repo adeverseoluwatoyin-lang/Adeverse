@@ -9,7 +9,7 @@ const read=<T,>(key:string,fallback:T):T=>{try{return JSON.parse(localStorage.ge
 const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2)
 export default function ResearchExpansion({onObservation}:{onObservation:(line:string)=>void}){
  const [tab,setTab]=useState('molecule'),[model,setModel]=useState('DNA'),[running,setRunning]=useState(true),[detail,setDetail]=useState(7)
- const mount=useRef<HTMLDivElement>(null),sceneRef=useRef<THREE.Scene|null>(null),frame=useRef(0)
+ const mount=useRef<HTMLDivElement>(null)
  const [angle,setAngle]=useState(0),[mode,setMode]=useState('Pendulum'),[gravity,setGravity]=useState(9.81),[length,setLength]=useState(1),[mass,setMass]=useState(1),[amplitude,setAmplitude]=useState(25)
  const [notes,setNotes]=useState<Note[]>(()=>read('adeverse-literature-v1',[])),[draft,setDraft]=useState<Note>({id:'',title:'',authors:'',year:'',source:'',doi:'',notes:''}),[search,setSearch]=useState('')
  const [results,setResults]=useState<Result[]>(()=>read('adeverse-results-v1',[])),[entry,setEntry]=useState({label:'',value:'',unit:'',project:''})
@@ -42,8 +42,8 @@ export default function ResearchExpansion({onObservation}:{onObservation:(line:s
   renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('pointerup',up)
   let raf=0;const animate=()=>{raf=requestAnimationFrame(animate);if(running)group.rotation.y+=.003;renderer.render(scene,camera)};animate()
   const resize=()=>{if(!host.clientWidth)return;camera.aspect=host.clientWidth/Math.max(1,host.clientHeight);camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)}
-  const observer=new ResizeObserver(resize);observer.observe(host);sceneRef.current=scene
-  return()=>{cancelAnimationFrame(raf);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('pointerup',up);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(x=>x.dispose());else m.dispose()}});host.removeChild(renderer.domElement);sceneRef.current=null}
+  const observer=new ResizeObserver(resize);observer.observe(host)
+  return()=>{cancelAnimationFrame(raf);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('pointerup',up);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(x=>x.dispose());else m.dispose()}});host.removeChild(renderer.domElement)}
  },[model,detail,running])
  const physics=useMemo(()=>{const rad=amplitude*Math.PI/180;if(mode==='Pendulum'){const period=2*Math.PI*Math.sqrt(length/gravity);return {primary:period.toFixed(3)+' s',secondary:(Math.sqrt(gravity/length)).toFixed(3)+' rad/s',description:'Ideal small-angle pendulum period'}}if(mode==='Projectile'){const speed=mass;const range=speed*speed*Math.sin(2*rad)/gravity;return {primary:Math.max(0,range).toFixed(3)+' m',secondary:(speed*Math.sin(rad)/gravity).toFixed(3)+' s',description:'Ideal projectile horizontal range'}}const omega=Math.sqrt(gravity/mass);return {primary:(2*Math.PI/omega).toFixed(3)+' s',secondary:omega.toFixed(3)+' rad/s',description:'Ideal mass-spring oscillation'}},[mode,gravity,length,mass,amplitude])
  const addNote=()=>{if(!draft.title.trim())return;setNotes(old=>[{...draft,id:uid()},...old]);setDraft({id:'',title:'',authors:'',year:'',source:'',doi:'',notes:''})}
