@@ -16,6 +16,7 @@ import MedicineHealthCentre from './MedicineHealthCentre'
 import ADEVERSEAI from './ADEVERSEAI'
 import VirtualUniverse from './VirtualUniverse'
 import OrientationControl from './OrientationControl'
+import SoftwareDevelopmentOffice from './SoftwareDevelopmentOffice'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
   Box, BrainCircuit, CalendarDays, Camera, CheckCircle2, ChevronDown,
@@ -40,7 +41,7 @@ const departments: Department[] = [
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Camera effects, professional photo adjustments, editable creative templates and an AI-assisted editing workspace.', icon: Image, status: 'Foundation', tone: 'cyan' },
   { name: 'Music Creation & Audio Production Centre', group: 'CREATIVE STUDIOS', description: 'Compose melodies, programme beats, play virtual instruments, record audio, mix projects and write original songs and creative work.', icon: AudioWaveform, status: 'Foundation', tone: 'violet' },
   { name: 'A&S Creations HQ', group: 'CREATIVE STUDIOS', description: 'A professional workspace for client projects, design and creative services.', icon: Sparkles, status: 'Foundation', tone: 'gold' },
-  { name: 'Software Development Office', group: 'TECH & RESEARCH', description: 'Plan, build, debug and manage your software projects.', icon: MonitorCog, status: 'Planned', tone: 'cyan' },
+  { name: 'Software Development Office', group: 'TECH & RESEARCH', description: 'Manage projects, code, integrations, client billing and secure releases.', icon: MonitorCog, status: 'Foundation', tone: 'cyan' },
   { name: 'Science & Research Centre', group: 'TECH & RESEARCH', description: 'Explore scientific subjects, research workflows and virtual experiments.', icon: FlaskConical, status: 'Planned', tone: 'emerald' },
   { name: 'Medicine & Health Sciences', group: 'TECH & RESEARCH', description: 'A structured learning environment for anatomy, physiology, biomedical science, microbiology, pathology, pharmacology and public health.', icon: HeartHandshake, status: 'Foundation', tone: 'blue' },
   { name: 'Learning Academy', group: 'TECH & RESEARCH', description: 'Build knowledge through guided lessons, practice and revision.', icon: BookOpen, status: 'Planned', tone: 'indigo' },
@@ -77,6 +78,7 @@ function App() {
   const [gpaOpen, setGpaOpen] = useState(false)
   const [islamicOpen, setIslamicOpen] = useState(false)
   const [medicineOpen, setMedicineOpen] = useState(false)
+  const [softwareOfficeOpen, setSoftwareOfficeOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
@@ -120,6 +122,7 @@ function App() {
     if (name === 'GPA & CGPA Centre') { setGpaOpen(true); setNotice(''); return }
     if (name === 'Islamic Centre') { setIslamicOpen(true); setNotice(''); return }
     if (name === 'Medicine & Health Sciences') { setMedicineOpen(true); setNotice(''); return }
+    if (name === 'Software Development Office') { setSoftwareOfficeOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
@@ -259,6 +262,7 @@ function App() {
       {gpaOpen && <GPACentre onClose={() => setGpaOpen(false)} />}
       {islamicOpen && <IslamicCentre onClose={() => setIslamicOpen(false)} />}
       {medicineOpen && <MedicineHealthCentre onClose={() => setMedicineOpen(false)} />}
+      {softwareOfficeOpen && <SoftwareDevelopmentOffice onClose={() => setSoftwareOfficeOpen(false)} onOpenMusic={() => { setSoftwareOfficeOpen(false); setMusicStudioOpen(true) }} />}
       {aiOpen && <ADEVERSEAI onClose={() => setAiOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
