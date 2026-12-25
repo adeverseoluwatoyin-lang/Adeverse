@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Activity, Bug, Droplets, HeartPulse, Layers3, Microscope, RotateCcw, ShieldCheck } from 'lucide-react'
 import './medical-3d-lab.css'
@@ -42,7 +42,7 @@ const homeostasis = [
 ]
 export default function Medical3DLearningLab(){
  const [tab,setTab]=useState<LabTab>('Body Atlas'),[selected,setSelected]=useState<string>('heart'),[layers,setLayers]=useState({organs:true,muscles:true,skeleton:true}),[disease,setDisease]=useState(0),[sample,setSample]=useState(0),[home,setHome]=useState('temperature'),[value,setValue]=useState(37)
- const host=useRef<HTMLDivElement>(null)
+ const host=useRef<HTMLDivElement>(null)\n const layerGroups=useRef<{organs:THREE.Group;muscles:THREE.Group;skeleton:THREE.Group}|null>(null)
  const selectedOrgan=organs.find(o=>o.id===selected)??organs[0]
  const selectedDisease=diseases[disease],selectedSample=samples[sample],selectedHome=homeostasis.find(x=>x.id===home)??homeostasis[0]
  useEffect(()=>{setValue(selectedHome.baseline)},[home])
@@ -64,7 +64,7 @@ export default function Medical3DLearningLab(){
   const muscles=new THREE.Group();root.add(muscles);const muscleMat=mat(0xa64f62,.78)
   add(new THREE.CapsuleGeometry(.5,.95,8,14),muscleMat,[0,.45,.02],[1.15,1.1,.6],muscles)
   for(const side of [-1,1]){add(new THREE.CapsuleGeometry(.13,.72,6,10),muscleMat,[side*.78,1.15,.02],[1,1,1],muscles);add(new THREE.CapsuleGeometry(.12,.75,6,10),muscleMat,[side*1.03,.28,.02],[1,1,1],muscles);add(new THREE.CapsuleGeometry(.16,.78,6,10),muscleMat,[side*.2,-.88,.02],[1,1,1],muscles)}
-  const organGroup=new THREE.Group();root.add(organGroup);const meshes:THREE.Mesh[]=[]
+  const organGroup=new THREE.Group();root.add(organGroup);layerGroups.current={organs:organGroup,muscles,skeleton};const meshes:THREE.Mesh[]=[]
   organs.forEach(o=>{let geo:THREE.BufferGeometry=new THREE.SphereGeometry(1,24,18);if(o.id==='intestines')geo=new THREE.TorusKnotGeometry(.22,.055,90,9,2,3);const mesh=add(geo,mat(o.color),o.pos as [number,number,number],o.scale as [number,number,number],organGroup);mesh.userData.organ=o.id;meshes.push(mesh)})
   const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=false,lastX=0,lastY=0,drag=false,frame=0
   const onDown=(e:PointerEvent)=>{down=true;drag=false;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}
@@ -75,7 +75,7 @@ export default function Medical3DLearningLab(){
   const animate=()=>{frame=requestAnimationFrame(animate);if(!down)root.rotation.y+=.0015;renderer.render(scene,camera)};animate()
   return()=>{cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown);renderer.domElement.removeEventListener('pointermove',onMove);renderer.domElement.removeEventListener('pointerup',onUp);root.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(x=>x.dispose());else m.dispose()}});renderer.dispose();if(el.contains(renderer.domElement))el.removeChild(renderer.domElement)}
  },[])
- useEffect(()=>{const el=host.current;if(!el)return;const canvas=el.querySelector('canvas');if(!canvas)return;/* visibility is controlled through the rendered scene in the next frame via data flags */},[layers])
+ useEffect(()=>{if(!layerGroups.current)return;layerGroups.current.organs.visible=layers.organs;layerGroups.current.muscles.visible=layers.muscles;layerGroups.current.skeleton.visible=layers.skeleton},[layers])
  const homePercent=Math.max(0,Math.min(100,50+(value-selectedHome.baseline)/(selectedHome.max-selectedHome.min)*100))
  const normal=value===selectedHome.baseline?'Reference set point':selectedHome.response(value)
  const pathWidth=(i:number)=>({width:`${((i+1)/selectedDisease.steps.length)*100}%`})
