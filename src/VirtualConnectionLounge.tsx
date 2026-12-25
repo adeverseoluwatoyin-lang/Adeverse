@@ -2,8 +2,8 @@ import {useMemo,useState} from 'react'
 import {Search,MessageCircle,Globe2,Heart,Users} from 'lucide-react'
 import './virtual-connection-lounge.css'
 
-type Person={id:string;name:string;role:string;personality:string;gender:'Woman'|'Man';origin?:string;heritage?:string;languages?:string[];history?:string;relationshipType?:string}
-export default function VirtualConnectionLounge({people,onOpen}:{people:Person[];onOpen:(person:Person)=>void}){
+type Person=any
+export default function VirtualConnectionLounge({people,onOpen}:{people:Person[];onOpen:(person:any)=>void}){
  const [query,setQuery]=useState('')
  const [kind,setKind]=useState('All')
  const filtered=useMemo(()=>people.filter(p=>{
