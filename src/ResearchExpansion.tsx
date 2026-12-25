@@ -10,7 +10,7 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.ran
 export default function ResearchExpansion({onObservation}:{onObservation:(line:string)=>void}){
  const [tab,setTab]=useState('molecule'),[model,setModel]=useState('DNA'),[running,setRunning]=useState(true),[detail,setDetail]=useState(7)
  const mount=useRef<HTMLDivElement>(null)
- const [angle,setAngle]=useState(0),[mode,setMode]=useState('Pendulum'),[gravity,setGravity]=useState(9.81),[length,setLength]=useState(1),[mass,setMass]=useState(1),[amplitude,setAmplitude]=useState(25)
+ const [mode,setMode]=useState('Pendulum'),[gravity,setGravity]=useState(9.81),[length,setLength]=useState(1),[mass,setMass]=useState(1),[amplitude,setAmplitude]=useState(25)
  const [notes,setNotes]=useState<Note[]>(()=>read('adeverse-literature-v1',[])),[draft,setDraft]=useState<Note>({id:'',title:'',authors:'',year:'',source:'',doi:'',notes:''}),[search,setSearch]=useState('')
  const [results,setResults]=useState<Result[]>(()=>read('adeverse-results-v1',[])),[entry,setEntry]=useState({label:'',value:'',unit:'',project:''})
  useEffect(()=>{localStorage.setItem('adeverse-literature-v1',JSON.stringify(notes))},[notes])
