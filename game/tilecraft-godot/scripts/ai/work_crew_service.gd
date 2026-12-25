@@ -78,6 +78,7 @@ func verify_order(order_id: int, game_state: Dictionary) -> Dictionary:
 	var required := int(template.required)
 	if actual < required:
 		order.blocker = "%d of %d bays confirmed. The crew cannot report completion yet." % [actual, required]
+		save_orders()
 		return {"ok":false,"completed":false,"order":order.duplicate(true),"message":order.blocker}
 	order.status = "completed"
 	order.blocker = ""
