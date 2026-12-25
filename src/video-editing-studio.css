@@ -118,3 +118,48 @@
 .ve-render-panel,.ve-creator-drawer{background:#202730;border-color:#3a4652;border-radius:8px}
 @media(max-width:900px){.ve-editor-main{grid-template-columns:1fr}.ve-library,.ve-inspector{position:relative;max-height:none}.ve-timeline-panel{grid-column:auto}}
 @media(max-width:650px){.ve-topbar{height:auto;min-height:54px;flex-wrap:wrap;padding:8px}.ve-editor-main{padding:8px;gap:8px}.ve-library-nav{overflow-x:auto}.ve-media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ve-timeline-scroll{overflow-x:auto}.ve-track-new{min-width:700px}}
+
+/* ADEVERSE video studio — spacious, collapsible-sidebar editing layout */
+.ve-editor{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#111317;color:#eef0f4}
+.ve-topbar{height:54px;min-height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#181b21;border-bottom:1px solid #262b35;z-index:30}
+.ve-sidebar-toggle{flex:none;width:34px;height:32px;border:1px solid #343b48;border-radius:8px;background:#20242c;color:#d9e1ec;font-size:17px;cursor:pointer}
+.ve-sidebar-toggle:hover{border-color:#f59e0b;color:#f59e0b}
+.ve-project-name{min-width:110px;max-width:220px}
+.ve-mode-tabs{margin:0 auto;flex:0 1 auto;max-width:45vw;overflow-x:auto}
+.ve-top-actions{gap:7px}
+.ve-editor-main{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr) 235px;grid-template-areas:"library stage inspector" "library timeline timeline";gap:9px;padding:9px;overflow:hidden;background:#111317}
+.ve-library{grid-area:library;min-width:0;min-height:0;display:flex;overflow:hidden;background:#181b21;border:1px solid #262b35;border-radius:11px;transition:width .2s ease}
+.ve-library-nav{width:58px;flex:0 0 58px;overflow-y:auto;gap:5px;padding:8px 5px;background:#14171c;border-right:1px solid #262b35}
+.ve-library-nav button{min-height:56px;color:#8d96a8;border-radius:9px}
+.ve-library-nav button.active{background:#282d37;color:#f59e0b}
+.ve-library-content{flex:1;min-width:0;overflow:auto;padding:12px}
+.ve-stage{grid-area:stage;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#181b21;border:1px solid #262b35;border-radius:11px}
+.ve-stage-toolbar{flex:none}
+.ve-canvas{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;background:#0b0d10;overflow:hidden}
+.ve-canvas-inner{max-width:100%;max-height:100%;width:min(100%,1200px);height:auto}
+.ve-canvas-inner video,.ve-canvas-inner img{max-width:100%;max-height:100%;object-fit:contain}
+.ve-transport{flex:none}
+.ve-inspector{grid-area:inspector;min-height:0;overflow:auto;background:#181b21;border:1px solid #262b35;border-radius:11px}
+.ve-timeline-panel{grid-area:timeline;min-height:0;overflow:hidden;background:#181b21;border:1px solid #262b35;border-radius:11px}
+.ve-timeline-scroll{height:calc(100% - 55px);overflow:auto}
+.ve-editor-main.sidebar-collapsed{grid-template-columns:58px minmax(0,1fr) 270px}
+.ve-editor-main.sidebar-collapsed .ve-library-content{display:none}
+.ve-editor-main.sidebar-collapsed .ve-library{width:58px}
+.ve-video-template-panel{display:grid;gap:12px}
+.ve-template-intro{display:grid;gap:6px;padding:10px;border:1px solid #343b48;border-radius:9px;background:#20242c}
+.ve-template-intro b{font-size:12px;color:#fff}
+.ve-template-intro small{font-size:10px;line-height:1.5;color:#9aa5b5}
+.ve-video-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ve-video-template-grid button{min-width:0;display:grid;gap:6px;padding:7px;border:1px solid #303744;border-radius:9px;background:#20242c;color:#eef0f4;text-align:left;cursor:pointer}
+.ve-video-template-grid button.active,.ve-video-template-grid button:hover{border-color:#f59e0b;box-shadow:0 0 0 1px #f59e0b33}
+.ve-video-template-grid button>span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;min-height:76px;max-height:130px;padding:8px;overflow:hidden;border-radius:6px;text-align:center}
+.ve-video-template-grid button>span b{font-size:10px;line-height:1.2}
+.ve-video-template-grid button>span small{font-size:8px}
+.ve-video-template-grid button>strong{font-size:10px}
+.ve-video-template-grid button>small{font-size:8px;color:#9ba5b4;line-height:1.35}
+.ve-template-active-label{font-size:10px;color:#f59e0b}
+.ve-editor-main .ve-library-heading{position:sticky;top:0;z-index:2;background:#181b21}
+.ve-editor-main .ve-tool-placeholder{min-height:150px}
+.ve-top-actions .ve-export-btn{background:#f59e0b;color:#111317}
+@media(max-width:1100px){.ve-editor-main{grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(300px,1fr) 230px auto;grid-template-areas:"library stage" "library timeline" "inspector inspector"}.ve-inspector{max-height:240px}.ve-editor-main.sidebar-collapsed{grid-template-columns:58px minmax(0,1fr)}}
+@media(max-width:760px){.ve-editor{height:100dvh}.ve-topbar{height:auto;min-height:52px;flex-wrap:wrap;padding:7px}.ve-project-name{flex:1;max-width:130px}.ve-mode-tabs{order:4;max-width:none;width:100%;flex:1 0 100%;justify-content:flex-start}.ve-top-actions>span{display:none}.ve-editor-main,.ve-editor-main.sidebar-collapsed{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(280px,1fr) 220px auto;grid-template-areas:"library stage" "timeline timeline" "inspector inspector";padding:6px;gap:6px}.ve-inspector{max-height:220px}.ve-library-nav{width:52px;flex-basis:52px}.ve-editor-main.sidebar-collapsed{grid-template-columns:52px minmax(0,1fr)}.ve-editor-main.sidebar-collapsed .ve-library{width:52px}.ve-editor-main .ve-video-template-grid{grid-template-columns:1fr}.ve-timeline-panel{min-width:0}.ve-track-new{min-width:650px}}
