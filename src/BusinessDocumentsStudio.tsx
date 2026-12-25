@@ -4,7 +4,7 @@ import { FilePlus2, FileText, Printer, Plus, Trash2, Copy, Eye, X, Save } from '
 type LineItem={id:string;description:string;quantity:number;rate:number}
 type BusinessDocument={id:string;type:'Quotation'|'Invoice';number:string;template:string;company:string;companyEmail:string;companyPhone:string;companyAddress:string;client:string;clientEmail:string;clientAddress:string;project:string;issueDate:string;dueDate:string;currency:string;items:LineItem[];discount:number;tax:number;terms:string;payment:string;notes:string;status:string;createdAt:string}
 const KEY='adeverse-sdo-business-documents'
-const readDocs=():BusinessDocument[]=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
+const readDocs=():BusinessDocument[]=>{try{const saved:BusinessDocument[]=JSON.parse(localStorage.getItem(KEY)||'[]');const legacy=JSON.parse(localStorage.getItem('adeverse-dev-quotes')||'[]');const known=new Set(saved.map(x=>x.id));const migrated:BusinessDocument[]=legacy.filter((x:any)=>!known.has(x.id)).map((x:any)=>({...fresh('Quotation'),id:x.id||crypto.randomUUID(),number:'QUO-LEGACY-'+String(x.id||'').slice(-6),client:x.client||'',project:x.project||'',items:[{id:crypto.randomUUID(),description:x.kind||'Previously recorded service',quantity:1,rate:Number(x.amount)||0}],status:x.status||'Draft',createdAt:x.created||new Date().toISOString()}));return [...saved,...migrated]}catch{return []}}
 const templates=['Classic Professional','Modern Minimal','Software Project','Milestone Billing','Maintenance Retainer']
 const fmt=(n:number,currency:string)=>new Intl.NumberFormat('en-NG',{style:'currency',currency,maximumFractionDigits:2}).format(Number.isFinite(n)?n:0)
 const today=()=>new Date().toISOString().slice(0,10)
