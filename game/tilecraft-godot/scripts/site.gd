@@ -17,6 +17,7 @@ const FloorQualityService = preload("res://scripts/floor_tiling/floor_quality_se
 const TilePrecisionService = preload("res://scripts/floor_tiling/tile_precision_service.gd")
 const TileCuttingService = preload("res://scripts/floor_tiling/tile_cutting_service.gd")
 const GroutWorkflowService = preload("res://scripts/floor_tiling/grout_workflow_service.gd")
+const WallTilingPlayableScript = preload("res://scripts/wall_tiling/wall_tiling_playable.gd")
 
 var camera: Camera3D
 var camera_pivot: Node3D
@@ -94,6 +95,7 @@ var character_visual: Node3D
 var current_mode := "CAREER"
 var mode_objective_label: Label
 var cut_width_input: SpinBox
+var wall_tiling: Node
 
 func _ready() -> void:
 	var start_config := ConfigFile.new()
@@ -109,6 +111,10 @@ func _ready() -> void:
 	_build_site()
 	_load_game_progress()
 	_build_player()
+	wall_tiling = Node3D.new()
+	wall_tiling.name = "PlayableWallTiling"
+	wall_tiling.set_script(WallTilingPlayableScript)
+	add_child(wall_tiling)
 	_build_hud()
 	_apply_mode_start_page()
 	if environment_picker_ref != null:
@@ -864,7 +870,7 @@ func _refresh_hud() -> void:
 	_refresh_mode_objective()
 	hud_label.text = "Installed: %d/64   Swept: %d/64   Adhesive: %d/64" % [installed, swept_count, adhesive_count]
 	status_label.text = "SELECTED TOOL: %s  |  %s" % [selected_tool, _tool_hint()]
-	help_label.text = "1 Broom  •  2 Level  •  3 Trowel  •  4 Tile  •  5 Mallet  •  6 Spacers  •  7 Levelling clip  •  8 Align  •  9 Inspect\nWASD move • Shift sprint • Mouse/right-side drag look • Left click/WORK interact • Esc release mouse"
+	help_label.text = "FLOOR: Broom → Level → Trowel → Tile → Mallet → Spacers → Grout → Clean → Inspect.\nWALL: aim at the back wall; Level → Broom (prepare) → Trowel → Tile → Grout.\nWASD move • Shift sprint • Mouse/right-side drag look • Left click/WORK interact • Esc release mouse"
 
 func _tool_hint() -> String:
 	match selected_tool:
@@ -1021,6 +1027,10 @@ func _get_target_bay() -> MeshInstance3D:
 	return TileTargetingService.get_target_bay(camera, player, get_world_3d(), tile_nodes, GRID_X, GRID_Z, TILE_SIZE)
 
 func _use_selected_tool() -> void:
+	if is_instance_valid(wall_tiling) and bool(wall_tiling.call("try_use", camera, player, selected_tool)):
+		_refresh_hud()
+		_save_game_progress()
+		return
 	var bay := _get_target_bay()
 	if bay == null:
 		status_label.text = "Aim at a floor bay inside the training area."
