@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Activity, ArrowUpRight, BadgeCheck, BookOpen, Bug, CheckCircle2, ClipboardCheck, CloudUpload, Database, ChevronRight, CircleDollarSign, Cloud, Code2, FolderGit2, GitBranch, GraduationCap, Image, KeyRound, LayoutDashboard, Lightbulb, LockKeyhole, Music2, Plus, ReceiptText, Search, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { Activity, ArrowUpRight, BadgeCheck, BookOpen, Bug, Camera, CheckCircle2, ClipboardCheck, CloudUpload, Database, ChevronRight, CircleDollarSign, Cloud, Code2, FolderGit2, GitBranch, GraduationCap, Image, KeyRound, LayoutDashboard, Lightbulb, LockKeyhole, Music2, Plus, ReceiptText, Search, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './software-development.css'
 import BusinessDocumentsStudio from './BusinessDocumentsStudio'
