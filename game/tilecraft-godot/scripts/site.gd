@@ -1091,7 +1091,8 @@ func _place_tile(bay: MeshInstance3D) -> void:
 	bay.position.y = 0.045
 
 func _apply_grout(bay: MeshInstance3D) -> void:
-	var result: Dictionary = GroutWorkflowService.apply_grout(bay, 3.0, 8.0)
+	var spacer_width := float(bay.get_meta("joint_width_mm", 3.0))
+	var result: Dictionary = GroutWorkflowService.apply_grout(bay, spacer_width, 8.0)
 	status_label.text = str(result.get("message", "Grouting failed."))
 	if bool(result.get("ok", false)):
 		bay.set_meta("grout_colour", "Cement Grey")
