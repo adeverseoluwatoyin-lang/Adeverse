@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react'
 import {Search,MessageCircle,Globe2,Heart,Users,UserRound,MapPin,Languages,Briefcase, X} from 'lucide-react'
 import './virtual-connection-lounge.css'
 
-type Person={id:string;name:string;role:string;personality:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string;origin?:string;heritage?:string;race?:string;languages?:string[];history?:string;relationshipType?:string}
+type Person={id:string;name:string;role:string;personality?:string;greeting:string;position:[number,number,number];outfit:number;gender:'Woman'|'Man';skin:number;hair:number;status?:string;origin?:string;heritage?:string;race?:string;languages?:string[];history?:string;relationshipType?:string}
 export default function VirtualConnectionLounge({people,onOpen}:{people:Person[];onOpen:(person:Person)=>void}){
  const [query,setQuery]=useState('')
  const [kind,setKind]=useState('All')
