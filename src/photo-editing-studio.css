@@ -234,3 +234,40 @@
  .sidebar-open .photo-controls{width:calc(100% - 76px);left:calc(50% + 38px)}
  .photo-crop-actions{flex-direction:column}
 }
+
+
+/* ADEVERSE PHOTO STUDIO — final unified darkroom layout */
+.photo-studio-overlay{position:fixed;inset:0;z-index:1300;overflow:hidden;background:#15191f;color:#e8ebef}
+.photo-studio{width:100%;height:100dvh;max-width:none;box-sizing:border-box;display:flex;flex-direction:column;gap:0;margin:0;padding:12px 18px 0;overflow:hidden}
+.photo-head{flex:none;min-height:64px;display:flex;align-items:center;gap:12px;padding:4px 0 12px;background:#15191f;border-bottom:1px solid #343a43}
+.photo-head>div{min-width:0;flex:1}.photo-head>div p{margin:3px 0 0}.photo-head>span{margin-left:auto}
+.photo-head>button,.photo-toolbar button,.photo-toolbar label{border:1px solid #424b57;background:#242b34;color:#e7ebf0;border-radius:7px}
+.photo-dock-toggle{margin:0!important;white-space:nowrap}
+.photo-toolbar{flex:none;max-height:74px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;align-items:center;padding:9px 0 11px;background:#15191f}.photo-toolbar>*{flex:none}.photo-toolbar input[aria-label="Photo project title"]{min-width:150px}
+.photo-layout{flex:1;min-height:0;display:grid!important;grid-template-columns:174px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 228px;grid-template-areas:"library preview" "library tools";gap:10px;padding:0 0 10px;overflow:hidden}
+.photo-side-menu{grid-area:library;position:relative;inset:auto;transform:none;width:auto;min-height:0;display:flex;flex-direction:column;align-self:stretch;gap:6px;padding:9px;border:1px solid #343d48;border-radius:10px;background:#1c222b;box-shadow:none;overflow:auto}
+.photo-side-menu button{width:100%;min-height:42px;flex:none;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:9px 11px;border:1px solid transparent;border-radius:7px;background:transparent;color:#c4ccd6;font-size:12px}
+.photo-side-menu button.active{background:#344352;border-color:#71879b;color:#fff}
+.photo-preview{grid-area:preview;position:relative;top:auto;align-self:stretch;min-height:0;height:auto;max-height:none;margin:0;padding:10px;border:1px solid #343d48;border-radius:10px;background:#1c222b}
+.photo-preview-head{flex:none;padding:2px 2px 9px}.photo-canvas{flex:1;min-height:0;height:auto;padding:12px;background:#10141a;border-radius:7px}.photo-canvas canvas{max-width:100%;max-height:100%;object-fit:contain}
+.photo-controls{grid-area:tools;position:relative;inset:auto;transform:none;width:auto!important;max-width:none;max-height:none;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:8px;padding:9px;border:1px solid #343d48;border-radius:10px;background:#1c222b;box-shadow:none;backdrop-filter:none}
+.photo-controls>.photo-accordion,.photo-controls>.photo-accordion[open]{grid-column:auto;align-self:start;min-width:0;border:1px solid #343e49;background:#202731;border-radius:8px}.photo-controls>.photo-accordion[open]{grid-column:1/-1}
+.photo-accordion>summary{position:sticky;top:0;z-index:2;background:#202731;padding:10px;font-size:11px}.photo-accordion>summary span{margin-left:auto}
+.photo-accordion>label,.photo-accordion>.photo-group,.photo-accordion>.photo-templates,.photo-accordion>button{margin-left:10px;margin-right:10px}.photo-accordion>label{font-size:10px}.photo-accordion input[type=range]{accent-color:#aebfce}
+.photo-group>div{grid-template-columns:repeat(3,minmax(0,1fr))}.photo-group button,.photo-templates button{background:#293441;border-color:#414e5d;color:#dbe2e9}
+.photo-controls .photo-layer-panel,.photo-controls .photo-collage-panel,.photo-controls .photo-ai{margin:8px 10px 12px}
+.tools-closed .photo-layout{grid-template-rows:minmax(0,1fr) 0}.tools-closed .photo-controls{display:none}.tools-closed .photo-preview{grid-row:1/-1}
+.sidebar-closed .photo-layout{grid-template-columns:0 minmax(0,1fr)}.sidebar-closed .photo-side-menu{display:none}.sidebar-closed .photo-preview{grid-column:2}
+@media(max-width:900px){
+.photo-studio{padding:7px 8px 0}.photo-head{min-height:52px;flex-wrap:wrap;gap:7px;padding:5px 0 8px}.photo-head>div{flex:1 1 100%;order:2}.photo-head>div p{font-size:10px}.photo-head>span{display:none}.photo-head>button{font-size:10px;padding:7px 9px}
+.photo-toolbar{max-height:62px;padding:7px 0;gap:6px}
+.photo-layout,.sidebar-open .photo-layout{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(220px,1fr) 205px;grid-template-areas:"library preview" "tools tools";gap:7px}
+.photo-side-menu{padding:5px;gap:4px}.photo-side-menu button{min-height:42px;flex-direction:column;justify-content:center;gap:2px;padding:4px;font-size:9px}.photo-side-menu button span{font-size:9px}
+.photo-preview{padding:7px}.photo-canvas{padding:7px}.photo-controls{grid-template-columns:repeat(3,minmax(0,1fr));max-height:205px;padding:7px;gap:5px}.photo-controls>.photo-accordion[open]{grid-column:1/-1}
+.photo-accordion>summary{font-size:10px;padding:9px 7px;gap:5px}.photo-accordion>summary span{display:none}.sidebar-closed .photo-layout{grid-template-columns:0 minmax(0,1fr)}.sidebar-closed .photo-preview{grid-column:2}
+}
+@media(max-width:560px){
+.photo-studio{padding:5px 6px 0}.photo-head h1{font-size:17px}.photo-head>button{padding:6px 7px;font-size:9px}.photo-toolbar{max-height:56px}
+.photo-layout,.sidebar-open .photo-layout{grid-template-columns:48px minmax(0,1fr);grid-template-rows:minmax(190px,1fr) 190px}.photo-side-menu{padding:3px}.photo-side-menu button{min-height:38px}.photo-side-menu button span{font-size:8px}
+.photo-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-height:190px}.photo-preview-head{font-size:9px}.photo-canvas{min-height:0}.sidebar-closed .photo-layout{grid-template-columns:0 minmax(0,1fr)}
+}
