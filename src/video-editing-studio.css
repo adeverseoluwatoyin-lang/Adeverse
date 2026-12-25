@@ -163,3 +163,26 @@
 .ve-top-actions .ve-export-btn{background:#f59e0b;color:#111317}
 @media(max-width:1100px){.ve-editor-main{grid-template-columns:220px minmax(0,1fr);grid-template-rows:minmax(300px,1fr) 230px auto;grid-template-areas:"library stage" "library timeline" "inspector inspector"}.ve-inspector{max-height:240px}.ve-editor-main.sidebar-collapsed{grid-template-columns:58px minmax(0,1fr)}}
 @media(max-width:760px){.ve-editor{height:100dvh}.ve-topbar{height:auto;min-height:52px;flex-wrap:wrap;padding:7px}.ve-project-name{flex:1;max-width:130px}.ve-mode-tabs{order:4;max-width:none;width:100%;flex:1 0 100%;justify-content:flex-start}.ve-top-actions>span{display:none}.ve-editor-main,.ve-editor-main.sidebar-collapsed{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(280px,1fr) 220px auto;grid-template-areas:"library stage" "timeline timeline" "inspector inspector";padding:6px;gap:6px}.ve-inspector{max-height:220px}.ve-library-nav{width:52px;flex-basis:52px}.ve-editor-main.sidebar-collapsed{grid-template-columns:52px minmax(0,1fr)}.ve-editor-main.sidebar-collapsed .ve-library{width:52px}.ve-editor-main .ve-video-template-grid{grid-template-columns:1fr}.ve-timeline-panel{min-width:0}.ve-track-new{min-width:650px}}
+
+
+/* ADEVERSE VIDEO STUDIO — final AURA CUT workstation refinements */
+.ve-editor{background:#101216;color:#edf0f4}.ve-topbar{flex:0 0 auto;min-width:0;margin:7px 8px 8px;border:1px solid #2b3039;border-radius:9px;background:#191d24}
+.ve-sidebar-toggle{background:#242a33;border-color:#3a424e;color:#e6ebf2}.ve-sidebar-toggle:focus-visible,.ve-topbar button:focus-visible,.ve-editor-main button:focus-visible{outline:2px solid #f0b45b;outline-offset:2px}
+.ve-editor-main{grid-template-columns:245px minmax(0,1fr) 270px;grid-template-rows:minmax(250px,1fr) 230px;grid-template-areas:"library stage inspector" "library timeline timeline";gap:8px;padding:0 8px 8px}
+.ve-editor-main.sidebar-collapsed{grid-template-columns:58px minmax(0,1fr) 270px}
+.ve-library,.ve-stage,.ve-inspector,.ve-timeline-panel{border-color:#303640;border-radius:9px;background:#191d24}.ve-library-nav{background:#14181e;border-color:#303640}.ve-library-nav button.active{background:#303844;color:#f3bd70}.ve-library-content{background:#191d24}
+.ve-stage{background:#191d24}.ve-stage-toolbar{background:#1d222a;border-color:#303640}.ve-canvas{background:#0d1014}.ve-canvas-inner{box-shadow:0 12px 34px #0008}
+.ve-inspector{background:#191d24}.ve-inspector nav{position:sticky;top:-10px;z-index:3;background:#191d24;padding-top:3px}.ve-inspector nav button.active{background:#303844;color:#f3bd70}.ve-inspector input[type=range]{accent-color:#f0b45b}
+.ve-timeline-panel{background:#191d24}.ve-timeline-scroll{background:#101419}.ve-track-new>strong{background:#1c222a}.ve-clip-new.selected{outline-color:#f0b45b}
+.ve-top-actions .ve-export-btn{background:#f0b45b;color:#17191d}.ve-editor-main.sidebar-collapsed .ve-library{width:58px}.ve-editor-main.sidebar-collapsed .ve-library-content{display:none}
+@media(max-width:1100px){.ve-editor-main,.ve-editor-main.sidebar-collapsed{grid-template-columns:210px minmax(0,1fr);grid-template-rows:minmax(260px,1fr) 220px minmax(190px,auto);grid-template-areas:"library stage" "library timeline" "inspector inspector"}.ve-inspector{display:block;max-height:230px}}
+@media(max-width:760px){
+.ve-editor{overflow:auto}.ve-topbar{margin:5px;gap:6px}
+.ve-editor-main,.ve-editor-main.sidebar-collapsed{flex:1;min-height:0;grid-template-columns:48px minmax(0,1fr);grid-template-rows:minmax(250px,1fr) 205px minmax(190px,auto);grid-template-areas:"library stage" "timeline timeline" "inspector inspector";padding:0 5px 6px;gap:6px;overflow:auto}
+.ve-library{min-height:0}.ve-library-nav{width:48px;flex-basis:48px;padding:5px 3px}.ve-library-nav button{min-height:43px}.ve-library-content{padding:7px}
+.ve-stage{min-height:250px}.ve-timeline-panel{grid-column:auto;min-height:205px}.ve-inspector{max-height:none;min-height:190px}.ve-timeline-head{align-items:flex-start}.ve-track-new{min-width:650px}
+.ve-editor-main.sidebar-collapsed{grid-template-columns:48px minmax(0,1fr)}.ve-editor-main.sidebar-collapsed .ve-library{width:48px}
+}
+@media(max-width:480px){.ve-topbar{align-items:center}.ve-project-name{min-width:90px}.ve-project-resume{max-width:115px;min-width:90px;font-size:10px}.ve-top-actions{gap:4px}
+.ve-editor-main,.ve-editor-main.sidebar-collapsed{grid-template-rows:minmax(220px,1fr) 190px minmax(190px,auto)}.ve-stage{min-height:220px}.ve-timeline-panel{min-height:190px;padding:7px}.ve-inspector{min-height:190px}
+}
