@@ -39,6 +39,8 @@ static func place_tile(bay: MeshInstance3D) -> Dictionary:
 	return {"ok": true, "message": "Tile placed. Use the rubber mallet to seat it and test mortar coverage."}
 
 static func seat_tile(bay: MeshInstance3D) -> Dictionary:
+	if bool(bay.get_meta("installed", false)):
+		return {"ok": false, "message": "This tile is already installed. Use INSPECT or precision tools; do not seat it twice."}
 	if not bool(bay.get_meta("tile_placed", false)):
 		return {"ok": false, "message": "Place a tile first."}
 	if not bool(bay.get_meta("spacers_inserted", false)):
