@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Code2, Eye, FileCode2, Play, RotateCcw, Save } from 'lucide-react'
+import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
 const htmlStarter='<!doctype html>\n<html>\n<head>\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>ADESHINA X Playground</title>\n</head>\n<body>\n  <main class="card">\n    <h1>Hello, ADESHINA X!</h1>\n    <p>Build an idea. Preview it instantly.</p>\n    <button id="testButton">Test interaction</button>\n  </main>\n</body>\n</html>'
 const cssStarter='body {\n  font-family: system-ui, sans-serif;\n  padding: 2rem;\n  background: #f3f7f6;\n  color: #123;\n}\n.card { max-width: 560px; margin: 2rem auto; padding: 2rem; background: white; border-radius: 16px; }\nbutton { padding: .7rem 1rem; border: 0; border-radius: 8px; background: #087f6b; color: white; cursor: pointer; }'
 const jsStarter='document.querySelector("#testButton")?.addEventListener("click", () => {\n  document.querySelector("p").textContent = "Your code is running!";\n});'
 const read=(key:string,fallback:string)=>{try{return localStorage.getItem(key)??fallback}catch{return fallback}}
 export default function CodePlayground(){
  const [html,setHtml]=useState(()=>read('adeverse-sdo-html',read('adeverse-sdo-playground-code',htmlStarter))),[css,setCss]=useState(()=>read('adeverse-sdo-css',cssStarter)),[js,setJs]=useState(()=>read('adeverse-sdo-js',jsStarter)),[file,setFile]=useState('html'),[runKey,setRunKey]=useState(0),[saved,setSaved]=useState(false)
+ useEffect(()=>{let alive=true;loadSdoCollection<{html:string;css:string;js:string}>('playground-files','adeverse-sdo-playground-files',{html:read('adeverse-sdo-html',read('adeverse-sdo-playground-code',htmlStarter)),css:read('adeverse-sdo-css',cssStarter),js:read('adeverse-sdo-js',jsStarter)}).then(v=>{if(alive){setHtml(v.html);setCss(v.css);setJs(v.js)}});return()=>{alive=false}},[])
  const preview=useMemo(()=>{let doc=html;const style='<style>\n'+css+'\n</style>';const script='<script>\n'+js.replace(/<\/script/gi,'<\\/script')+'\n</script>';if(doc.includes('</head>'))doc=doc.replace('</head>',style+'\n</head>');else doc=style+doc;if(doc.includes('</body>'))doc=doc.replace('</body>',script+'\n</body>');else doc+=script;return doc},[html,css,js,runKey])
- const save=()=>{localStorage.setItem('adeverse-sdo-html',html);localStorage.setItem('adeverse-sdo-css',css);localStorage.setItem('adeverse-sdo-js',js);setSaved(true);setTimeout(()=>setSaved(false),1500)}
+ const save=()=>{localStorage.setItem('adeverse-sdo-html',html);localStorage.setItem('adeverse-sdo-css',css);localStorage.setItem('adeverse-sdo-js',js);void saveSdoCollection('playground-files','adeverse-sdo-playground-files',{html,css,js});setSaved(true);setTimeout(()=>setSaved(false),1500)}
  const reset=()=>{if(!window.confirm('Reset all three editor files to the starter project?'))return;setHtml(htmlStarter);setCss(cssStarter);setJs(jsStarter);setRunKey(x=>x+1)}
  const value=file==='html'?html:file==='css'?css:js
  const change=(v:string)=>file==='html'?setHtml(v):file==='css'?setCss(v):setJs(v)
