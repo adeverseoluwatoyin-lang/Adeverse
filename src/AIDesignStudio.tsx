@@ -51,8 +51,9 @@ export default function AIDesignStudio({onClose}:{onClose:()=>void}) {
  function addLayer(kind:DesignLayer['kind']){const next=makeLayer(kind);setLayers(old=>[...old,next]);setSelected(next.id)}
  async function generatePlan(){
   if(!prompt.trim()||busy)return
-  if(!supabase){setMessage('AI service is not configured.');return}
-  const {data:{session},error}=await supabase.auth.getSession()
+  const client=supabase
+  if(!client){setMessage('AI service is not configured.');return}
+  const {data:{session},error}=await client.auth.getSession()
   if(error||!session?.access_token){setMessage('Sign in again to use AI Design Studio.');return}
   setBusy(true);setMessage('')
   const instruction='You are ADEVERSE AI Design Director. Create a practical editable graphic layout from the user brief. You cannot see image pixels. Return ONLY JSON: {"message":"short design rationale","layers":[{"kind":"text|rect|circle","name":"...","text":"...","x":50,"y":50,"width":70,"height":15,"color":"#RRGGBB","fontSize":48,"opacity":100,"rotation":0}]}. Use 3 to 7 layers. Coordinates are centre percentages 0-100. Keep all numeric values within bounds: width/height 3-95, fontSize 12-100, opacity 0-100, rotation -180 to 180. Use high contrast, clean hierarchy, readable copy, balanced margins. Include the exact requested headline and supporting details when supplied. Do not claim to edit image pixels, remove objects or replace backgrounds. For photo posters, plan overlay layers only; the uploaded photo remains the background. Existing layers: '+JSON.stringify(layers)+'. Headline: '+headline+'. Subtitle: '+subtitle+'. Mode: '+mode+'. User brief: '+prompt
@@ -68,9 +69,9 @@ export default function AIDesignStudio({onClose}:{onClose:()=>void}) {
   finally{setBusy(false)}
  }
  async function saveToGallery(){
-  const canvas=canvasRef.current;if(!canvas||!supabase)return
-  const {data:{user}}=await supabase.auth.getUser();if(!user){setMessage('Sign in to save to Personal Gallery.');return}
-  canvas.toBlob(async blob=>{if(!blob){setMessage('Could not render the design.');return}try{const filename='ADEVERSE-AI-design-'+Date.now()+'.png',path=user.id+'/'+Date.now()+'-'+filename;const upload=await supabase.storage.from('personal-gallery').upload(path,blob,{contentType:'image/png'});if(upload.error)throw upload.error;const row=await supabase.from('personal_gallery_items').insert({owner_id:user.id,title:headline||'AI Design',file_name:filename,storage_path:path,mime_type:'image/png',file_size:blob.size,source_workspace:'ai_design_studio'});if(row.error){await supabase.storage.from('personal-gallery').remove([path]);throw row.error}setMessage('Design saved to your Personal Gallery.')}catch(error){setMessage(error instanceof Error?error.message:'Gallery save failed.')}},'image/png')
+  const canvas=canvasRef.current,client=supabase;if(!canvas||!client)return
+  const {data:{user}}=await client.auth.getUser();if(!user){setMessage('Sign in to save to Personal Gallery.');return}
+  canvas.toBlob(async blob=>{if(!blob){setMessage('Could not render the design.');return}try{const filename='ADEVERSE-AI-design-'+Date.now()+'.png',path=user.id+'/'+Date.now()+'-'+filename;const upload=await client.storage.from('personal-gallery').upload(path,blob,{contentType:'image/png'});if(upload.error)throw upload.error;const row=await client.from('personal_gallery_items').insert({owner_id:user.id,title:headline||'AI Design',file_name:filename,storage_path:path,mime_type:'image/png',file_size:blob.size,source_workspace:'ai_design_studio'});if(row.error){await client.storage.from('personal-gallery').remove([path]);throw row.error}setMessage('Design saved to your Personal Gallery.')}catch(error){setMessage(error instanceof Error?error.message:'Gallery save failed.')}},'image/png')
  }
  function exportDesign(){const canvas=canvasRef.current;if(!canvas)return;canvas.toBlob(blob=>{if(!blob){setMessage('Export failed.');return}const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='ADEVERSE-AI-design-'+Date.now()+'.png';link.click();URL.revokeObjectURL(url);setMessage('PNG export is ready.')},'image/png')}
  function saveDraft(){try{localStorage.setItem('adeverse-ai-design-draft',JSON.stringify({mode,prompt,headline,subtitle,background,accent,textColor,width,height,layers}));setMessage('Editable design draft saved on this device.')}catch{setMessage('Could not save draft on this device.')}}
