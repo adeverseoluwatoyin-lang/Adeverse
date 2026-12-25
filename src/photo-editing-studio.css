@@ -276,3 +276,55 @@
 /* Final grid owns the tool dock position; clear legacy floating-dock offsets. */
 .photo-controls{left:auto!important;right:auto!important}
 @media(max-width:900px){.photo-controls{left:auto!important;right:auto!important}}
+
+
+/* Layout completion pass — Photo Studio: stable workspace proportions and mobile fit */
+.photo-studio{--studio-gap:10px}
+.photo-head{gap:10px}
+.photo-head>div{flex:1 1 300px}
+.photo-head>button{flex:0 0 auto;white-space:nowrap}
+.photo-toolbar{scrollbar-width:thin;scrollbar-color:#56616e transparent;overscroll-behavior-x:contain}
+.photo-toolbar>*{flex:0 0 auto;white-space:nowrap}
+.photo-toolbar button,.photo-toolbar label{min-height:36px;box-sizing:border-box}
+.photo-layout{grid-template-columns:164px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 248px!important;gap:var(--studio-gap)}
+.photo-side-menu{min-width:0}
+.photo-side-menu button{min-width:0;white-space:nowrap}
+.photo-preview{min-width:0;min-height:0}
+.photo-preview-head{gap:10px;flex-wrap:wrap}
+.photo-canvas{min-width:0;min-height:0}
+.photo-controls{min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));max-height:248px;overscroll-behavior:contain}
+.photo-controls>.photo-accordion{min-width:0}
+.photo-controls>.photo-accordion[open]{grid-column:1/-1}
+.photo-controls .photo-layer-panel,.photo-controls .photo-collage-panel,.photo-controls .photo-ai{min-width:0;box-sizing:border-box}
+.photo-side-menu button:focus-visible,.photo-controls button:focus-visible,.photo-toolbar button:focus-visible{outline:2px solid #d8e3ed;outline-offset:2px}
+@media(max-width:900px){
+ .photo-studio{padding:7px 8px 0}
+ .photo-head{min-height:50px;flex-wrap:wrap}
+ .photo-head>div{flex:1 1 100%;order:2}
+ .photo-toolbar{max-height:58px}
+ .photo-layout,.photo-layout.sidebar-closed{grid-template-columns:54px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 214px!important;grid-template-areas:"library preview" "tools tools"!important}
+ .photo-layout.sidebar-closed{grid-template-columns:0 minmax(0,1fr)!important}
+ .photo-side-menu{grid-area:library;overflow-y:auto;overflow-x:hidden}
+ .photo-preview{grid-area:preview}
+ .photo-controls{grid-area:tools;max-height:214px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .sidebar-closed .photo-side-menu{display:none}
+}
+@media(max-width:560px){
+ .photo-studio{padding:5px 6px 0}
+ .photo-head{gap:5px}
+ .photo-head h1{font-size:16px}
+ .photo-head p{font-size:9px;line-height:1.35}
+ .photo-head>button{padding:6px 7px;font-size:9px}
+ .photo-toolbar{max-height:52px;gap:5px}
+ .photo-toolbar button,.photo-toolbar label,.photo-toolbar select{font-size:10px;padding:6px 7px}
+ .photo-layout,.photo-layout.sidebar-closed{grid-template-columns:44px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 190px!important;gap:6px}
+ .photo-layout.sidebar-closed{grid-template-columns:0 minmax(0,1fr)!important}
+ .photo-side-menu{padding:3px;gap:3px}
+ .photo-side-menu button{min-height:36px;padding:3px;font-size:8px}
+ .photo-side-menu button span{font-size:8px}
+ .photo-controls{max-height:190px;grid-template-columns:repeat(2,minmax(0,1fr));padding:6px;gap:5px}
+ .photo-controls>.photo-accordion[open]{grid-column:1/-1}
+ .photo-accordion>summary{font-size:10px;padding:8px 7px}
+ .photo-preview{padding:6px}
+ .photo-canvas{padding:5px}
+}
