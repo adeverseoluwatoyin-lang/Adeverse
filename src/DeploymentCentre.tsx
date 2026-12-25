@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { CloudUpload, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 type Deployment={id:string;project:string;environment:string;branch:string;commit:string;buildCommand:string;migrations:string;envNames:string;target:string;rollback:string;status:string;checks:string[];createdAt:string}
 const KEY='adeverse-sdo-deployment-register'
@@ -7,7 +8,7 @@ const load=():Deployment[]=>{try{return JSON.parse(localStorage.getItem(KEY)||'[
 export default function DeploymentCentre(){
  const [records,setRecords]=useState<Deployment[]>(load),[form,setForm]=useState(false),[filter,setFilter]=useState('All'),[draft,setDraft]=useState({project:'',environment:'Development',branch:'main',commit:'',buildCommand:'npm run build',migrations:'',envNames:'',target:'',rollback:'',status:'Planned'})
  const save=(next:Deployment[])=>{setRecords(next);localStorage.setItem(KEY,JSON.stringify(next))}
- const add=(e:React.FormEvent)=>{e.preventDefault();if(!draft.project.trim())return;save([{...draft,id:crypto.randomUUID(),checks:[],createdAt:new Date().toISOString()},...records]);setForm(false);setDraft({...draft,commit:'',migrations:'',envNames:'',target:'',rollback:''})}
+ const add=(e:FormEvent)=>{e.preventDefault();if(!draft.project.trim())return;save([{...draft,id:crypto.randomUUID(),checks:[],createdAt:new Date().toISOString()},...records]);setForm(false);setDraft({...draft,commit:'',migrations:'',envNames:'',target:'',rollback:''})}
  const toggle=(record:Deployment,check:string)=>save(records.map(x=>x.id===record.id?{...x,checks:x.checks.includes(check)?x.checks.filter(y=>y!==check):[...x.checks,check]}:x))
  const update=(id:string,status:string)=>save(records.map(x=>x.id===id?{...x,status}:x))
  const visible=useMemo(()=>records.filter(x=>filter==='All'||x.status===filter),[records,filter])
