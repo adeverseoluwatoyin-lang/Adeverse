@@ -17,6 +17,7 @@ import ScienceResearchCentre from './ScienceResearchCentre'
 import ADEVERSEAI from './ADEVERSEAI'
 import PersonalGallery from './PersonalGallery'
 import VirtualUniverse from './VirtualUniverse'
+import VirtualRelationshipCentre from './VirtualRelationshipCentre'
 import OrientationControl from './OrientationControl'
 import SoftwareDevelopmentOffice from './SoftwareDevelopmentOffice'
 import {
@@ -85,6 +86,7 @@ function App() {
   const [aiOpen, setAiOpen] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
+  const [relationshipOpen, setRelationshipOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
   const [guestLevel, setGuestLevel] = useState('explorer')
@@ -130,7 +132,7 @@ function App() {
     if (name === 'Software Development Office') { setSoftwareOfficeOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
     if (name === 'Personal Gallery') { setGalleryOpen(true); setNotice(''); return }
-    if (name === 'Virtual Relationship & Human Interaction Centre') { setUniverseOpen(true); setNotice(''); return }
+    if (name === 'Virtual Relationship & Human Interaction Centre') { setRelationshipOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
       ? 'The Executive Office foundation is being prepared. Its tools will be activated in a later build phase.'
@@ -257,6 +259,7 @@ function App() {
         <div className="guest-notice"><strong>Secure rollout:</strong> Invitation drafts are stored securely. Sending uses the protected Supabase Edge Function and becomes operational after deployment and email-provider configuration. Guest sign-in and department-level enforcement remain locked until the acceptance flow is completed and tested.</div>
       </section></div>}
       {universeOpen && <VirtualUniverse onClose={() => {setUniverseOpen(false);setActive('Overview')}} />}
+      {relationshipOpen && <VirtualRelationshipCentre onClose={() => setRelationshipOpen(false)} />}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
       {documentsOpen && <DocumentHeadquarters onClose={() => setDocumentsOpen(false)} />}
