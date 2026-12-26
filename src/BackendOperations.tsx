@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import {
-  Activity, AlertTriangle, ArrowUpRight, Bot, Boxes, CheckCircle2, Clock3,
+  Activity, AlertTriangle, Bot, Boxes, CheckCircle2, Clock3,
   Code2, Database, GitBranch, Github, History, KeyRound, LockKeyhole,
-  Network, RefreshCw, Rocket, Server, Settings2, ShieldCheck, Table2,
-  TerminalSquare, Wifi, X, XCircle, Zap,
+  Network, RefreshCw, Rocket, Server, ShieldCheck, Table2,
+  TerminalSquare, X, XCircle, Zap,
 } from 'lucide-react'
 import { hasSupabaseConfig, supabase } from './lib/supabase'
 
@@ -33,7 +34,7 @@ function StatusIcon({ state }: { state: CheckState }) {
   return <Clock3 size={17} />
 }
 
-function StatusPill({ children, tone = 'pending' }: { children: React.ReactNode; tone?: 'ready' | 'pending' | 'locked' }) {
+function StatusPill({ children, tone = 'pending' }: { children: ReactNode; tone?: 'ready' | 'pending' | 'locked' }) {
   return <span className={`hq-pill hq-pill-${tone}`}>{children}</span>
 }
 
@@ -115,7 +116,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const failed = useMemo(() => checks.filter(x => x.state === 'Failed').length, [checks])
   const warnings = useMemo(() => checks.filter(x => x.state === 'Warning').length, [checks])
 
-  function saveRepoDraft(event: React.FormEvent<HTMLFormElement>) {
+  function saveRepoDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const value = repoInput.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')
     if (!/^[\w.-]+\/[\w.-]+$/.test(value)) { setNotice('Enter a valid GitHub repository as owner/repository.'); return }
