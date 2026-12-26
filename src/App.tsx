@@ -20,6 +20,7 @@ import PersonalMemories from './PersonalMemories'
 import VirtualUniverse from './VirtualUniverse'
 import VirtualRelationshipCentre from './VirtualRelationshipCentre'
 import OrientationControl from './OrientationControl'
+import FaceUnlockManager from './FaceUnlockManager'
 import SoftwareDevelopmentOffice from './SoftwareDevelopmentOffice'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
@@ -27,7 +28,7 @@ import {
   Compass, Crown, FileText, FlaskConical, FolderHeart, Gamepad2,
   GraduationCap, Grid2X2, HeartHandshake, Home, Image, Layers3, LockKeyhole,
   MoonStar, MonitorCog, MoreHorizontal, Plus, Search, Settings2,
-  ShieldCheck, Sparkles, Stars, Sun, Video, X, Zap, Users, UserPlus, Clock3, Mail,
+  ShieldCheck, Sparkles, Stars, Sun, Video, X, Zap, Users, UserPlus, Clock3, Mail, Fingerprint,
 } from 'lucide-react'
 
 type Department = { name: string; group: string; description: string; icon: typeof Atom; status: 'Planned' | 'Foundation'; tone: string }
@@ -90,6 +91,7 @@ function App() {
   const [universeOpen, setUniverseOpen] = useState(false)
   const [relationshipOpen, setRelationshipOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
+  const [faceUnlockOpen, setFaceUnlockOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
   const [guestLevel, setGuestLevel] = useState('explorer')
   const [guestExpiry, setGuestExpiry] = useState('7')
@@ -209,6 +211,7 @@ function App() {
           <OrientationControl/>
           <button className="theme-toggle" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={17}/> : <MoonStar size={17}/>}</button>
           <button className="icon-button" aria-label="Search departments" onClick={() => document.getElementById('department-search')?.focus()}><Search size={17}/></button>
+          <button className="icon-button" aria-label="Face Unlock settings" title="Face Unlock" onClick={() => setFaceUnlockOpen(true)}><Fingerprint size={17}/></button>
           <button className="notification-button" aria-label="Notifications" onClick={() => setNotice('Your notification centre will appear here as connected features become available.')}><Zap size={17}/><i/></button>
           <div className="owner-pill"><div className="avatar">AS</div><span>Owner</span><ChevronDown size={14}/></div>
         </div>
@@ -261,6 +264,7 @@ function App() {
         {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small>{inv.status==='draft' && <button className="guest-send" disabled={guestBusy || !inv.allowed_departments?.length || new Date(inv.expires_at).getTime()<=Date.now()} onClick={()=>void sendGuestInvitation(inv.id)}><Mail size={14}/>{guestBusy?'Working…':'Send invitation'}</button>}</div></article>)}</div>}
         <div className="guest-notice"><strong>Secure rollout:</strong> Invitation drafts are stored securely. Sending uses the protected Supabase Edge Function and becomes operational after deployment and email-provider configuration. Guest sign-in and department-level enforcement remain locked until the acceptance flow is completed and tested.</div>
       </section></div>}
+      {faceUnlockOpen && <FaceUnlockManager onClose={() => setFaceUnlockOpen(false)} />}
       {universeOpen && <VirtualUniverse onClose={() => {setUniverseOpen(false);setActive('Overview')}} />}
       {relationshipOpen && <VirtualRelationshipCentre onClose={() => setRelationshipOpen(false)} />}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
