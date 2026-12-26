@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
 
     const encoder = new TextEncoder();
     const lines = [
-      { type: "start", conversation_id: context.conversation_id, assistant: context.assistant_label },
+      { type: "start", conversation_id: context.conversation_id, assistant: context.assistant_label, provider: result.provider, model: result.model, fallback_used: result.fallback_used },
       { type: "delta", text: result.answer },
       { type: "done", answer: result.answer },
     ];
