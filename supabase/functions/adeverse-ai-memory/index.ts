@@ -25,9 +25,9 @@ const assistants: Record<string, { label: string; instruction: string }> = {
 
 async function getPrivacy(ownerId: string) {
   const { data, error } = await admin.from("adeverse_ai_privacy_settings")
-    .select("memory_enabled,conversation_history_enabled").eq("owner_id", ownerId).maybeSingle();
+    .select("memory_enabled,companion_memory_enabled,conversation_history_enabled").eq("owner_id", ownerId).maybeSingle();
   if (error) throw new Error("Could not load AI privacy settings. Apply the latest ADEVERSE AI privacy migration.");
-  return data ?? { memory_enabled: false, conversation_history_enabled: true };
+  return data ?? { memory_enabled: false, companion_memory_enabled: false, conversation_history_enabled: true };
 }
 
 async function prepare(ownerId: string, key: string, conversationId: string | null, companionId: string | null, prompt: string) {
@@ -43,9 +43,9 @@ async function prepare(ownerId: string, key: string, conversationId: string | nu
     if (error || !companion) throw new Error("Companion not found.");
     const expected = key === "virtual_girlfriend" ? "girlfriend" : "friend";
     if (companion.companion_type !== expected) throw new Error("Companion type does not match this assistant.");
-    const { data: companionMemories } = await admin.from("adeverse_ai_companion_memories")
+    const { data: companionMemories } = privacy.companion_memory_enabled ? await admin.from("adeverse_ai_companion_memories")
       .select("memory,memory_type").eq("companion_id", companionId).eq("owner_id", ownerId)
-      .order("importance", { ascending: false }).order("created_at", { ascending: false }).limit(15);
+      .order("importance", { ascending: false }).order("created_at", { ascending: false }).limit(15) : { data: [] };
     companionContext = `\nCharacter: ${companion.display_name}. Profile: ${JSON.stringify(companion.persona)}. Emotional state: ${JSON.stringify(companion.emotional_state)}. Relationship stage: ${companion.relationship_stage}. Shared memories: ${(companionMemories ?? []).map((x: any) => x.memory).join("; ")}. Never invent established memories.`;
   } else if (companionId) throw new Error("Companion IDs are only valid for companion chats.");
 
