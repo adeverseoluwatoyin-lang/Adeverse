@@ -27,6 +27,7 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
   const [gallery,setGallery] = useState<GalleryImage[]>([])
   const [galleryUrls,setGalleryUrls] = useState<Record<string,string>>({})
   const [selectedImages,setSelectedImages] = useState<string[]>([])
+  const [originalSelectedImages,setOriginalSelectedImages] = useState<string[]>([])
   const [galleryLoading,setGalleryLoading] = useState(false)
   const [pinnedLoading,setPinnedLoading] = useState(false)
   const [imageLoadError,setImageLoadError] = useState('')
@@ -56,7 +57,9 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
     setPinnedLoading(true)
     const {data,error}=await supabase.from('adeverse_life_memory_media').select('gallery_item_id').eq('memory_id',id)
     if(error){setImageLoadError('Could not load saved image links: '+error.message);setNotice('Saved image links could not be loaded. Retry before saving to protect existing attachments.');setPinnedLoading(false);return}
-    setSelectedImages((data??[]).map((x:{gallery_item_id:string})=>x.gallery_item_id))
+    const ids=(data??[]).map((x:{gallery_item_id:string})=>x.gallery_item_id)
+    setSelectedImages(ids)
+    setOriginalSelectedImages(ids)
     setPinnedLoading(false)
   }
   const visible = useMemo(()=>items.filter(x=>(category==='All memories'||x.category===category)&&[x.person_name,x.connection_type,x.location,x.notes,x.lesson].join(' ').toLowerCase().includes(query.toLowerCase())),[items,category,query])
@@ -69,8 +72,8 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
     const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),archive:'ADEVERSE Personal Memories',records:items},null,2)],{type:'application/json'})
     const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='adeverse-personal-memories.json';anchor.click();URL.revokeObjectURL(url)
   }
-  function openNew(){setForm(emptyForm);setEditing(null);setSelectedImages([]);setImageLoadError('');setShowForm(true);void loadGallery()}
-  function openEdit(item:Memory){setForm({person_name:item.person_name,connection_type:item.connection_type,category:item.category,first_met_on:item.first_met_on||'',location:item.location||'',notes:item.notes||'',lesson:item.lesson||'',important_date:item.important_date||''});setEditing(item.id);setSelectedImages([]);setImageLoadError('');setShowForm(true);void loadGallery();void loadPinned(item.id)}
+  function openNew(){setForm(emptyForm);setEditing(null);setSelectedImages([]);setOriginalSelectedImages([]);setImageLoadError('');setShowForm(true);void loadGallery()}
+  function openEdit(item:Memory){setForm({person_name:item.person_name,connection_type:item.connection_type,category:item.category,first_met_on:item.first_met_on||'',location:item.location||'',notes:item.notes||'',lesson:item.lesson||'',important_date:item.important_date||''});setEditing(item.id);setSelectedImages([]);setOriginalSelectedImages([]);setImageLoadError('');setShowForm(true);void loadGallery();void loadPinned(item.id)}
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault(); if(!supabase)return
     if(galleryLoading||pinnedLoading){setNotice('Please wait for your gallery and saved image links to finish loading.');return}
@@ -82,10 +85,18 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
     if(result.error)setNotice(result.error.message)
     else{
       const memoryId=result.data.id
-      const {error:clearError}=await supabase.from('adeverse_life_memory_media').delete().eq('memory_id',memoryId)
-      if(clearError){setNotice('Memory saved, but existing image links could not be updated: '+clearError.message);setBusy(false);return}
-      if(selectedImages.length){const {error:linkError}=await supabase.from('adeverse_life_memory_media').insert(selectedImages.map(gallery_item_id=>({owner_id:auth.user!.id,memory_id:memoryId,gallery_item_id})));if(linkError){setNotice('Memory saved, but images could not be attached: '+linkError.message);setBusy(false);return}}
-      setShowForm(false);setForm(emptyForm);setSelectedImages([]);await load()
+      // Apply only actual attachment changes; never clear all saved links on edit.
+      const additions=selectedImages.filter(id=>!originalSelectedImages.includes(id))
+      const removals=originalSelectedImages.filter(id=>!selectedImages.includes(id))
+      if(additions.length){
+        const {error:linkError}=await supabase.from('adeverse_life_memory_media').insert(additions.map(gallery_item_id=>({owner_id:auth.user!.id,memory_id:memoryId,gallery_item_id})))
+        if(linkError){setNotice('Memory saved, but new images could not be attached: '+linkError.message);setBusy(false);await load();return}
+      }
+      if(removals.length){
+        const {error:unlinkError}=await supabase.from('adeverse_life_memory_media').delete().eq('memory_id',memoryId).in('gallery_item_id',removals)
+        if(unlinkError){setNotice('Memory saved, but some removed image links could not be detached: '+unlinkError.message);setBusy(false);await load();return}
+      }
+      setShowForm(false);setForm(emptyForm);setSelectedImages([]);setOriginalSelectedImages([]);await load()
     }
     setBusy(false)
   }
