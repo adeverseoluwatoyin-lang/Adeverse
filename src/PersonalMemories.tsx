@@ -22,6 +22,7 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
   const [notice,setNotice] = useState('')
   const [query,setQuery] = useState('')
   const [category,setCategory] = useState('All memories')
+  const [view,setView] = useState<'cards'|'timeline'>('cards')
 
   async function load() {
     if (!supabase) { setNotice('Connect Supabase to securely store your private life memories.'); return }
@@ -33,6 +34,15 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
   }
   useEffect(()=>{ void load() },[])
   const visible = useMemo(()=>items.filter(x=>(category==='All memories'||x.category===category)&&[x.person_name,x.connection_type,x.location,x.notes,x.lesson].join(' ').toLowerCase().includes(query.toLowerCase())),[items,category,query])
+  const chronological = useMemo(()=>[...visible].sort((a,b)=>{
+    const dateA=a.important_date||a.first_met_on||a.created_at
+    const dateB=b.important_date||b.first_met_on||b.created_at
+    return new Date(dateB).getTime()-new Date(dateA).getTime()
+  }),[visible])
+  function exportArchive(){
+    const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),archive:'ADEVERSE Personal Memories',records:items},null,2)],{type:'application/json'})
+    const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='adeverse-personal-memories.json';anchor.click();URL.revokeObjectURL(url)
+  }
   function openNew(){setForm(emptyForm);setEditing(null);setShowForm(true)}
   function openEdit(item:Memory){setForm({person_name:item.person_name,connection_type:item.connection_type,category:item.category,first_met_on:item.first_met_on||'',location:item.location||'',notes:item.notes||'',lesson:item.lesson||'',important_date:item.important_date||''});setEditing(item.id);setShowForm(true)}
   async function save(e:FormEvent<HTMLFormElement>){
@@ -56,7 +66,7 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
       <header className="pm-header"><button onClick={onClose} aria-label="Back"><ArrowLeft size={18}/></button><div className="pm-brand"><span><BookHeart size={20}/></span><div><small>YOUR PRIVATE ARCHIVE</small><h2>Personal Memories & Life History</h2></div></div><button onClick={onClose} aria-label="Close"><X size={19}/></button></header>
       <section className="pm-hero"><div><span>PEOPLE · MOMENTS · LESSONS</span><h3>A life is made of<br/><em>people and moments.</em></h3><p>Keep a thoughtful, private record of people who have crossed your path, meaningful occasions and lessons worth carrying forward.</p></div><div className="pm-stat"><strong>{items.length}</strong><small>PRIVATE RECORDS</small></div></section>
       <div className="pm-privacy"><ShieldCheck size={17}/><span>Private by default. Records are stored under your signed-in account and protected by owner-only database policies. This is a personal journal, not a contact lookup service.</span></div>
-      <div className="pm-actions"><label className="pm-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search people, moments or lessons"/></label><button className="pm-add" onClick={openNew}><Plus size={16}/> Add memory</button></div>
+      <div className="pm-actions"><label className="pm-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search people, moments or lessons"/></label><div className="pm-action-buttons"><button className="pm-view-toggle" onClick={()=>setView(view==='cards'?'timeline':'cards')}>{view==='cards'?'Timeline view':'Card view'}</button><button className="pm-view-toggle" onClick={exportArchive}>Export</button><button className="pm-add" onClick={openNew}><Plus size={16}/> Add memory</button></div></div>
       <nav className="pm-categories"><button className={category==='All memories'?'active':''} onClick={()=>setCategory('All memories')}>All memories</button>{categories.map(x=><button key={x} className={category===x?'active':''} onClick={()=>setCategory(x)}>{x}</button>)}</nav>
       {notice&&<div className="pm-notice" role="status">{notice}</div>}
       {showForm&&<form className="pm-form" onSubmit={save}><div className="pm-form-head"><div><small>{editing?'EDIT RECORD':'NEW PRIVATE RECORD'}</small><h3>{editing?'Update memory':'Preserve a memory'}</h3></div><button type="button" onClick={()=>setShowForm(false)} aria-label="Close form"><X size={18}/></button></div>
@@ -64,7 +74,7 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
         <label className="pm-wide">Memory / conversation / reflection<textarea rows={4} maxLength={12000} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="What happened? What would you like your future self to remember?"/></label><label className="pm-wide">Lesson or personal reflection<textarea rows={3} maxLength={6000} value={form.lesson} onChange={e=>setForm({...form,lesson:e.target.value})} placeholder="What did this experience teach you?"/></label>
         <div className="pm-form-footer"><span>Keep sensitive details to a minimum. You control what you record.</span><button disabled={busy}>{busy?<LoaderCircle size={16}/>:null}{editing?'Save changes':'Save privately'}</button></div>
       </form>}
-      <div className="pm-list">{visible.map(item=><article className="pm-card" key={item.id}><div className="pm-card-icon"><CircleUserRound size={20}/></div><div className="pm-card-body"><div className="pm-card-top"><div><span>{item.category}</span><h3>{item.person_name}</h3><small>{item.connection_type}</small></div><div className="pm-card-tools"><button onClick={()=>openEdit(item)}>Edit</button><button onClick={()=>void remove(item)} disabled={busy} aria-label="Delete record"><Trash2 size={15}/></button></div></div>{item.notes&&<p>{item.notes}</p>}{item.lesson&&<blockquote><Heart size={14}/>{item.lesson}</blockquote>}<div className="pm-meta">{item.first_met_on&&<span><CalendarDays size={13}/>{new Date(item.first_met_on+'T00:00:00').toLocaleDateString()}</span>}{item.location&&<span><MapPin size={13}/>{item.location}</span>}<span><Clock3 size={13}/>Saved {new Date(item.created_at).toLocaleDateString()}</span></div></div></article>)}{!busy&&visible.length===0&&<div className="pm-empty"><BookHeart size={30}/><strong>No records in this view yet.</strong><p>Add a person, occasion or reflection to begin your private archive.</p><button onClick={openNew}><Plus size={15}/> Create first memory</button></div>}</div>
+      <div className={'pm-list '+(view==='timeline'?'pm-timeline':'')}>{chronological.map(item=><article className="pm-card" key={item.id}><div className="pm-card-icon"><CircleUserRound size={20}/></div><div className="pm-card-body"><div className="pm-card-top"><div><span>{item.category}</span><h3>{item.person_name}</h3><small>{item.connection_type}</small></div><div className="pm-card-tools"><button onClick={()=>openEdit(item)}>Edit</button><button onClick={()=>void remove(item)} disabled={busy} aria-label="Delete record"><Trash2 size={15}/></button></div></div>{item.notes&&<p>{item.notes}</p>}{item.lesson&&<blockquote><Heart size={14}/>{item.lesson}</blockquote>}<div className="pm-meta">{item.first_met_on&&<span><CalendarDays size={13}/>{new Date(item.first_met_on+'T00:00:00').toLocaleDateString()}</span>}{item.location&&<span><MapPin size={13}/>{item.location}</span>}<span><Clock3 size={13}/>Saved {new Date(item.created_at).toLocaleDateString()}</span></div></div></article>)}{!busy&&visible.length===0&&<div className="pm-empty"><BookHeart size={30}/><strong>No records in this view yet.</strong><p>Add a person, occasion or reflection to begin your private archive.</p><button onClick={openNew}><Plus size={15}/> Create first memory</button></div>}</div>
       <footer className="pm-footer">YOUR STORY, YOUR RECORDS, YOUR CONTROL · PRIVATE BY DEFAULT</footer>
     </section>
   </div>
