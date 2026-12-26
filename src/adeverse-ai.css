@@ -7,3 +7,5 @@
 .ai-back-home:hover{border-color:var(--blue);color:var(--cyan)}
 .ai-top-close{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted)}
 @media(max-width:760px){.ai-top{gap:8px}.ai-top-left{gap:9px}.ai-back-home{padding:8px;font-size:9px}.ai-top h2{font-size:17px}.ai-top p{max-width:230px;line-height:1.5}}
+
+.ai-provider-status{display:inline-flex;margin-top:7px;padding:4px 9px;border:1px solid rgba(13,148,136,.22);border-radius:999px;background:rgba(13,148,136,.08);color:#0f766e;font-size:10px;font-weight:700;letter-spacing:.02em;max-width:100%;overflow-wrap:anywhere}
