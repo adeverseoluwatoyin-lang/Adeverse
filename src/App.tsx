@@ -15,6 +15,7 @@ import IslamicCentre from './IslamicCentre'
 import MedicineHealthCentre from './MedicineHealthCentre'
 import ScienceResearchCentre from './ScienceResearchCentre'
 import ADEVERSEAI from './ADEVERSEAI'
+import PersonalGallery from './PersonalGallery'
 import VirtualUniverse from './VirtualUniverse'
 import OrientationControl from './OrientationControl'
 import SoftwareDevelopmentOffice from './SoftwareDevelopmentOffice'
@@ -36,7 +37,7 @@ const departments: Department[] = [
   { name: 'GPA & CGPA Centre', group: 'PERSONAL & ACADEMIC', description: 'Manage your own semester results, calculate GPA and CGPA, and plan your academic targets.', icon: Activity, status: 'Foundation', tone: 'blue' },
   { name: 'Islamic Centre', group: 'PERSONAL & ACADEMIC', description: 'A sourced Qur’an and Sunnah library, tafsir, khutbah studio, Islamic history and private life-practice tools.', icon: MoonStar, status: 'Foundation', tone: 'emerald' },
   { name: 'Personal Executive Office', group: 'PERSONAL & ACADEMIC', description: 'Bring tasks, plans, correspondence and personal projects into one command centre.', icon: Crown, status: 'Foundation', tone: 'gold' },
-  { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Planned', tone: 'silver' },
+  { name: 'Personal Gallery', group: 'CREATIVE STUDIOS', description: 'A private home for photographs, videos, albums and visual memories.', icon: FolderHeart, status: 'Foundation', tone: 'silver' },
   { name: 'ADEVERSE AI Intelligence', group: 'PERSONAL & ACADEMIC', description: 'Your central Personal AI ecosystem, with contextual memory and specialised assistants across authorised departments.', icon: BrainCircuit, status: 'Foundation', tone: 'violet' },
   { name: 'Video Editing Studio', group: 'CREATIVE STUDIOS', description: 'Multi-track video editing, audio mixing, visual controls, export settings and an AI editing assistant.', icon: Video, status: 'Foundation', tone: 'violet' },
   { name: 'Photo Editing Studio', group: 'CREATIVE STUDIOS', description: 'Camera effects, professional photo adjustments, editable creative templates and an AI-assisted editing workspace.', icon: Image, status: 'Foundation', tone: 'cyan' },
@@ -49,7 +50,7 @@ const departments: Department[] = [
   { name: 'Tiling Simulator & Virtual Tiling Career', group: 'REAL-WORLD SKILLS', description: 'Practise tile layouts, calculate materials, learn professional methods and manage tiling projects.', icon: Layers3, status: 'Foundation', tone: 'orange' },
   { name: 'Observation & Investigation', group: 'REAL-WORLD SKILLS', description: 'Record observations, examine evidence and sharpen analytical thinking.', icon: Search, status: 'Planned', tone: 'gold' },
   { name: 'Entertainment Complex', group: 'LIFE & EXPERIENCES', description: 'A place for games, puzzles, recreation and playful discovery.', icon: Gamepad2, status: 'Planned', tone: 'violet' },
-  { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Planned', tone: 'rose' },
+  { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Foundation', tone: 'rose' },
   { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Planned', tone: 'gold' },
   { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned', tone: 'emerald' },
   { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Foundation', tone: 'silver' },
@@ -82,6 +83,7 @@ function App() {
   const [scienceOpen, setScienceOpen] = useState(false)
   const [softwareOfficeOpen, setSoftwareOfficeOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
@@ -127,6 +129,8 @@ function App() {
     if (name === 'Science & Research Centre') { setScienceOpen(true); setNotice(''); return }
     if (name === 'Software Development Office') { setSoftwareOfficeOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
+    if (name === 'Personal Gallery') { setGalleryOpen(true); setNotice(''); return }
+    if (name === 'Virtual Relationship & Human Interaction Centre') { setUniverseOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
       ? 'The Executive Office foundation is being prepared. Its tools will be activated in a later build phase.'
@@ -268,6 +272,7 @@ function App() {
       {scienceOpen && <ScienceResearchCentre onClose={() => setScienceOpen(false)} />}
       {softwareOfficeOpen && <SoftwareDevelopmentOffice onClose={() => setSoftwareOfficeOpen(false)} onOpenMusic={() => { setSoftwareOfficeOpen(false); setMusicStudioOpen(true) }} />}
       {aiOpen && <ADEVERSEAI onClose={() => setAiOpen(false)} />}
+      {galleryOpen && <PersonalGallery onClose={() => setGalleryOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )
