@@ -37,6 +37,11 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
   const [search, setSearch] = useState('')
   const [companions, setCompanions] = useState<Companion[]>([])
   const [companionId, setCompanionId] = useState('')
+  const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [memoryEnabled, setMemoryEnabled] = useState(false)
+  const [historyEnabled, setHistoryEnabled] = useState(true)
+  const [savedMemories, setSavedMemories] = useState<{id:string;memory:string;category:string}[]>([])
+  const [memoryDraft, setMemoryDraft] = useState('')
   const activeAssistant = assistants.find(item => item.key === assistantKey) ?? assistants[0]
   const filtered = useMemo(() => conversations.filter(item => item.title.toLowerCase().includes(search.toLowerCase())), [conversations, search])
 
@@ -46,6 +51,11 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     const { data, error } = await supabase.from('adeverse_ai_conversations').select('id,title,assistant_key,updated_at').order('updated_at', { ascending: false }).limit(60)
     if (error) setNotice('AI database is not ready. Apply migration 018_adeverse_ai_foundation.sql in Supabase.')
     else setConversations((data ?? []) as Conversation[])
+    const { data: privacy } = await supabase.from('adeverse_ai_privacy_settings').select('memory_enabled,conversation_history_enabled').maybeSingle()
+    setMemoryEnabled(privacy?.memory_enabled ?? false)
+    setHistoryEnabled(privacy?.conversation_history_enabled ?? true)
+    const { data: memoryRows } = await supabase.from('adeverse_ai_memories').select('id,memory,category').order('created_at', { ascending: false }).limit(100)
+    setSavedMemories((memoryRows ?? []) as {id:string;memory:string;category:string}[])
     const { data: companionRows } = await supabase.from('adeverse_ai_companions').select('id,display_name,companion_type,relationship_stage').order('created_at', { ascending: true })
     setCompanions((companionRows ?? []) as Companion[])
     setLoading(false)
@@ -141,6 +151,32 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     }
     setBusy(false)
   }
+  async function savePrivacy(next: {memory_enabled?:boolean;conversation_history_enabled?:boolean}) {
+    if (!supabase) return
+    const { data: userData } = await supabase.auth.getUser()
+    if (!userData.user) { setNotice('Sign in again to change privacy settings.'); return }
+    const payload = { owner_id: userData.user.id, memory_enabled: next.memory_enabled ?? memoryEnabled, conversation_history_enabled: next.conversation_history_enabled ?? historyEnabled, updated_at: new Date().toISOString() }
+    const { error } = await supabase.from('adeverse_ai_privacy_settings').upsert(payload, { onConflict: 'owner_id' })
+    if (error) setNotice(error.message)
+    else { setMemoryEnabled(payload.memory_enabled); setHistoryEnabled(payload.conversation_history_enabled); setNotice('Privacy settings saved.') }
+  }
+  async function addMemory() {
+    const value = memoryDraft.trim()
+    if (!supabase || !value) return
+    const { error } = await supabase.from('adeverse_ai_memories').insert({ memory: value.slice(0,4000), category: 'personal' })
+    if (error) setNotice(error.message)
+    else { setMemoryDraft(''); const {data} = await supabase.from('adeverse_ai_memories').select('id,memory,category').order('created_at',{ascending:false}).limit(100); setSavedMemories((data ?? []) as {id:string;memory:string;category:string}[]); setNotice('Memory saved. It will be used only while memory is enabled.') }
+  }
+  async function removeMemory(id: string) {
+    if (!supabase || !window.confirm('Permanently delete this saved memory?')) return
+    const {error} = await supabase.from('adeverse_ai_memories').delete().eq('id',id)
+    if (error) setNotice(error.message); else setSavedMemories(old=>old.filter(item=>item.id!==id))
+  }
+  async function clearHistory() {
+    if (!supabase || !window.confirm('Delete all your AI conversations and their messages? Saved memories will remain.')) return
+    const {error} = await supabase.from('adeverse_ai_conversations').delete().not('id','is',null)
+    if (error) setNotice(error.message); else { setConversations([]); setMessages([]); setConversationId(null); setNotice('Conversation history cleared. Saved memories were kept.') }
+  }
   async function deleteConversation(id: string) {
     if (!supabase || !window.confirm('Delete this conversation and all its messages?')) return
     const { error } = await supabase.from('adeverse_ai_conversations').delete().eq('id', id)
@@ -152,7 +188,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
     <section className="ai-shell">
       <aside className="ai-sidebar">
         <div className="ai-brand"><div><BrainCircuit size={21}/></div><span><strong>ADEVERSE AI</strong><small>PRIVATE INTELLIGENCE</small></span><button onClick={onClose} aria-label="Close AI"><X size={18}/></button></div>
-        <button className="ai-new-chat" onClick={() => newConversation()}><MessageSquarePlus size={16}/> New conversation</button>
+        <button className="ai-new-chat" onClick={() => newConversation()}><MessageSquarePlus size={16}/> New conversation</button><button className="ai-privacy-open" onClick={() => setPrivacyOpen(true)}><ShieldCheck size={15}/> Privacy & Memory Centre</button>
         <div className="ai-assistant-label">YOUR ASSISTANTS</div>
         <div className="ai-assistant-list">{assistants.map(item => <button key={item.key} className={assistantKey===item.key?'selected':''} onClick={() => newConversation(item.key)}><span className="ai-assistant-icon"><Bot size={15}/></span><span><strong>{item.label}</strong><small>{item.description}</small></span></button>)}</div>
         <div className="ai-companion-picker">{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <><div className="ai-assistant-label">YOUR VIRTUAL COMPANIONS</div><select value={companionId} onChange={e=>{setCompanionId(e.target.value);setConversationId(null);setMessages([])}}><option value="">Choose companion</option>{companions.filter(c=>c.companion_type===(assistantKey==='virtual_friend'?'friend':'girlfriend')).map(c=><option key={c.id} value={c.id}>{c.display_name} · {c.relationship_stage.replaceAll('_',' ')}</option>)}</select><button onClick={()=>void createCompanion(assistantKey==='virtual_friend'?'friend':'girlfriend')}>+ Create {assistantKey==='virtual_friend'?'friend':'girlfriend'}</button></>}</div><div className="ai-history-head"><span>RECENT CONVERSATIONS</span><button onClick={() => void loadConversations()} aria-label="Refresh history"><Clock3 size={14}/></button></div>
@@ -162,6 +198,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
       </aside>
       <main className="ai-main">
         <header className="ai-top"><div className="ai-top-left"><button className="ai-back-home" onClick={onClose} aria-label="Back to ADEVERSE homepage"><ArrowLeft size={17}/><span>Back to ADEVERSE</span></button><div><span className="ai-kicker"><Sparkles size={13}/> YOUR PERSONAL AI ECOSYSTEM</span><h2 id="adeverse-ai-title">{activeAssistant.label}</h2><p>{activeAssistant.description}</p>{providerStatus && <small className="ai-provider-status">{providerStatus}</small>}</div></div><button className="ai-top-close" onClick={onClose} aria-label="Close"><X size={18}/></button></header>
+        {privacyOpen && <section className="ai-privacy-panel" role="dialog" aria-modal="true" aria-label="Privacy and memory settings"><div className="ai-privacy-heading"><div><span>YOUR CONTROL CENTRE</span><h3>Privacy & Memory</h3><p>Choose what ADEVERSE stores and what it is allowed to remember.</p></div><button onClick={()=>setPrivacyOpen(false)} aria-label="Close privacy settings"><X size={18}/></button></div><label className="ai-privacy-toggle"><span><strong>Long-term memory</strong><small>Use your saved, manually approved memories in future AI conversations. New automatic memory creation remains off.</small></span><input type="checkbox" checked={memoryEnabled} onChange={e=>void savePrivacy({memory_enabled:e.target.checked})}/></label><label className="ai-privacy-toggle"><span><strong>Conversation history</strong><small>When disabled, new chats are not saved. Existing conversations are not deleted.</small></span><input type="checkbox" checked={historyEnabled} onChange={e=>void savePrivacy({conversation_history_enabled:e.target.checked})}/></label><div className="ai-memory-manager"><h4>Saved memories ({savedMemories.length})</h4><p>Only memories you add here are stored. You can remove them at any time.</p><textarea value={memoryDraft} onChange={e=>setMemoryDraft(e.target.value)} maxLength={4000} placeholder="Write a fact you explicitly want ADEVERSE to remember…"/><button onClick={()=>void addMemory()} disabled={!memoryDraft.trim()}>Save approved memory</button><div className="ai-memory-list">{savedMemories.map(item=><article key={item.id}><p>{item.memory}</p><button onClick={()=>void removeMemory(item.id)} aria-label="Delete memory"><Trash2 size={14}/></button></article>)}{savedMemories.length===0&&<small>No saved memories yet.</small>}</div></div><button className="ai-clear-history" onClick={()=>void clearHistory()}>Delete all conversation history (keep memories)</button></section>}
         <div className="ai-messages">
           {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations are private to your signed-in account.</p>{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <p className="ai-companion-note">Choose a character on the left, or create one. Their personality, feelings and shared memories will shape conversations.</p>}<div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
           {messages.map(item=><article key={item.id} className={item.role==='user'?'ai-message user':'ai-message assistant'}><div className="ai-message-avatar">{item.role==='user'?'AS':<BrainCircuit size={16}/>}</div><div className="ai-message-body"><span>{item.role==='user'?'YOU':'ADEVERSE AI'}</span><p>{item.content}</p></div></article>)}
