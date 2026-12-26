@@ -1,12 +1,25 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  Activity, AlertTriangle, CheckCircle2, Clock3, Database, LockKeyhole,
-  RefreshCw, Server, ShieldCheck, Wifi, X, XCircle,
+  Activity, AlertTriangle, ArrowUpRight, Bot, Boxes, CheckCircle2, Clock3,
+  Code2, Database, GitBranch, Github, History, KeyRound, LockKeyhole,
+  Network, RefreshCw, Rocket, Server, Settings2, ShieldCheck, Table2,
+  TerminalSquare, Wifi, X, XCircle, Zap,
 } from 'lucide-react'
 import { hasSupabaseConfig, supabase } from './lib/supabase'
 
 type CheckState = 'Passed' | 'Warning' | 'Failed' | 'Skipped'
 type Check = { label: string; state: CheckState; detail: string; duration?: number }
+type Section = 'Overview' | 'Database Explorer' | 'Migration Centre' | 'Repository Manager' | 'AI Backend Engineer' | 'Integrations' | 'Security & Logs'
+
+const sections: { name: Section; icon: typeof Server; caption: string }[] = [
+  { name: 'Overview', icon: Activity, caption: 'System health and workspace status' },
+  { name: 'Database Explorer', icon: Database, caption: 'Tables, schema and safe inspection' },
+  { name: 'Migration Centre', icon: History, caption: 'Review and manage database changes' },
+  { name: 'Repository Manager', icon: Github, caption: 'Connect and manage code repositories' },
+  { name: 'AI Backend Engineer', icon: Bot, caption: 'Investigate errors and plan repairs' },
+  { name: 'Integrations', icon: Network, caption: 'Supabase, GitHub and Vercel connections' },
+  { name: 'Security & Logs', icon: ShieldCheck, caption: 'Permissions, audit trail and recovery' },
+]
 
 function errorMessage(error: unknown) {
   if (error && typeof error === 'object' && 'message' in error) return String(error.message)
@@ -20,27 +33,35 @@ function StatusIcon({ state }: { state: CheckState }) {
   return <Clock3 size={17} />
 }
 
+function StatusPill({ children, tone = 'pending' }: { children: React.ReactNode; tone?: 'ready' | 'pending' | 'locked' }) {
+  return <span className={`hq-pill hq-pill-${tone}`}>{children}</span>
+}
+
+function FeatureCard({ icon: Icon, title, description, status = 'Connect required' }: { icon: typeof Server; title: string; description: string; status?: string }) {
+  return <article className="hq-feature-card"><div className="hq-feature-icon"><Icon size={19}/></div><div className="hq-feature-copy"><strong>{title}</strong><p>{description}</p><small>{status}</small></div><StatusPill>{status === 'Foundation ready' ? 'Ready' : 'Pending'}</StatusPill></article>
+}
+
 export default function BackendOperations({ onClose }: { onClose: () => void }) {
+  const [section, setSection] = useState<Section>('Overview')
   const [busy, setBusy] = useState(false)
   const [checks, setChecks] = useState<Check[]>([])
   const [lastRun, setLastRun] = useState<string | null>(null)
+  const [repoInput, setRepoInput] = useState('')
+  const [repoDraft, setRepoDraft] = useState('')
+  const [notice, setNotice] = useState('')
 
   async function runDiagnostics() {
     if (busy) return
     setBusy(true)
     const results: Check[] = []
-    const add = (label: string, state: CheckState, detail: string, duration?: number) =>
-      results.push({ label, state, detail, duration })
+    const add = (label: string, state: CheckState, detail: string, duration?: number) => results.push({ label, state, detail, duration })
 
     if (!hasSupabaseConfig || !supabase) {
-      add('Supabase configuration', 'Failed', 'The deployment is missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. Add them to the hosting environment and redeploy.')
+      add('Supabase configuration', 'Failed', 'VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY is missing from this deployment.')
       add('Authentication service', 'Skipped', 'Cannot test authentication until Supabase configuration is available.')
       add('Database connectivity', 'Skipped', 'Cannot run a database query until Supabase configuration is available.')
       add('Founder authorisation', 'Skipped', 'Cannot verify the owner role until Supabase is configured.')
-      setChecks(results)
-      setLastRun(new Date().toLocaleString())
-      setBusy(false)
-      return
+      setChecks(results); setLastRun(new Date().toLocaleString()); setBusy(false); return
     }
 
     let userId: string | null = null
@@ -48,17 +69,10 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     try {
       const { data, error } = await supabase.auth.getUser()
       const duration = Math.round(performance.now() - authStarted)
-      if (error) {
-        add('Authentication service', 'Failed', error.message, duration)
-      } else if (!data.user) {
-        add('Authentication service', 'Warning', 'Supabase Auth is reachable, but there is no signed-in user in this browser session.', duration)
-      } else {
-        userId = data.user.id
-        add('Authentication service', 'Passed', 'Supabase Auth responded and returned the current signed-in user.', duration)
-      }
-    } catch (error) {
-      add('Authentication service', 'Failed', errorMessage(error), Math.round(performance.now() - authStarted))
-    }
+      if (error) add('Authentication service', 'Failed', error.message, duration)
+      else if (!data.user) add('Authentication service', 'Warning', 'Supabase Auth is reachable, but this browser has no signed-in user.', duration)
+      else { userId = data.user.id; add('Authentication service', 'Passed', 'Supabase Auth returned the current signed-in user.', duration) }
+    } catch (error) { add('Authentication service', 'Failed', errorMessage(error), Math.round(performance.now() - authStarted)) }
 
     const dbStarted = performance.now()
     try {
@@ -66,91 +80,119 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       const duration = Math.round(performance.now() - dbStarted)
       if (error) add('Database connectivity', 'Failed', error.message, duration)
       else add('Database connectivity', 'Passed', 'A read-only query to owner_profiles completed successfully.', duration)
-    } catch (error) {
-      add('Database connectivity', 'Failed', errorMessage(error), Math.round(performance.now() - dbStarted))
-    }
+    } catch (error) { add('Database connectivity', 'Failed', errorMessage(error), Math.round(performance.now() - dbStarted)) }
 
-    if (!userId) {
-      add('Founder authorisation', 'Skipped', 'Sign in with the founder account to verify its app_access role.')
-    } else {
-      const accessStarted = performance.now()
+    if (!userId) add('Founder authorisation', 'Skipped', 'Sign in with the founder account to verify app_access.')
+    else {
+      const started = performance.now()
       try {
-        const { data, error } = await supabase
-          .from('app_access')
-          .select('role')
-          .eq('user_id', userId)
-          .maybeSingle()
-        const duration = Math.round(performance.now() - accessStarted)
+        const { data, error } = await supabase.from('app_access').select('role').eq('user_id', userId).maybeSingle()
+        const duration = Math.round(performance.now() - started)
         if (error) add('Founder authorisation', 'Failed', error.message, duration)
         else if (data?.role === 'owner') add('Founder authorisation', 'Passed', 'The current account has the owner role in app_access.', duration)
-        else add('Founder authorisation', 'Failed', 'This account does not have an owner role. No administrative actions are available.', duration)
-      } catch (error) {
-        add('Founder authorisation', 'Failed', errorMessage(error), Math.round(performance.now() - accessStarted))
-      }
+        else add('Founder authorisation', 'Failed', 'This account does not have the owner role.', duration)
+      } catch (error) { add('Founder authorisation', 'Failed', errorMessage(error), Math.round(performance.now() - started)) }
     }
+    add('GitHub repository access', 'Skipped', 'GitHub App/OAuth authorisation has not been connected inside ADEVERSE.')
+    add('Vercel deployment monitoring', 'Skipped', 'A protected Vercel integration is required before deployment status can be read.')
+    add('Backup & recovery', 'Skipped', 'No backup provider connection has been configured.')
 
-    add('Deployment monitoring', 'Skipped', 'Vercel build and runtime logs need a server-side integration. No deployment status is being guessed.')
-    add('Storage monitoring', 'Skipped', 'Bucket usage and file diagnostics need a protected server-side endpoint.')
-    add('Backup & recovery', 'Skipped', 'Backup status cannot be confirmed until a secure provider integration is configured.')
-
-    const counts = {
-      passed: results.filter(item => item.state === 'Passed').length,
-      warning: results.filter(item => item.state === 'Warning').length,
-      failed: results.filter(item => item.state === 'Failed').length,
-      skipped: results.filter(item => item.state === 'Skipped').length,
-    }
-    const overall = counts.failed > 0 ? 'attention' : counts.warning > 0 || counts.skipped > 0 ? 'warning' : 'healthy'
+    const counts = { passed: results.filter(x => x.state === 'Passed').length, warning: results.filter(x => x.state === 'Warning').length, failed: results.filter(x => x.state === 'Failed').length, skipped: results.filter(x => x.state === 'Skipped').length }
+    const overall = counts.failed ? 'attention' : counts.warning || counts.skipped ? 'warning' : 'healthy'
     try {
       const { error } = await supabase.rpc('record_backend_diagnostic', {
-        p_overall_status: overall,
-        p_passed_count: counts.passed,
-        p_warning_count: counts.warning,
-        p_failed_count: counts.failed,
-        p_skipped_count: counts.skipped,
+        p_overall_status: overall, p_passed_count: counts.passed, p_warning_count: counts.warning,
+        p_failed_count: counts.failed, p_skipped_count: counts.skipped,
         p_checks: results.map(({ label, state, detail, duration }) => ({ label, state, detail, duration: duration ?? null })),
       })
       if (error) add('Diagnostic history', 'Warning', `Checks ran, but history was not saved. Apply migration 002_backend_diagnostics.sql. ${error.message}`)
-      else add('Diagnostic history', 'Passed', 'This diagnostic run was securely saved to the owner-only history table.')
-    } catch (error) {
-      add('Diagnostic history', 'Warning', `Checks ran, but history could not be saved: ${errorMessage(error)}`)
-    }
-
-    setChecks(results)
-    setLastRun(new Date().toLocaleString())
-    setBusy(false)
+      else add('Diagnostic history', 'Passed', 'This run was saved to the founder-only diagnostic history.')
+    } catch (error) { add('Diagnostic history', 'Warning', errorMessage(error)) }
+    setChecks(results); setLastRun(new Date().toLocaleString()); setBusy(false)
   }
 
-  const passed = checks.filter(item => item.state === 'Passed').length
-  const failed = checks.filter(item => item.state === 'Failed').length
-  const warnings = checks.filter(item => item.state === 'Warning').length
+  const passed = useMemo(() => checks.filter(x => x.state === 'Passed').length, [checks])
+  const failed = useMemo(() => checks.filter(x => x.state === 'Failed').length, [checks])
+  const warnings = useMemo(() => checks.filter(x => x.state === 'Warning').length, [checks])
+
+  function saveRepoDraft(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const value = repoInput.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')
+    if (!/^[\w.-]+\/[\w.-]+$/.test(value)) { setNotice('Enter a valid GitHub repository as owner/repository.'); return }
+    setRepoDraft(value); setNotice('Repository reference saved for this workspace preview. Secure GitHub authorisation is still required before ADEVERSE can read or change its code.')
+  }
 
   return <div className="backend-overlay" role="dialog" aria-modal="true" aria-labelledby="backend-title">
-    <section className="backend-panel">
-      <div className="backend-panel-head">
-        <div><span className="eyebrow">FOUNDER CONTROL ROOM · PHASE 01</span><h2 id="backend-title"><Server size={22}/> Backend Operations</h2><p>Inspect ADEVERSE connectivity and founder access from one place.</p></div>
+    <section className="backend-hq">
+      <header className="hq-topbar">
+        <div className="hq-brand"><div className="hq-brand-mark"><Server size={21}/></div><div><span> ADEVERSE · FOUNDER CONTROL</span><h2 id="backend-title">Backend & Development HQ</h2></div></div>
         <button className="backend-close" onClick={onClose} aria-label="Close"><X size={19}/></button>
+      </header>
+      <div className="hq-layout">
+        <aside className="hq-sidebar">
+          <div className="hq-side-label">WORKSPACE</div>
+          {sections.map(item => <button key={item.name} className={section === item.name ? 'hq-nav-item active' : 'hq-nav-item'} onClick={() => { setSection(item.name); setNotice('') }}><item.icon size={17}/><span>{item.name}</span>{item.name === 'Overview' && <i/>}</button>)}
+          <div className="hq-sidebar-bottom"><LockKeyhole size={14}/><span>Founder access only<br/><b>Protected workspace</b></span></div>
+        </aside>
+        <main className="hq-main">
+          <div className="hq-page-heading"><div><span className="eyebrow">DEVELOPMENT INFRASTRUCTURE</span><h1>{section}</h1><p>{sections.find(x => x.name === section)?.caption}</p></div><StatusPill tone={hasSupabaseConfig ? 'ready' : 'pending'}>{hasSupabaseConfig ? 'Supabase configured' : 'Supabase not configured'}</StatusPill></div>
+
+          {section === 'Overview' && <>
+            <div className="hq-hero"><div className="hq-hero-copy"><span><Zap size={13}/> YOUR PRIVATE ENGINEERING COMMAND CENTRE</span><h2>Build. Inspect. Repair.<br/><em>Stay in control.</em></h2><p>One secure workspace for ADEVERSE databases, migrations, repositories, integrations and deployment operations.</p><button onClick={runDiagnostics} disabled={busy}><RefreshCw size={15} className={busy ? 'backend-spin' : ''}/>{busy ? 'Checking systems…' : 'Run system diagnostics'}</button></div><div className="hq-orbit"><div className="hq-orbit-ring ring-one"/><div className="hq-orbit-ring ring-two"/><div className="hq-orbit-core"><Server size={36}/></div><span className="orbit-node node-a"><Database size={16}/></span><span className="orbit-node node-b"><Github size={16}/></span><span className="orbit-node node-c"><Rocket size={16}/></span></div></div>
+            <div className="hq-stat-grid"><div><span>Database connection</span><strong>{hasSupabaseConfig ? 'Configured' : 'Pending'}</strong><small>Supabase project settings</small></div><div><span>Repository links</span><strong>{repoDraft ? '1 draft' : '0 connected'}</strong><small>GitHub authorisation needed</small></div><div><span>Deployment provider</span><strong>Not linked</strong><small>Vercel integration pending</small></div><div><span>Privileged operations</span><strong>Locked</strong><small>Secure server gateway required</small></div></div>
+            <div className="hq-section-title"><div><h3>Workspace modules</h3><p>Seven dedicated areas. Each module will be activated against a verified backend connection.</p></div></div>
+            <div className="hq-feature-grid">
+              <FeatureCard icon={Database} title="Database Explorer" description="Inspect schemas, tables, columns, indexes and relationships." status="Foundation ready"/>
+              <FeatureCard icon={History} title="Migration Centre" description="Review migration files, track applied changes and prepare safe rollbacks."/>
+              <FeatureCard icon={Github} title="Repository Manager" description="Connect GitHub repositories and inspect branches, files and commits."/>
+              <FeatureCard icon={Bot} title="AI Backend Engineer" description="Analyse database errors, code issues and propose verified fixes."/>
+              <FeatureCard icon={Network} title="API & Integrations" description="Manage Supabase, GitHub, Vercel and external API connections."/>
+              <FeatureCard icon={ShieldCheck} title="Security & Recovery" description="Review access policies, audit actions and plan recovery procedures."/>
+            </div>
+          </>}
+
+          {section === 'Database Explorer' && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><Database size={19}/><div><strong>Database connection foundation detected</strong><p>ADEVERSE currently verifies Supabase authentication and a read-only owner_profiles query. Schema introspection and table browsing need the protected database-inspection gateway.</p></div></div>
+            <div className="hq-feature-grid">
+              <FeatureCard icon={Table2} title="Tables & Views" description="Browse public schema objects, row estimates and ownership." status="Gateway required"/>
+              <FeatureCard icon={Boxes} title="Columns & Relationships" description="Inspect types, constraints, foreign keys and indexes." status="Gateway required"/>
+              <FeatureCard icon={TerminalSquare} title="SQL Command Centre" description="Prepare SQL, preview query plans and execute approved operations." status="Execution locked"/>
+            </div>
+            <div className="hq-code-preview"><div><span>SQL COMMAND PREVIEW</span><StatusPill tone="locked">Execution disabled</StatusPill></div><pre>{'-- Read-only inspection example\nselect table_schema, table_name\nfrom information_schema.tables\nwhere table_schema = \'public\'\norder by table_name;'}</pre><p>This is an illustrative query only. It has not been executed against your database.</p></div>
+          </div>}
+
+          {section === 'Migration Centre' && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><History size={19}/><div><strong>Migration workflow is being established</strong><p>Migration files are stored in the connected GitHub project. ADEVERSE must first receive authorised repository access and a verified database migration ledger.</p></div></div>
+            <div className="hq-step-list"><div><b>01</b><div><strong>Discover migration files</strong><p>Read SQL files from the selected repository and identify migration naming/order.</p></div><StatusPill>Pending</StatusPill></div><div><b>02</b><div><strong>Compare applied migrations</strong><p>Compare repository files against a database-side migration ledger.</p></div><StatusPill>Pending</StatusPill></div><div><b>03</b><div><strong>Review & validate</strong><p>Flag destructive statements, missing dependencies and duplicate migration IDs.</p></div><StatusPill>Pending</StatusPill></div><div><b>04</b><div><strong>Approve & execute</strong><p>Run only after explicit founder approval, backup checks and server-side authorisation.</p></div><StatusPill tone="locked">Locked</StatusPill></div></div>
+          </div>}
+
+          {section === 'Repository Manager' && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><Github size={19}/><div><strong>Connect a repository to begin</strong><p>Use a GitHub repository reference to prepare a connection. Reading or editing code requires you to authorise ADEVERSE through a secure GitHub App/OAuth flow.</p></div></div>
+            <form className="hq-repo-form" onSubmit={saveRepoDraft}><label htmlFor="hq-repo">GitHub repository</label><div><input id="hq-repo" value={repoInput} onChange={e => setRepoInput(e.target.value)} placeholder="owner/repository or GitHub URL"/><button type="submit"><GitBranch size={15}/> Add reference</button></div></form>
+            {repoDraft && <div className="hq-repo-draft"><Github size={19}/><div><strong>{repoDraft}</strong><p>Reference saved in this open workspace. Not yet connected to GitHub.</p></div><StatusPill>Awaiting authorisation</StatusPill></div>}
+            {notice && <p className="hq-notice">{notice}</p>}
+            <div className="hq-repo-help"><strong>What happens after secure connection?</strong><p>Repository browser · file editor · branches and commits · pull-request review · AI code analysis · migration discovery · deployment links.</p></div>
+          </div>}
+
+          {section === 'AI Backend Engineer' && <div className="hq-workspace-section">
+            <div className="hq-ai-banner"><div className="hq-ai-mark"><Bot size={28}/></div><div><span>AI ENGINEERING ASSISTANT</span><h2>Diagnose first. Change only with approval.</h2><p>The assistant will inspect authorised project context, explain root causes, prepare patches and SQL migrations, then wait for your approval before privileged changes.</p></div></div>
+            <div className="hq-feature-grid"><FeatureCard icon={Database} title="Database Engineer" description="Schema analysis, query review and database error diagnosis."/><FeatureCard icon={TerminalSquare} title="SQL Migration Specialist" description="Migration drafting, dependency checks and rollback planning."/><FeatureCard icon={Code2} title="Repository Engineer" description="Codebase analysis, patch proposals and build-error investigation."/><FeatureCard icon={ShieldCheck} title="Security Auditor" description="RLS, permissions, secret exposure and integration review."/></div>
+            <div className="hq-ai-notice"><LockKeyhole size={17}/> AI chat and automated repository/database actions will activate after the secure tool gateway is connected. No code or SQL has been changed from this screen.</div>
+          </div>}
+
+          {section === 'Integrations' && <div className="hq-workspace-section"><div className="hq-integration-list">
+            <div><div className="hq-integration-logo supa">S</div><div><strong>Supabase</strong><p>Authentication and current project connectivity</p></div><StatusPill tone={hasSupabaseConfig ? 'ready' : 'pending'}>{hasSupabaseConfig ? 'Configured' : 'Not configured'}</StatusPill></div>
+            <div><div className="hq-integration-logo git"><Github size={21}/></div><div><strong>GitHub</strong><p>Repository browsing, branches, commits and file changes</p></div><StatusPill>Authorisation required</StatusPill></div>
+            <div><div className="hq-integration-logo vercel">▲</div><div><strong>Vercel</strong><p>Build status, deployment history, domains and logs</p></div><StatusPill>Authorisation required</StatusPill></div>
+            <div><div className="hq-integration-logo ai"><Bot size={21}/></div><div><strong>AI Providers</strong><p>Provider routing with OpenRouter and Groq support</p></div><StatusPill>Secure gateway pending</StatusPill></div>
+          </div><div className="hq-code-preview"><div><span>SECURITY RULE</span><StatusPill tone="ready">Enforced design principle</StatusPill></div><p>Integration tokens and service-role credentials must be stored server-side. Never paste them into chat, browser code or public GitHub files.</p></div></div>}
+
+          {section === 'Security & Logs' && <div className="hq-workspace-section"><div className="hq-info-banner"><ShieldCheck size={19}/><div><strong>Security-first operating model</strong><p>Every privileged action must be checked on the server, scoped to the founder account and written to an audit log.</p></div></div><div className="hq-feature-grid"><FeatureCard icon={KeyRound} title="Credential Vault" description="Encrypted provider credentials with restricted access."/><FeatureCard icon={History} title="Audit Log" description="Who initiated an action, what changed and when."/><FeatureCard icon={ShieldCheck} title="Access Policies" description="Owner checks, least-privilege permissions and RLS review."/><FeatureCard icon={RefreshCw} title="Backup & Recovery" description="Backup verification and recovery checkpoints."/></div><div className="hq-ai-notice"><LockKeyhole size={17}/> Destructive SQL, production migrations, secret rotation and deployment changes will require explicit confirmation. Automatic rollback will never be assumed safe.</div></div>}
+
+          {checks.length > 0 && <div className="backend-results hq-diagnostics"><div className="backend-results-heading"><h3>Latest diagnostic results</h3><div className="backend-summary"><span className="summary-good">{passed} passed</span><span className="summary-alert">{failed} failed</span><span>{warnings} warnings</span></div></div>{checks.map(item => <div className="backend-result" key={item.label}><div className="backend-result-main"><div className={`backend-status-icon status-${item.state.toLowerCase()}`}><StatusIcon state={item.state}/></div><div><strong>{item.label}</strong><p>{item.detail}</p>{item.duration !== undefined && <small>{item.duration} ms response time</small>}</div></div><span className={`result-${item.state.toLowerCase()}`}>{item.state}</span></div>)}{lastRun && <p className="backend-last-run"><Activity size={13}/> Last checked: {lastRun}</p>}</div>}
+          <footer className="hq-footer"><LockKeyhole size={14}/> Private founder workspace · No unrestricted SQL · No secrets in the browser <span>PHASE 01 FOUNDATION</span></footer>
+        </main>
       </div>
-
-      <div className="backend-warning"><AlertTriangle size={17}/><span>Diagnostics are read-only. This screen does not expose secrets or run unrestricted SQL. Deployment logs, storage administration, backups and repair actions are not connected yet.</span></div>
-
-      <div className="backend-check-grid">
-        <div><Database size={18}/><strong>Database</strong><small>Read-only connectivity test</small></div>
-        <div><ShieldCheck size={18}/><strong>Founder access</strong><small>Checks your app_access role</small></div>
-        <div><Wifi size={18}/><strong>Integrations</strong><small>Shows connected vs. pending checks</small></div>
-      </div>
-
-      <button className="backend-run" onClick={runDiagnostics} disabled={busy}><RefreshCw size={16} className={busy ? 'backend-spin' : ''}/>{busy ? 'Running read-only checks…' : 'Run system diagnostics'}</button>
-
-      {checks.length > 0 && <div className="backend-results">
-        <div className="backend-results-heading"><h3>Diagnostic results</h3><div className="backend-summary"><span className="summary-good">{passed} passed</span><span className="summary-alert">{failed} failed</span><span>{warnings} warnings</span></div></div>
-        {checks.map(item => <div className="backend-result" key={item.label}>
-          <div className="backend-result-main"><div className={`backend-status-icon status-${item.state.toLowerCase()}`}><StatusIcon state={item.state}/></div><div><strong>{item.label}</strong><p>{item.detail}</p>{item.duration !== undefined && <small>{item.duration} ms response time</small>}</div></div>
-          <span className={`result-${item.state.toLowerCase()}`}>{item.state}</span>
-        </div>)}
-        {lastRun && <p className="backend-last-run"><Activity size={13}/> Last checked: {lastRun}</p>}
-      </div>}
-
-      <div className="backend-footnote"><LockKeyhole size={14}/> Founder-only controls must be enforced again on the server for every privileged action. Client-side role checks alone are never sufficient.</div>
     </section>
   </div>
 }
