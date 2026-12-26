@@ -82,7 +82,7 @@ export default function VirtualRelationshipCentre({onClose}:{onClose:()=>void}){
   finally{setBusy(false)}
  }
  const voiceInput=()=>{const w=window as Window&{webkitSpeechRecognition?:new()=>any;SpeechRecognition?:new()=>any};const Recognition=w.SpeechRecognition||w.webkitSpeechRecognition;if(!Recognition){setNotice('Voice input is not supported in this browser.');return}const rec=new Recognition();rec.lang='en-US';rec.interimResults=false;rec.onresult=(event:any)=>setDraft(event.results?.[0]?.[0]?.transcript||'');rec.onerror=()=>setNotice('Microphone permission or voice input is unavailable.');rec.start()}
- const speak=(value:string)=>{if('speechSynthesis'in window){window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(value);utterance.rate=.96;window.speechSynthesis.speak(utterance)}}
+ function speak(value:string){if('speechSynthesis'in window){window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(value);utterance.rate=.96;window.speechSynthesis.speak(utterance)}}
  const chatCount=useMemo(()=>virtualResidents.filter(p=>{try{const data=JSON.parse(localStorage.getItem(historyKey(p.id))||'[]');return Array.isArray(data)&&data.some((m:any)=>m.from==='You')}catch{return false}}).length,[revision])
  useEffect(()=>()=>{if('speechSynthesis'in window)window.speechSynthesis.cancel()},[])
  return <div className="vrc-overlay" role="dialog" aria-modal="true" aria-label="Virtual Relationship and Human Interaction Centre">
