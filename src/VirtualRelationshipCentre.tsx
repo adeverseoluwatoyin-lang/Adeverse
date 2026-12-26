@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from 'react'
 import type {FormEvent} from 'react'
-import {ArrowLeft,Heart,MessageCircle,Mic,Send,Sparkles,Users,X,Volume2,CalendarDays,Home,Plus,Globe2,Image as ImageIcon,Wand2,Pencil,Trash2,Upload,Save} from 'lucide-react'
+import {ArrowLeft,Heart,MessageCircle,Mic,Send,Sparkles,Users,X,Volume2,CalendarDays,Home,Plus,Globe2,Image as ImageIcon,Wand2,Upload,Save} from 'lucide-react'
 import {supabase} from './lib/supabase'
 import {virtualResidents,type VirtualCharacter} from './VirtualUniverse'
 import VirtualConnectionLounge from './VirtualConnectionLounge'
