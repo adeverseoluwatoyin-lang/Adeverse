@@ -23,7 +23,15 @@ const assistants: Record<string, { label: string; instruction: string }> = {
   virtual_girlfriend: { label: "Virtual Girlfriend", instruction: "Be a fictional adult romantic companion; keep affection consensual and never manipulate or isolate." },
 };
 
+async function getPrivacy(ownerId: string) {
+  const { data, error } = await admin.from("adeverse_ai_privacy_settings")
+    .select("memory_enabled,conversation_history_enabled").eq("owner_id", ownerId).maybeSingle();
+  if (error) throw new Error("Could not load AI privacy settings. Apply the latest ADEVERSE AI privacy migration.");
+  return data ?? { memory_enabled: false, conversation_history_enabled: true };
+}
+
 async function prepare(ownerId: string, key: string, conversationId: string | null, companionId: string | null, prompt: string) {
+  const privacy = await getPrivacy(ownerId);
   const assistant = assistants[key];
   if (!assistant) throw new Error("Unknown ADEVERSE assistant.");
   let companionContext = "";
@@ -41,7 +49,7 @@ async function prepare(ownerId: string, key: string, conversationId: string | nu
     companionContext = `\nCharacter: ${companion.display_name}. Profile: ${JSON.stringify(companion.persona)}. Emotional state: ${JSON.stringify(companion.emotional_state)}. Relationship stage: ${companion.relationship_stage}. Shared memories: ${(companionMemories ?? []).map((x: any) => x.memory).join("; ")}. Never invent established memories.`;
   } else if (companionId) throw new Error("Companion IDs are only valid for companion chats.");
 
-  let id = conversationId;
+  let id = privacy.conversation_history_enabled ? conversationId : null;
   if (id) {
     const { data: existing, error } = await admin.from("adeverse_ai_conversations").select("id,assistant_key")
       .eq("id", id).eq("owner_id", ownerId).maybeSingle();
@@ -54,7 +62,7 @@ async function prepare(ownerId: string, key: string, conversationId: string | nu
     if (error || !created) throw new Error("Could not create conversation.");
     id = created.id;
   }
-  const { data: history, error: historyError } = await admin.from("adeverse_ai_messages")
+  const { data: history, error: historyError } = id ? await admin.from("adeverse_ai_messages")
     .select("role,content").eq("conversation_id", id).eq("owner_id", ownerId)
     .order("created_at", { ascending: false }).limit(10);
   if (historyError) throw new Error("Could not load conversation history.");
@@ -66,10 +74,10 @@ async function prepare(ownerId: string, key: string, conversationId: string | nu
     ...(history ?? []).reverse().map((x: any) => ({ role: x.role, content: x.content })),
     { role: "user", content: prompt },
   ];
-  return { conversation_id: id, assistant_label: assistant.label, messages };
+  return { conversation_id: id, assistant_label: assistant.label, messages, privacy };
 }
 
-async function save(ownerId: string, conversationId: string, userMessage: string, assistantMessage: string) {
+async function save(ownerId: string, conversationId: string | null, userMessage: string, assistantMessage: string) {\n  if (!conversationId) return;
   const { error: userError } = await admin.from("adeverse_ai_messages").insert({ conversation_id: conversationId, owner_id: ownerId, role: "user", content: userMessage });
   if (userError) throw new Error("Could not save your message.");
   const { error: assistantError } = await admin.from("adeverse_ai_messages").insert({ conversation_id: conversationId, owner_id: ownerId, role: "assistant", content: assistantMessage });
@@ -90,7 +98,7 @@ Deno.serve(async (req) => {
       return Response.json(await prepare(body.owner_id, body.assistant_key, body.conversation_id ?? null, body.companion_id ?? null, body.message));
     }
     if (body.action === "save") {
-      if (typeof body.conversation_id !== "string" || typeof body.user_message !== "string" || typeof body.assistant_message !== "string") return Response.json({ error: "Invalid save request." }, { status: 400 });
+      if ((body.conversation_id !== null && typeof body.conversation_id !== "string") || typeof body.user_message !== "string" || typeof body.assistant_message !== "string") return Response.json({ error: "Invalid save request." }, { status: 400 });
       const { data: conversation } = await admin.from("adeverse_ai_conversations").select("id")
         .eq("id", body.conversation_id).eq("owner_id", body.owner_id).maybeSingle();
       if (!conversation) return Response.json({ error: "Conversation not found." }, { status: 404 });
