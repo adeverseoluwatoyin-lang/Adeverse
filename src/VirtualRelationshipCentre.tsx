@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from 'react'
+import type {FormEvent} from 'react'
 import {ArrowLeft,Heart,MessageCircle,Mic,Send,Sparkles,Users,X,Volume2} from 'lucide-react'
 import {supabase} from './lib/supabase'
 import {virtualResidents,type VirtualCharacter} from './VirtualUniverse'
@@ -16,7 +17,7 @@ export default function VirtualRelationshipCentre({onClose}:{onClose:()=>void}){
  const historyKey=(id:string)=>'adeverse-relationship-chat-'+id
  const persist=(id:string,next:Message[])=>{try{localStorage.setItem(historyKey(id),JSON.stringify(next.slice(-100)));localStorage.setItem('adeverse-relationship-chat-updated-'+id,String(Date.now()));window.dispatchEvent(new CustomEvent('adeverse:relationship-chat-updated',{detail:{personId:id}}));setRevision(v=>v+1)}catch{}}
  const openChat=(p:VirtualCharacter)=>{setPerson(p);setNotice('');try{const raw=localStorage.getItem(historyKey(p.id));const parsed=raw?JSON.parse(raw):[];setMessages(Array.isArray(parsed)&&parsed.length?parsed:[{from:p.name,text:p.greeting}])}catch{setMessages([{from:p.name,text:p.greeting}])}}
- const send=async(e?:React.FormEvent)=>{e?.preventDefault();if(!person||!draft.trim()||busy)return
+ const send=async(e?:FormEvent)=>{e?.preventDefault();if(!person||!draft.trim()||busy)return
   const p=person, message=draft.trim(),next=[...messages,{from:'You',text:message}]
   setMessages(next);persist(p.id,next);setDraft('');setBusy(true);setNotice('')
   try{
