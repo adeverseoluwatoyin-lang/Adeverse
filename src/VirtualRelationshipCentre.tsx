@@ -1,12 +1,15 @@
 import {useEffect,useMemo,useState} from 'react'
 import type {FormEvent} from 'react'
-import {ArrowLeft,Heart,MessageCircle,Mic,Send,Sparkles,Users,X,Volume2} from 'lucide-react'
+import {ArrowLeft,Heart,MessageCircle,Mic,Send,Sparkles,Users,X,Volume2,CalendarDays,Home,Plus,Globe2} from 'lucide-react'
 import {supabase} from './lib/supabase'
 import {virtualResidents,type VirtualCharacter} from './VirtualUniverse'
 import VirtualConnectionLounge from './VirtualConnectionLounge'
 import './virtual-relationship-centre.css'
 
 type Message={from:string;text:string}
+type HubTab='people'|'family'|'circles'|'activities'
+type Circle={id:string;name:string;purpose:string;members:string[]}
+type Activity={id:string;title:string;description:string;date:string;attendees:string[]}
 type RelationshipProfile={friendship:number;trust:number;affection:number;status:string;notes:string;milestones:{id:string;title:string;date:string}[]}
 const emptyProfile:RelationshipProfile={friendship:0,trust:0,affection:0,status:'New connection',notes:'',milestones:[]}
 export default function VirtualRelationshipCentre({onClose}:{onClose:()=>void}){
@@ -19,6 +22,23 @@ export default function VirtualRelationshipCentre({onClose}:{onClose:()=>void}){
  const [relationship,setRelationship]=useState<RelationshipProfile>(emptyProfile)
  const [noteDraft,setNoteDraft]=useState('')
  const [showMilestones,setShowMilestones]=useState(false)
+ const [hubTab,setHubTab]=useState<HubTab>('people')
+ const [circles,setCircles]=useState<Circle[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-relationship-circles')||'[]')}catch{return []}})
+ const [activities,setActivities]=useState<Activity[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-relationship-activities')||'[]')}catch{return []}})
+ const [circleName,setCircleName]=useState('')
+ const [circlePurpose,setCirclePurpose]=useState('')
+ const [activityTitle,setActivityTitle]=useState('')
+ const [activityDate,setActivityDate]=useState('')
+ const [activityDescription,setActivityDescription]=useState('')
+ const familyRoles=['Parent','Sibling','Cousin','Grandparent','Aunt / Uncle','Child']
+ const [familyRolesById,setFamilyRolesById]=useState<Record<string,string>>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-relationship-family')||'{}')}catch{return {}}})
+ const saveCircles=(next:Circle[])=>{setCircles(next);try{localStorage.setItem('adeverse-relationship-circles',JSON.stringify(next))}catch{}}
+ const saveActivities=(next:Activity[])=>{setActivities(next);try{localStorage.setItem('adeverse-relationship-activities',JSON.stringify(next))}catch{}}
+ const saveFamily=(next:Record<string,string>)=>{setFamilyRolesById(next);try{localStorage.setItem('adeverse-relationship-family',JSON.stringify(next))}catch{}}
+ const createCircle=(e:FormEvent)=>{e.preventDefault();if(!circleName.trim())return;saveCircles([{id:String(Date.now()),name:circleName.trim(),purpose:circlePurpose.trim()||'A space to connect',members:[]},...circles]);setCircleName('');setCirclePurpose('')}
+ const createActivity=(e:FormEvent)=>{e.preventDefault();if(!activityTitle.trim()||!activityDate)return;saveActivities([{id:String(Date.now()),title:activityTitle.trim(),description:activityDescription.trim(),date:activityDate,attendees:[]},...activities]);setActivityTitle('');setActivityDate('');setActivityDescription('')}
+ const joinCircle=(id:string)=>saveCircles(circles.map(circle=>circle.id===id?{...circle,members:circle.members.includes('You')?circle.members.filter(x=>x!=='You'):[...circle.members,'You']}:circle))
+ const joinActivity=(id:string)=>saveActivities(activities.map(activity=>activity.id===id?{...activity,attendees:activity.attendees.includes('You')?activity.attendees.filter(x=>x!=='You'):[...activity.attendees,'You']}:activity))
  const profileKey=(id:string)=>'adeverse-relationship-profile-'+id
  const loadRelationship=(id:string):RelationshipProfile=>{try{const raw=localStorage.getItem(profileKey(id));if(raw){const value=JSON.parse(raw);return {...emptyProfile,...value,milestones:Array.isArray(value.milestones)?value.milestones:[]}}}catch{}return emptyProfile}
  const saveRelationship=(id:string,value:RelationshipProfile)=>{setRelationship(value);try{localStorage.setItem(profileKey(id),JSON.stringify(value))}catch{}}
@@ -67,7 +87,13 @@ export default function VirtualRelationshipCentre({onClose}:{onClose:()=>void}){
  return <div className="vrc-overlay" role="dialog" aria-modal="true" aria-label="Virtual Relationship and Human Interaction Centre">
   <header className="vrc-header"><button onClick={onClose} aria-label="Close centre"><ArrowLeft size={18}/></button><div className="vrc-brand"><span><Heart size={19}/></span><div><strong>RELATIONSHIP & HUMAN INTERACTION</strong><small>ADEVERSE · YOUR SOCIAL WORLD</small></div></div><button onClick={onClose} aria-label="Close"><X size={19}/></button></header>
   <main className="vrc-main"><section className="vrc-welcome"><div><span>MEET · CONNECT · BUILD RELATIONSHIPS</span><h1>People make a world.</h1><p>Discover fictional residents, explore their stories and build meaningful conversations in your own private social space.</p><div className="vrc-stats"><b><Users size={16}/>{virtualResidents.length} residents</b><b><MessageCircle size={16}/>{chatCount} conversations</b><b><Sparkles size={16}/>AI companions</b></div></div><div className="vrc-heart-art"><Heart size={66}/><span>CONNECTIONS</span></div></section>
-  {!person?<VirtualConnectionLounge people={virtualResidents} onOpen={openChat}/>:<>
+  {!person?<section className="vrc-hub">
+   <nav className="vrc-hub-tabs">{([{id:'people',label:'Discover people',icon:<Users size={16}/>},{id:'family',label:'Virtual family',icon:<Home size={16}/>},{id:'circles',label:'Social circles',icon:<Globe2 size={16}/>},{id:'activities',label:'Activities',icon:<CalendarDays size={16}/>} ] as const).map(tab=><button key={tab.id} className={hubTab===tab.id?'active':''} onClick={()=>setHubTab(tab.id)}>{tab.icon}{tab.label}</button>)}</nav>
+   {hubTab==='people'&&<VirtualConnectionLounge people={virtualResidents} onOpen={openChat}/>}
+   {hubTab==='family'&&<section className="vrc-hub-section"><div className="vrc-hub-title"><div><span>YOUR FICTIONAL HOUSEHOLD</span><h2>Build your virtual family</h2><p>Assign family roles to fictional residents. These personal story settings are stored on this device.</p></div><Home size={28}/></div><div className="vrc-family-grid">{virtualResidents.map(p=><article key={p.id}><span className="vrc-family-avatar">{p.name.slice(0,1)}</span><div><b>{p.name}</b><small>{p.role}</small></div><select aria-label={'Family role for '+p.name} value={familyRolesById[p.id]||''} onChange={e=>saveFamily({...familyRolesById,[p.id]:e.target.value})}><option value="">Not assigned</option>{familyRoles.map(role=><option key={role}>{role}</option>)}</select><button onClick={()=>openChat(p)}><MessageCircle size={14}/> Talk</button></article>)}</div></section>}
+   {hubTab==='circles'&&<section className="vrc-hub-section"><div className="vrc-hub-title"><div><span>COMMUNITY & BELONGING</span><h2>Your social circles</h2><p>Create clubs and groups around interests, learning, hobbies or shared goals. Add fictional residents to each circle.</p></div><Users size={28}/></div><form className="vrc-hub-form" onSubmit={createCircle}><input value={circleName} onChange={e=>setCircleName(e.target.value)} placeholder="Circle name" maxLength={50} required/><input value={circlePurpose} onChange={e=>setCirclePurpose(e.target.value)} placeholder="Purpose or shared interest" maxLength={120}/><button type="submit"><Plus size={15}/> Create circle</button></form><div className="vrc-circle-grid">{circles.map(circle=><article key={circle.id}><h3>{circle.name}</h3><p>{circle.purpose}</p><small>{circle.members.length} joined · {circle.members.filter(m=>m!=='You').join(', ')||'Invite residents to join'}</small><div><button onClick={()=>joinCircle(circle.id)}>{circle.members.includes('You')?'Leave circle':'Join circle'}</button><select aria-label={'Add resident to '+circle.name} defaultValue="" onChange={e=>{if(e.target.value)saveCircles(circles.map(item=>item.id===circle.id?{...item,members:Array.from(new Set([...item.members,e.target.value]))}:item));e.currentTarget.value=''}}><option value="">＋ Add resident</option>{virtualResidents.filter(p=>!circle.members.includes(p.name)).map(p=><option key={p.id} value={p.name}>{p.name}</option>)}</select></div></article>)}</div>{!circles.length&&<p className="vrc-hub-empty">No circles yet. Create your first interest group above.</p>}</section>}
+   {hubTab==='activities'&&<section className="vrc-hub-section"><div className="vrc-hub-title"><div><span>SHARED MOMENTS</span><h2>Plan an activity</h2><p>Organise fictional outings, study sessions, celebrations and shared experiences.</p></div><CalendarDays size={28}/></div><form className="vrc-hub-form vrc-activity-form" onSubmit={createActivity}><input value={activityTitle} onChange={e=>setActivityTitle(e.target.value)} placeholder="Activity name" maxLength={70} required/><input type="datetime-local" value={activityDate} onChange={e=>setActivityDate(e.target.value)} required/><input value={activityDescription} onChange={e=>setActivityDescription(e.target.value)} placeholder="What will you do?" maxLength={160}/><button type="submit"><Plus size={15}/> Plan activity</button></form><div className="vrc-activity-list">{activities.map(activity=><article key={activity.id}><div><span>{new Date(activity.date).toLocaleString()}</span><h3>{activity.title}</h3><p>{activity.description}</p><small>{activity.attendees.length} attending</small></div><button onClick={()=>joinActivity(activity.id)}>{activity.attendees.includes('You')?'Cancel attendance':'I’m interested'}</button></article>)}</div>{!activities.length&&<p className="vrc-hub-empty">Your activity calendar is empty. Plan a first get-together.</p>}</section>}
+  </section>:<>
    <section className="vrc-relationship-panel">
     <div className="vrc-rel-heading"><div><span>PRIVATE CONNECTION JOURNAL</span><h2>{person.name}</h2><p>Track your fictional storyline and reflect on conversations. These scores are your own journaling tools, not a measure of another person’s real feelings.</p></div><b>{relationship.status}</b></div>
     <div className="vrc-metrics">{([{key:"friendship",label:"Friendship"},{key:"trust",label:"Trust"},{key:"affection",label:"Affection"}] as const).map(item=><article key={item.key}><div><strong>{item.label}</strong><b>{relationship[item.key]}%</b></div><div className="vrc-meter"><i style={{width:relationship[item.key]+"%"}}/></div><div className="vrc-meter-actions"><button onClick={()=>adjustRelationship(item.key,-5)}>-5</button><button onClick={()=>adjustRelationship(item.key,5)}>+5</button></div></article>)}</div>
