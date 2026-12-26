@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { ArrowLeft, BookHeart, CalendarDays, Camera, CircleUserRound, Clock3, Heart, LoaderCircle, MapPin, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './personal-memories.css'
@@ -34,7 +35,7 @@ export default function PersonalMemories({ onClose }: { onClose: () => void }) {
   const visible = useMemo(()=>items.filter(x=>(category==='All memories'||x.category===category)&&[x.person_name,x.connection_type,x.location,x.notes,x.lesson].join(' ').toLowerCase().includes(query.toLowerCase())),[items,category,query])
   function openNew(){setForm(emptyForm);setEditing(null);setShowForm(true)}
   function openEdit(item:Memory){setForm({person_name:item.person_name,connection_type:item.connection_type,category:item.category,first_met_on:item.first_met_on||'',location:item.location||'',notes:item.notes||'',lesson:item.lesson||'',important_date:item.important_date||''});setEditing(item.id);setShowForm(true)}
-  async function save(e:React.FormEvent<HTMLFormElement>){
+  async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault(); if(!supabase)return
     const {data:auth}=await supabase.auth.getUser(); if(!auth.user){setNotice('Please sign in again.');return}
     setBusy(true);setNotice('')
