@@ -33,6 +33,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
+  const [providerStatus, setProviderStatus] = useState('')
   const [search, setSearch] = useState('')
   const [companions, setCompanions] = useState<Companion[]>([])
   const [companionId, setCompanionId] = useState('')
@@ -114,7 +115,12 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
         for (const line of lines) {
           if (!line.trim()) continue
           const packet = JSON.parse(line)
-          if (packet.type === 'start') setConversationId(packet.conversation_id)
+          if (packet.type === 'start') {
+            setConversationId(packet.conversation_id)
+            const provider = typeof packet.provider === 'string' ? packet.provider : ''
+            const model = typeof packet.model === 'string' ? packet.model : ''
+            setProviderStatus(provider ? `Powered by ${provider}${model ? ` · ${model}` : ''}${packet.fallback_used ? ' · fallback' : ''}` : '')
+          }
           if (packet.type === 'delta' && typeof packet.text === 'string') {
             streamedAnswer += packet.text
             setMessages(old => old.map(item => item.id === assistantMessageId ? { ...item, content: streamedAnswer } : item))
@@ -155,7 +161,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
         <div className="ai-private"><ShieldCheck size={14}/> Private to your account</div>
       </aside>
       <main className="ai-main">
-        <header className="ai-top"><div className="ai-top-left"><button className="ai-back-home" onClick={onClose} aria-label="Back to ADEVERSE homepage"><ArrowLeft size={17}/><span>Back to ADEVERSE</span></button><div><span className="ai-kicker"><Sparkles size={13}/> YOUR PERSONAL AI ECOSYSTEM</span><h2 id="adeverse-ai-title">{activeAssistant.label}</h2><p>{activeAssistant.description}</p></div></div><button className="ai-top-close" onClick={onClose} aria-label="Close"><X size={18}/></button></header>
+        <header className="ai-top"><div className="ai-top-left"><button className="ai-back-home" onClick={onClose} aria-label="Back to ADEVERSE homepage"><ArrowLeft size={17}/><span>Back to ADEVERSE</span></button><div><span className="ai-kicker"><Sparkles size={13}/> YOUR PERSONAL AI ECOSYSTEM</span><h2 id="adeverse-ai-title">{activeAssistant.label}</h2><p>{activeAssistant.description}</p>{providerStatus && <small className="ai-provider-status">{providerStatus}</small>}</div></div><button className="ai-top-close" onClick={onClose} aria-label="Close"><X size={18}/></button></header>
         <div className="ai-messages">
           {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations are private to your signed-in account.</p>{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <p className="ai-companion-note">Choose a character on the left, or create one. Their personality, feelings and shared memories will shape conversations.</p>}<div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
           {messages.map(item=><article key={item.id} className={item.role==='user'?'ai-message user':'ai-message assistant'}><div className="ai-message-avatar">{item.role==='user'?'AS':<BrainCircuit size={16}/>}</div><div className="ai-message-body"><span>{item.role==='user'?'YOU':'ADEVERSE AI'}</span><p>{item.content}</p></div></article>)}
