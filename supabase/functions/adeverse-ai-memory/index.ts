@@ -55,7 +55,7 @@ async function prepare(ownerId: string, key: string, conversationId: string | nu
       .eq("id", id).eq("owner_id", ownerId).maybeSingle();
     if (error || !existing) throw new Error("Conversation not found.");
     if (existing.assistant_key !== key) throw new Error("This conversation belongs to a different assistant.");
-  } else {
+  } else if (privacy.conversation_history_enabled) {
     const title = prompt.replace(/\s+/g, " ").slice(0, 72) || "New conversation";
     const { data: created, error } = await admin.from("adeverse_ai_conversations")
       .insert({ owner_id: ownerId, assistant_key: key, title }).select("id").single();
@@ -66,8 +66,8 @@ async function prepare(ownerId: string, key: string, conversationId: string | nu
     .select("role,content").eq("conversation_id", id).eq("owner_id", ownerId)
     .order("created_at", { ascending: false }).limit(10);
   if (historyError) throw new Error("Could not load conversation history.");
-  const { data: memories } = await admin.from("adeverse_ai_memories").select("memory")
-    .eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(12);
+  const { data: memories } = privacy.memory_enabled ? await admin.from("adeverse_ai_memories").select("memory")
+    .eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(12) : { data: [] };
   const memoryText = (memories ?? []).map((x: any) => x.memory).join("\n");
   const messages = [
     { role: "system", content: assistant.instruction + "\nYou are part of ADEVERSE, a private founder-controlled personal digital environment. Use only supplied context and explicit saved memories. Do not claim to perform actions unless an authorised tool does so." + (memoryText ? "\nFounder-approved saved memories:\n" + memoryText : "") + companionContext },
