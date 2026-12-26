@@ -16,6 +16,7 @@ import MedicineHealthCentre from './MedicineHealthCentre'
 import ScienceResearchCentre from './ScienceResearchCentre'
 import ADEVERSEAI from './ADEVERSEAI'
 import PersonalGallery from './PersonalGallery'
+import PersonalMemories from './PersonalMemories'
 import VirtualUniverse from './VirtualUniverse'
 import VirtualRelationshipCentre from './VirtualRelationshipCentre'
 import OrientationControl from './OrientationControl'
@@ -52,7 +53,7 @@ const departments: Department[] = [
   { name: 'Observation & Investigation', group: 'REAL-WORLD SKILLS', description: 'Record observations, examine evidence and sharpen analytical thinking.', icon: Search, status: 'Planned', tone: 'gold' },
   { name: 'Entertainment Complex', group: 'LIFE & EXPERIENCES', description: 'A place for games, puzzles, recreation and playful discovery.', icon: Gamepad2, status: 'Planned', tone: 'violet' },
   { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Foundation', tone: 'rose' },
-  { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Planned', tone: 'gold' },
+  { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Foundation', tone: 'gold' },
   { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned', tone: 'emerald' },
   { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Foundation', tone: 'silver' },
   { name: 'Guest Network', group: 'FOUNDER CONTROL', description: 'Invite people into selected parts of ADEVERSE while keeping your private spaces protected.', icon: Users, status: 'Foundation', tone: 'cyan' },
@@ -85,6 +86,7 @@ function App() {
   const [softwareOfficeOpen, setSoftwareOfficeOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
+  const [memoriesOpen, setMemoriesOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
   const [relationshipOpen, setRelationshipOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
@@ -132,6 +134,7 @@ function App() {
     if (name === 'Software Development Office') { setSoftwareOfficeOpen(true); setNotice(''); return }
     if (name === 'ADEVERSE AI Intelligence') { setAiOpen(true); setNotice(''); return }
     if (name === 'Personal Gallery') { setGalleryOpen(true); setNotice(''); return }
+    if (name === 'Personal Memories & Life History') { setMemoriesOpen(true); setNotice(''); return }
     if (name === 'Virtual Relationship & Human Interaction Centre') { setRelationshipOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
@@ -276,6 +279,7 @@ function App() {
       {softwareOfficeOpen && <SoftwareDevelopmentOffice onClose={() => setSoftwareOfficeOpen(false)} onOpenMusic={() => { setSoftwareOfficeOpen(false); setMusicStudioOpen(true) }} />}
       {aiOpen && <ADEVERSEAI onClose={() => setAiOpen(false)} />}
       {galleryOpen && <PersonalGallery onClose={() => setGalleryOpen(false)} />}
+      {memoriesOpen && <PersonalMemories onClose={() => setMemoriesOpen(false)} />}
       {notice && <div className="toast"><div><Sparkles size={17}/></div><span>{notice}</span><button aria-label="Dismiss" onClick={()=>setNotice('')}><X size={16}/></button></div>}
     </div>
   )
