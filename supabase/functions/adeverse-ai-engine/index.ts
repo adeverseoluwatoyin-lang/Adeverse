@@ -11,6 +11,8 @@ const GROQ_KEY = Deno.env.get("GROQ_API_KEY");
 const OPENROUTER_KEY = Deno.env.get("OPENROUTER_API_KEY");
 const GROQ_MODEL = Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-20b";
 const OPENROUTER_MODEL = Deno.env.get("OPENROUTER_MODEL") ?? "openai/gpt-oss-20b";
+const ROUTING_MODE = (Deno.env.get("ADEVERSE_AI_ROUTING_MODE") ?? "round_robin").toLowerCase();
+let providerTurn = 0;
 const PROVIDER_ORDER = (Deno.env.get("ADEVERSE_AI_PROVIDER_ORDER") ?? "groq,openrouter")
   .split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
 
@@ -89,7 +91,11 @@ async function generate(messages: ChatMessage[]) {
   const providers = configuredProviders();
   if (!providers.length) throw new Error("No AI provider is configured. Add GROQ_API_KEY and/or OPENROUTER_API_KEY in Supabase Edge Function secrets.");
   const failures: string[] = [];
-  for (const provider of providers) {
+  const orderedProviders = ROUTING_MODE === "priority" || providers.length < 2
+    ? providers
+    : providers.map((_, index) => providers[(providerTurn + index) % providers.length]);
+  if (ROUTING_MODE !== "priority" && providers.length > 1) providerTurn = (providerTurn + 1) % providers.length;
+  for (const provider of orderedProviders) {
     try {
       const result = await requestProvider(provider, messages);
       console.info("ADEVERSE AI provider success", { provider: provider.name, model: provider.model, usage: result.usage });
