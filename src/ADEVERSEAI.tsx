@@ -163,7 +163,9 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
   async function addMemory() {
     const value = memoryDraft.trim()
     if (!supabase || !value) return
-    const { error } = await supabase.from('adeverse_ai_memories').insert({ memory: value.slice(0,4000), category: 'personal' })
+    const { data: userData } = await supabase.auth.getUser()
+    if (!userData.user) { setNotice('Sign in again to save a memory.'); return }
+    const { error } = await supabase.from('adeverse_ai_memories').insert({ owner_id: userData.user.id, memory: value.slice(0,4000), category: 'personal' })
     if (error) setNotice(error.message)
     else { setMemoryDraft(''); const {data} = await supabase.from('adeverse_ai_memories').select('id,memory,category').order('created_at',{ascending:false}).limit(100); setSavedMemories((data ?? []) as {id:string;memory:string;category:string}[]); setNotice('Memory saved. It will be used only while memory is enabled.') }
   }
