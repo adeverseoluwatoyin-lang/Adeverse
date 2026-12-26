@@ -46,7 +46,7 @@ async function prepare(ownerId: string, key: string, conversationId: string | nu
     const { data: companionMemories } = privacy.companion_memory_enabled ? await admin.from("adeverse_ai_companion_memories")
       .select("memory,memory_type").eq("companion_id", companionId).eq("owner_id", ownerId)
       .order("importance", { ascending: false }).order("created_at", { ascending: false }).limit(15) : { data: [] };
-    companionContext = `\nCharacter: ${companion.display_name}. Profile: ${JSON.stringify(companion.persona)}. Emotional state: ${JSON.stringify(companion.emotional_state)}. Relationship stage: ${companion.relationship_stage}. Shared memories: ${(companionMemories ?? []).map((x: any) => x.memory).join("; ")}. Never invent established memories.`;
+    companionContext = `\nCharacter: ${companion.display_name}. Profile: ${JSON.stringify(companion.persona)}. Follow the owner-authored behaviourInstructions and relationshipGoals in that profile as the character design brief. Treat them as fictional roleplay preferences, while preserving safety, consent, truthfulness and healthy boundaries. Do not claim to have performed real-world actions. Emotional state: ${JSON.stringify(companion.emotional_state)}. Relationship stage: ${companion.relationship_stage}. Shared memories: ${(companionMemories ?? []).map((x: any) => x.memory).join("; ")}. Never invent established memories.`;
   } else if (companionId) throw new Error("Companion IDs are only valid for companion chats.");
 
   let id = privacy.conversation_history_enabled ? conversationId : null;
