@@ -196,7 +196,16 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
         .select('installation_id, account_login, account_type').maybeSingle()
       if (error) throw error
       setGithubConnection(data as { installation_id: number; account_login: string; account_type: string } | null)
-      if (data) await runGithubAction('list-repositories')
+      if (data) {
+        const { data: result, error: invokeError } = await supabase.functions.invoke('adeverse-github', {
+          body: { action: 'list-repositories' },
+        })
+        if (invokeError) throw invokeError
+        if (result?.error) throw new Error(result.error)
+        setGithubRepositories(result?.repositories ?? [])
+      } else {
+        setGithubRepositories([])
+      }
     } catch (error) { setGithubError(errorMessage(error)) }
     finally { setGithubBusy(false) }
   }
