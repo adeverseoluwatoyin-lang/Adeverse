@@ -38,6 +38,9 @@ begin
   if p_confirmation <> 'EXECUTE APPROVED SCHEMA PLAN' then
     raise exception 'Exact execution confirmation is required' using errcode = '42501';
   end if;
+  perform set_config('statement_timeout', '15s', true);
+  perform set_config('lock_timeout', '3s', true);
+  if octet_length(p_plan::text) > 32768 then raise exception 'Schema plan exceeds the 32 KB limit'; end if;
   if coalesce(jsonb_typeof(p_plan), '') <> 'object' or coalesce(jsonb_typeof(p_plan->'operations'), '') <> 'array' then
     raise exception 'Plan must contain an operations array';
   end if;
@@ -61,7 +64,7 @@ begin
           v_column := v_col->>'name'; v_type := lower(v_col->>'type');
           if v_column is null or v_column !~ '^[a-z][a-z0-9_]{0,62}$' then raise exception 'Invalid column identifier'; end if;
           if not (v_type = any(v_allowed_types)) then raise exception 'Column type is not permitted'; end if;
-          if jsonb_typeof(v_col->'nullable') <> 'boolean' then raise exception 'Each column must specify nullable as a boolean'; end if;
+          if jsonb_typeof(v_col->'nullable') is distinct from 'boolean' then raise exception 'Each column must specify nullable as a boolean'; end if;
           v_columns := v_columns || case when v_columns = '' then '' else ', ' end || quote_ident(v_column) || ' ' || v_type;
           v_default := v_col->>'default';
           if v_default is not null then
