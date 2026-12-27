@@ -148,6 +148,24 @@ function errorMessage(error: unknown) {
   return 'An unexpected error occurred.'
 }
 
+async function integrationErrorMessage(error: unknown) {
+  if (error && typeof error === 'object' && 'context' in error) {
+    const context = (error as { context?: unknown }).context
+    if (context instanceof Response) {
+      try {
+        const payload = await context.clone().json() as { error?: string; message?: string }
+        if (payload?.error || payload?.message) return String(payload.error || payload.message)
+      } catch {
+        try {
+          const body = await context.clone().text()
+          if (body) return body.slice(0, 500)
+        } catch { /* use the SDK error below */ }
+      }
+    }
+  }
+  return errorMessage(error)
+}
+
 function StatusIcon({ state }: { state: CheckState }) {
   if (state === 'Passed') return <CheckCircle2 size={17} />
   if (state === 'Failed') return <XCircle size={17} />
@@ -336,7 +354,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       if (data?.error) throw new Error(data.error)
       setVercelDeployments((data?.deployments ?? []) as VercelDeployment[])
       setVercelLoadedAt(new Date().toLocaleString())
-    } catch (error) { setVercelError(errorMessage(error)) }
+    } catch (error) { setVercelError(await integrationErrorMessage(error)) }
     finally { setVercelBusy(false) }
   }
 
@@ -483,7 +501,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       } else {
         setGithubRepositories([])
       }
-    } catch (error) { setGithubError(errorMessage(error)) }
+    } catch (error) { setGithubError(await integrationErrorMessage(error)) }
     finally { setGithubBusy(false) }
   }
 
@@ -528,7 +546,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setFileBrowserPath(path)
       setFileBrowserEntries(data?.entries ?? [])
     } catch (error) {
-      setFileBrowserError(errorMessage(error))
+      setFileBrowserError(await integrationErrorMessage(error))
       setFileBrowserEntries([])
     } finally {
       setFileBrowserBusy(false)
@@ -549,7 +567,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setEditContent(data.content)
       setWriterBranch(writerBranch || githubRepositories.find(repo => repo.full_name === fileBrowserRepo)?.default_branch || '')
     } catch (error) {
-      setFileBrowserError(errorMessage(error))
+      setFileBrowserError(await integrationErrorMessage(error))
     } finally {
       setFileBrowserBusy(false)
     }
