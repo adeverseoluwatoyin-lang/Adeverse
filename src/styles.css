@@ -196,3 +196,15 @@
 .hq-policy-row span{color:var(--muted);font-size:10px}
 .hq-policy-row code{display:block;padding:8px;border-radius:8px;background:var(--surface);color:var(--muted);font-size:10px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){.hq-security-head{align-items:flex-start;flex-direction:column}}
+
+/* Backend HQ deployment monitor */
+.hq-integration-copy{min-width:0;flex:1}
+.hq-deployment-list{display:grid;gap:9px;margin:12px 0 20px}
+.hq-deployment-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.hq-deployment-row>div:first-child{min-width:0}
+.hq-deployment-row strong{display:block;font-size:12px}
+.hq-deployment-row small{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+.hq-deployment-row p{margin:7px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.hq-deployment-status{display:flex;align-items:flex-end;flex-direction:column;gap:7px;flex:none}
+.hq-deployment-status a{font-size:10px;color:var(--blue);text-decoration:none;font-weight:700}
+@media(max-width:600px){.hq-deployment-row{align-items:flex-start;flex-direction:column}.hq-deployment-status{align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
