@@ -4,7 +4,7 @@ create or replace function public.backend_hq_inspect_schema()
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public, auth
+set search_path = pg_catalog, public, information_schema, auth
 as $$
 declare result jsonb;
 begin
