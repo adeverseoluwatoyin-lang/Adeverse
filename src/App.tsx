@@ -156,7 +156,7 @@ function App() {
     openRestoredWorkspace()
     const onPopState = () => {
       closeWorkspaces()
-      if (active !== 'Overview') setActive('Overview')
+      setActive('Overview')
       // Do not push another entry here: one Back press should close the workspace; a second may leave the app.
     }
     window.addEventListener('popstate', onPopState)
