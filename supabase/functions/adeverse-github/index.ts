@@ -77,13 +77,17 @@ async function createAppJwt(appId: string, privateKey: string) {
   const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const payload = base64url(JSON.stringify({ iat: now - 60, exp: now + 8 * 60, iss: appId }));
   const unsigned = `${header}.${payload}`;
-  const key = await crypto.subtle.importKey(
+  let pkcs8: Uint8Array;
+  try { pkcs8 = pemToPkcs8Bytes(privateKey); }
+  catch { throw new Error("GitHub App private key is not valid PEM. Re-copy the complete .pem key into Supabase secrets; escaped newlines are now supported."); }
+  let key: CryptoKey;
+  try { key = await crypto.subtle.importKey(
     "pkcs8",
-    pemToPkcs8Bytes(privateKey),
+    pkcs8,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["sign"],
-  );
+  ); } catch { throw new Error("GitHub App private key could not be imported. Confirm it belongs to this GitHub App and includes the BEGIN/END PRIVATE KEY lines."); }
   const signature = new Uint8Array(await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
     key,
@@ -118,7 +122,7 @@ Deno.serve(async (req) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("GITHUB_APP_ID");
-  const privateKey = Deno.env.get("GITHUB_APP_PRIVATE_KEY");
+  const privateKey = (Deno.env.get("GITHUB_APP_PRIVATE_KEY") ?? "").replace(/\\n/g, "\n").replace(/\r\n/g, "\n").trim();
   if (!supabaseUrl || !anonKey || !serviceKey || !appId || !privateKey) {
     return json({ error: "Gateway configuration incomplete. Check Supabase and GitHub App secrets." }, 503);
   }
