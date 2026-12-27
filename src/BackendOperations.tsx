@@ -4,7 +4,7 @@ import {
   Activity, AlertTriangle, Bot, Boxes, CheckCircle2, Clock3,
   Code2, Database, Github, History, KeyRound, LockKeyhole,
   Network, RefreshCw, Rocket, Server, ShieldCheck, Table2,
-  TerminalSquare, X, XCircle, Zap,
+  TerminalSquare, FileCode2, X, XCircle, Zap,
 } from 'lucide-react'
 import { hasSupabaseConfig, supabase } from './lib/supabase'
 import VercelDiagnostics from './VercelDiagnostics'
