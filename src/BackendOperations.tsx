@@ -12,6 +12,7 @@ type CheckState = 'Passed' | 'Warning' | 'Failed' | 'Skipped'
 type Check = { label: string; state: CheckState; detail: string; duration?: number }
 type SchemaColumn = { name: string; type: string; nullable: boolean; default_value: string | null }
 type SchemaTable = { schema: string; name: string; kind: string; columns: SchemaColumn[] }
+type MigrationRecord = { migration_id: string; file_name: string; checksum: string | null; status: string; notes: string | null; recorded_at: string }
 type Section = 'Overview' | 'Database Explorer' | 'Migration Centre' | 'Repository Manager' | 'AI Backend Engineer' | 'Integrations' | 'Security & Logs'
 
 const sections: { name: Section; icon: typeof Server; caption: string }[] = [
@@ -57,6 +58,15 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [schemaError, setSchemaError] = useState('')
   const [schemaLoadedAt, setSchemaLoadedAt] = useState<string | null>(null)
   const [expandedTable, setExpandedTable] = useState<string | null>(null)
+  const [migrationRows, setMigrationRows] = useState<MigrationRecord[]>([])
+  const [migrationBusy, setMigrationBusy] = useState(false)
+  const [migrationError, setMigrationError] = useState('')
+  const [migrationLoadedAt, setMigrationLoadedAt] = useState<string | null>(null)
+  const [migrationId, setMigrationId] = useState('')
+  const [migrationFile, setMigrationFile] = useState('')
+  const [migrationChecksum, setMigrationChecksum] = useState('')
+  const [migrationNotes, setMigrationNotes] = useState('')
+  const [migrationConfirm, setMigrationConfirm] = useState(false)
 
   async function runDiagnostics() {
     if (busy) return
@@ -137,6 +147,36 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     }
   }
 
+  async function loadMigrationRegistry() {
+    if (!supabase || migrationBusy) return
+    setMigrationBusy(true); setMigrationError('')
+    try {
+      const { data, error } = await supabase.rpc('backend_hq_list_migrations')
+      if (error) throw error
+      setMigrationRows((data ?? []) as MigrationRecord[])
+      setMigrationLoadedAt(new Date().toLocaleString())
+    } catch (error) { setMigrationError(errorMessage(error)) }
+    finally { setMigrationBusy(false) }
+  }
+
+  async function registerAppliedMigration(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || migrationBusy || !migrationConfirm) return
+    setMigrationBusy(true); setMigrationError('')
+    try {
+      const { error } = await supabase.rpc('backend_hq_register_applied_migration', {
+        p_migration_id: migrationId.trim(),
+        p_file_name: migrationFile.trim(),
+        p_checksum: migrationChecksum.trim() || null,
+        p_notes: migrationNotes.trim() || null,
+      })
+      if (error) throw error
+      setMigrationId(''); setMigrationFile(''); setMigrationChecksum(''); setMigrationNotes(''); setMigrationConfirm(false)
+      await loadMigrationRegistry()
+    } catch (error) { setMigrationError(errorMessage(error)) }
+    finally { setMigrationBusy(false) }
+  }
+
   const passed = useMemo(() => checks.filter(x => x.state === 'Passed').length, [checks])
   const failed = useMemo(() => checks.filter(x => x.state === 'Failed').length, [checks])
   const warnings = useMemo(() => checks.filter(x => x.state === 'Warning').length, [checks])
@@ -196,9 +236,21 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           </div>}
 
           {section === 'Migration Centre' && <div className="hq-workspace-section">
-            <div className="hq-info-banner"><History size={19}/><div><strong>Migration workflow is being established</strong><p>Migration files are stored in the connected GitHub project. ADEVERSE must first receive authorised repository access and a verified database migration ledger.</p></div></div>
-            <div className="hq-step-list"><div><b>01</b><div><strong>Discover migration files</strong><p>Read SQL files from the selected repository and identify migration naming/order.</p></div><StatusPill>Pending</StatusPill></div><div><b>02</b><div><strong>Compare applied migrations</strong><p>Compare repository files against a database-side migration ledger.</p></div><StatusPill>Pending</StatusPill></div><div><b>03</b><div><strong>Review & validate</strong><p>Flag destructive statements, missing dependencies and duplicate migration IDs.</p></div><StatusPill>Pending</StatusPill></div><div><b>04</b><div><strong>Approve & execute</strong><p>Run only after explicit founder approval, backup checks and server-side authorisation.</p></div><StatusPill tone="locked">Locked</StatusPill></div></div>
-          </div>}
+            <div className="hq-info-banner"><History size={19}/><div><strong>Migration registry · controlled tracking</strong><p>Track migrations that you have already applied. This registry does not execute SQL or independently verify Supabase's migration history. Repository file discovery and automated comparison will follow GitHub authorisation.</p></div></div>
+            <div className="hq-db-toolbar"><div><strong>{migrationRows.length} registered migrations</strong><small>{migrationLoadedAt ? `Last refreshed: ${migrationLoadedAt}` : 'Registry not loaded yet'}</small></div><button onClick={loadMigrationRegistry} disabled={migrationBusy || !hasSupabaseConfig}><RefreshCw size={15} className={migrationBusy ? 'backend-spin' : ''}/>{migrationBusy ? 'Loading…' : 'Refresh registry'}</button></div>
+            {migrationError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{migrationError}</span></div>}
+            {migrationRows.length > 0 ? <div className="hq-schema-list">{migrationRows.map(row => <article className="hq-schema-table" key={row.migration_id}><div className="hq-migration-row"><div className="hq-schema-table-icon"><History size={16}/></div><div className="hq-schema-table-name"><strong>{row.file_name}</strong><small>ID: {row.migration_id} · {new Date(row.recorded_at).toLocaleString()}</small>{row.notes && <small>{row.notes}</small>}</div><StatusPill tone="ready">{row.status}</StatusPill></div></article>)}</div> : <div className="hq-repo-help"><strong>No migration records loaded</strong><p>Refresh the registry after applying the migration-tracking foundation. An empty registry does not mean your database has no applied migrations.</p></div>}
+            <form className="hq-migration-form" onSubmit={registerAppliedMigration}>
+              <div className="hq-section-title"><div><h3>Register an already-applied migration</h3><p>Use this only after you have successfully run the SQL in Supabase.</p></div><StatusPill tone="locked">Manual attestation</StatusPill></div>
+              <label>Migration ID<input required value={migrationId} onChange={e => setMigrationId(e.target.value)} placeholder="202612270001"/></label>
+              <label>Migration filename<input required value={migrationFile} onChange={e => setMigrationFile(e.target.value)} placeholder="202612270001_backend_hq_schema_inspector.sql"/></label>
+              <label>SHA-256 checksum (optional)<input value={migrationChecksum} onChange={e => setMigrationChecksum(e.target.value)} placeholder="Paste checksum if available"/></label>
+              <label>Notes (optional)<textarea value={migrationNotes} onChange={e => setMigrationNotes(e.target.value)} placeholder="What was applied and any verification notes"/></label>
+              <label className="hq-migration-confirm"><input type="checkbox" checked={migrationConfirm} onChange={e => setMigrationConfirm(e.target.checked)}/> I confirm this migration has already been successfully applied to the intended Supabase project.</label>
+              <button className="hq-migration-submit" type="submit" disabled={migrationBusy || !migrationConfirm}>{migrationBusy ? 'Saving…' : 'Register applied migration'}</button>
+            </form>
+            <div className="hq-notice">Important: registering a migration records your confirmation; it does not run SQL, validate the database schema or guarantee a rollback is safe.</div>
+          </div>
 
           {section === 'Repository Manager' && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Github size={19}/><div><strong>Connect a repository to begin</strong><p>Use a GitHub repository reference to prepare a connection. Reading or editing code requires you to authorise ADEVERSE through a secure GitHub App/OAuth flow.</p></div></div>
