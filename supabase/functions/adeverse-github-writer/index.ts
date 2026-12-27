@@ -45,6 +45,16 @@ async function appJwt(appId: string, pem: string): Promise<string> {
   const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
   return unsigned + "." + b64url(sig);
 }
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
 async function gh(path: string, token: string, method = "GET", body?: unknown) {
   const response = await fetch("https://api.github.com" + path, {
     method,
@@ -133,14 +143,14 @@ Deno.serve(async req => {
     } else if (action === "create-file") {
       result = await gh("/repos/" + owner + "/" + repo + "/contents/" +
         safePath.split("/").map(encodeURIComponent).join("/"), token, "PUT",
-        { message: body.message!.trim(), content: btoa(String.fromCharCode(...new TextEncoder().encode(body.content!))), branch });
+        { message: body.message!.trim(), content: toBase64(new TextEncoder().encode(body.content!)), branch });
     } else {
       const current = await gh("/repos/" + owner + "/" + repo + "/contents/" +
         safePath.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch), token);
       if (current.sha !== body.sha) return json({ error: "File changed on GitHub since it was loaded. Refresh it before saving to avoid overwriting newer work." }, 409);
       result = await gh("/repos/" + owner + "/" + repo + "/contents/" +
         safePath.split("/").map(encodeURIComponent).join("/"), token, "PUT",
-        { message: body.message!.trim(), content: btoa(String.fromCharCode(...new TextEncoder().encode(body.content!))), sha: body.sha, branch });
+        { message: body.message!.trim(), content: toBase64(new TextEncoder().encode(body.content!)), sha: body.sha, branch });
     }
     const commitSha = (result as any)?.commit?.sha ?? (result as any)?.commit_sha ?? null;
     await admin.from("backend_hq_github_audit").insert({
