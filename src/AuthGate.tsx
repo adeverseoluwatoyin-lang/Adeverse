@@ -121,7 +121,7 @@ export default function AuthGate({ children }: Props) {
   }
 
   function encodePasskeyBase64Url(value: ArrayBuffer) {
-    return btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+    return btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
   }
 
   async function signInWithPasskey() {
