@@ -253,7 +253,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               <button className="hq-migration-submit" type="submit" disabled={migrationBusy || !migrationConfirm}>{migrationBusy ? 'Saving…' : 'Register applied migration'}</button>
             </form>
             <div className="hq-notice">Important: registering a migration records your confirmation; it does not run SQL, validate the database schema or guarantee a rollback is safe.</div>
-          </div>
+          </div>}
 
           {section === 'Repository Manager' && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Github size={19}/><div><strong>Connect a repository to begin</strong><p>Use a GitHub repository reference to prepare a connection. Reading or editing code requires you to authorise ADEVERSE through a secure GitHub App/OAuth flow.</p></div></div>
