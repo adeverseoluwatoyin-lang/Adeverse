@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   Activity, AlertTriangle, Bot, Boxes, CheckCircle2, Clock3,
-  Code2, Database, GitBranch, Github, History, KeyRound, LockKeyhole,
+  Code2, Database, Github, History, KeyRound, LockKeyhole,
   Network, RefreshCw, Rocket, Server, ShieldCheck, Table2,
   TerminalSquare, X, XCircle, Zap,
 } from 'lucide-react'
@@ -50,7 +50,6 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [busy, setBusy] = useState(false)
   const [checks, setChecks] = useState<Check[]>([])
   const [lastRun, setLastRun] = useState<string | null>(null)
-  const [repoInput, setRepoInput] = useState('')
   const [repoDraft, setRepoDraft] = useState('')
   const [repoInfo, setRepoInfo] = useState<{ full_name: string; description: string | null; private: boolean; default_branch: string; html_url: string; stargazers_count: number; open_issues_count: number; updated_at: string } | null>(null)
   const [repoBusy, setRepoBusy] = useState(false)
@@ -285,13 +284,6 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const passed = useMemo(() => checks.filter(x => x.state === 'Passed').length, [checks])
   const failed = useMemo(() => checks.filter(x => x.state === 'Failed').length, [checks])
   const warnings = useMemo(() => checks.filter(x => x.state === 'Warning').length, [checks])
-
-  function saveRepoDraft(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const value = repoInput.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '')
-    if (!/^[\w.-]+\/[\w.-]+$/.test(value)) { setNotice('Enter a valid GitHub repository as owner/repository.'); return }
-    setRepoDraft(value); setNotice('Repository reference saved for this workspace preview. Secure GitHub authorisation is still required before ADEVERSE can read or change its code.')
-  }
 
   async function inspectPublicRepository() {
     if (!repoDraft || repoBusy) return
