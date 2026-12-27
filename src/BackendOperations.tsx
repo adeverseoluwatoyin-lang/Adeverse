@@ -52,6 +52,9 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [lastRun, setLastRun] = useState<string | null>(null)
   const [repoInput, setRepoInput] = useState('')
   const [repoDraft, setRepoDraft] = useState('')
+  const [repoInfo, setRepoInfo] = useState<{ full_name: string; description: string | null; private: boolean; default_branch: string; html_url: string; stargazers_count: number; open_issues_count: number; updated_at: string } | null>(null)
+  const [repoBusy, setRepoBusy] = useState(false)
+  const [repoError, setRepoError] = useState('')
   const [notice, setNotice] = useState('')
   const [schemaTables, setSchemaTables] = useState<SchemaTable[]>([])
   const [schemaBusy, setSchemaBusy] = useState(false)
@@ -191,6 +194,23 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     setRepoDraft(value); setNotice('Repository reference saved for this workspace preview. Secure GitHub authorisation is still required before ADEVERSE can read or change its code.')
   }
 
+  async function inspectPublicRepository() {
+    if (!repoDraft || repoBusy) return
+    setRepoBusy(true); setRepoError(''); setRepoInfo(null)
+    try {
+      const response = await fetch(`https://api.github.com/repos/${repoDraft}`, { headers: { Accept: 'application/vnd.github+json' } })
+      if (!response.ok) {
+        if (response.status === 404) throw new Error('Repository not found, or it is private. Private repositories require a secure GitHub authorisation connection.')
+        if (response.status === 403 || response.status === 429) throw new Error('GitHub API rate limit reached. Try again later or connect an authorised GitHub integration.')
+        throw new Error(`GitHub returned HTTP ${response.status}.`)
+      }
+      const data = await response.json()
+      setRepoInfo({ full_name: data.full_name, description: data.description, private: data.private, default_branch: data.default_branch, html_url: data.html_url, stargazers_count: data.stargazers_count, open_issues_count: data.open_issues_count, updated_at: data.updated_at })
+      setNotice('Public repository metadata loaded successfully. This is read-only inspection; private access and code changes still require secure GitHub authorisation.')
+    } catch (error) { setRepoError(errorMessage(error)) }
+    finally { setRepoBusy(false) }
+  }
+
   return <div className="backend-overlay" role="dialog" aria-modal="true" aria-labelledby="backend-title">
     <section className="backend-hq">
       <header className="hq-topbar">
@@ -258,9 +278,12 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           {section === 'Repository Manager' && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Github size={19}/><div><strong>Connect a repository to begin</strong><p>Use a GitHub repository reference to prepare a connection. Reading or editing code requires you to authorise ADEVERSE through a secure GitHub App/OAuth flow.</p></div></div>
             <form className="hq-repo-form" onSubmit={saveRepoDraft}><label htmlFor="hq-repo">GitHub repository</label><div><input id="hq-repo" value={repoInput} onChange={e => setRepoInput(e.target.value)} placeholder="owner/repository or GitHub URL"/><button type="submit"><GitBranch size={15}/> Add reference</button></div></form>
-            {repoDraft && <div className="hq-repo-draft"><Github size={19}/><div><strong>{repoDraft}</strong><p>Reference saved in this open workspace. Not yet connected to GitHub.</p></div><StatusPill>Awaiting authorisation</StatusPill></div>}
+            {repoDraft && <div className="hq-repo-draft"><Github size={19}/><div><strong>{repoDraft}</strong><p>Repository reference saved in this open workspace.</p></div><StatusPill>Reference added</StatusPill></div>}
+            {repoDraft && <div className="hq-db-toolbar"><div><strong>Public repository inspection</strong><small>Read-only GitHub metadata · no token required for public repositories</small></div><button onClick={inspectPublicRepository} disabled={repoBusy}><RefreshCw size={15} className={repoBusy ? 'backend-spin' : ''}/>{repoBusy ? 'Inspecting…' : 'Inspect repository'}</button></div>}
+            {repoError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{repoError}</span></div>}
+            {repoInfo && <div className="hq-repo-inspection"><div className="hq-repo-inspection-head"><div><strong>{repoInfo.full_name}</strong><p>{repoInfo.description || 'No repository description provided.'}</p></div><StatusPill tone="ready">Public · Read only</StatusPill></div><div className="hq-repo-metrics"><div><small>Default branch</small><strong>{repoInfo.default_branch}</strong></div><div><small>Stars</small><strong>{repoInfo.stargazers_count.toLocaleString()}</strong></div><div><small>Open issues</small><strong>{repoInfo.open_issues_count.toLocaleString()}</strong></div><div><small>Last updated</small><strong>{new Date(repoInfo.updated_at).toLocaleDateString()}</strong></div></div><a href={repoInfo.html_url} target="_blank" rel="noreferrer" className="hq-repo-open">Open on GitHub <Github size={14}/></a></div>}
             {notice && <p className="hq-notice">{notice}</p>}
-            <div className="hq-repo-help"><strong>What happens after secure connection?</strong><p>Repository browser · file editor · branches and commits · pull-request review · AI code analysis · migration discovery · deployment links.</p></div>
+            <div className="hq-repo-help"><strong>Current capabilities and next connection stage</strong><p>Now: inspect public repository metadata without credentials. Next: secure GitHub App/OAuth for private repositories, file browsing, branch and commit history, pull-request review and approved code changes. No write access is enabled here.</p></div>
           </div>}
 
           {section === 'AI Backend Engineer' && <div className="hq-workspace-section">
