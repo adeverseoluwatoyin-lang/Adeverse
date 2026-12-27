@@ -183,3 +183,16 @@
 .hq-empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12px;text-align:center}
 .hq-error{color:#ef7777;font-size:12px}
 @media(max-width:600px){.hq-panel-heading{align-items:flex-start;flex-direction:column}.hq-audit-row{flex-wrap:wrap}.hq-audit-row .hq-pill{margin-left:21px}}
+
+/* Backend HQ RLS policy inspector */
+.hq-security-list{display:grid;gap:10px;margin:14px 0}
+.hq-security-row{padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.hq-security-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hq-security-head>strong{font:800 13px Manrope;overflow-wrap:anywhere}
+.hq-security-head>div{display:flex;flex-wrap:wrap;gap:6px}
+.hq-security-row>small{display:block;margin:8px 0;color:var(--muted);font-size:10px}
+.hq-policy-row{display:grid;gap:5px;padding:10px 0;border-top:1px solid var(--line)}
+.hq-policy-row strong{font-size:11px}
+.hq-policy-row span{color:var(--muted);font-size:10px}
+.hq-policy-row code{display:block;padding:8px;border-radius:8px;background:var(--surface);color:var(--muted);font-size:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.hq-security-head{align-items:flex-start;flex-direction:column}}
