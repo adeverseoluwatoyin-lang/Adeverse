@@ -235,6 +235,9 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [vercelBusy, setVercelBusy] = useState(false)
   const [vercelError, setVercelError] = useState('')
   const [vercelLoadedAt, setVercelLoadedAt] = useState<string | null>(null)
+  const [aiProviderStatus, setAiProviderStatus] = useState<{ configured: boolean; providers: { name: string; configured: boolean; model: string }[]; missing: string[]; routing_mode: string; provider_order: string; note: string } | null>(null)
+  const [aiProviderBusy, setAiProviderBusy] = useState(false)
+  const [aiProviderError, setAiProviderError] = useState('')
   const [sqlDraft, setSqlDraft] = useState('-- ADEVERSE SQL Command Centre\n-- Draft and review SQL here. Execution is intentionally disabled.\n\n')
   const [sqlAnalysis, setSqlAnalysis] = useState<{ statements: number; risk: 'low' | 'moderate' | 'high' | 'critical'; findings: string[]; statementTypes: string[] } | null>(null)
   const [sqlCopied, setSqlCopied] = useState(false)
@@ -356,6 +359,18 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setVercelLoadedAt(new Date().toLocaleString())
     } catch (error) { setVercelError(await integrationErrorMessage(error)) }
     finally { setVercelBusy(false) }
+  }
+
+  async function loadAiProviderStatus() {
+    if (!supabase || aiProviderBusy) return
+    setAiProviderBusy(true); setAiProviderError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('adeverse-ai-provider-status', { body: {} })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setAiProviderStatus(data)
+    } catch (error) { setAiProviderError(await integrationErrorMessage(error)) }
+    finally { setAiProviderBusy(false) }
   }
 
   async function inspectSecurityPolicies() {
@@ -757,7 +772,14 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             <div><div className="hq-integration-logo supa">S</div><div><strong>Supabase</strong><p>Authentication and current project connectivity</p></div><StatusPill tone={hasSupabaseConfig ? 'ready' : 'pending'}>{hasSupabaseConfig ? 'Configured' : 'Not configured'}</StatusPill></div>
             <div><div className="hq-integration-logo git"><Github size={21}/></div><div><strong>GitHub</strong><p>Repository browsing, branches, commits and file changes</p></div><StatusPill>Authorisation required</StatusPill></div>
             <div><div className="hq-integration-logo vercel">▲</div><div className="hq-integration-copy"><strong>Vercel</strong><p>Live deployment history and production build state through a server-side token.</p><button className="hq-button-secondary" onClick={loadVercelDeployments} disabled={vercelBusy}><RefreshCw size={14}/>{vercelBusy ? 'Loading deployments…' : 'Load latest deployments'}</button></div><StatusPill tone={vercelLoadedAt ? 'ready' : 'pending'}>{vercelLoadedAt ? 'Connected' : 'Secrets required'}</StatusPill></div>{vercelError && <p className="hq-error">{vercelError}</p>}{vercelDeployments.length > 0 && <div className="hq-deployment-list">{vercelDeployments.map(item => <article className="hq-deployment-row" key={item.id}><div><strong>{item.name}</strong><small>{item.meta.branch || 'Branch unavailable'} · {item.created_at ? new Date(item.created_at).toLocaleString() : 'Date unavailable'}</small>{item.meta.commit_message && <p>{item.meta.commit_message}</p>}</div><div className="hq-deployment-status"><StatusPill tone={/READY|ERROR|CANCELED/.test(item.state.toUpperCase()) ? (item.state.toUpperCase() === 'READY' ? 'ready' : 'locked') : 'pending'}>{item.state}</StatusPill>{item.url && <a href={item.url} target="_blank" rel="noreferrer">Open deployment</a>}</div></article>)}</div>}{vercelLoadedAt && <small className="hq-muted">Retrieved {vercelLoadedAt}</small>}
-            <div><div className="hq-integration-logo ai"><Bot size={21}/></div><div><strong>AI Providers</strong><p>Provider routing with OpenRouter and Groq support</p></div><StatusPill>Secure gateway pending</StatusPill></div>
+            <div className="hq-ai-provider-card"><div className="hq-ai-provider-heading"><div className="hq-integration-logo ai"><Bot size={21}/></div><div><strong>AI Providers</strong><p>Private server-side provider configuration · Groq and OpenRouter</p></div><button type="button" onClick={loadAiProviderStatus} disabled={aiProviderBusy || !hasSupabaseConfig}>{aiProviderBusy ? 'Checking…' : 'Check provider setup'}</button></div>
+              {aiProviderError && <div className="hq-db-error"><AlertTriangle size={15}/><span>{aiProviderError}</span></div>}
+              {aiProviderStatus && <div className="hq-ai-provider-status"><StatusPill tone={aiProviderStatus.configured ? 'ready' : 'locked'}>{aiProviderStatus.configured ? 'Credentials present' : 'Setup incomplete'}</StatusPill><span>Routing: {aiProviderStatus.routing_mode} · Order: {aiProviderStatus.provider_order}</span>
+                {aiProviderStatus.providers.map(provider => <small key={provider.name}>{provider.name} · {provider.model} · configured</small>)}
+                {aiProviderStatus.missing.length > 0 && <small className="hq-ai-missing">Missing secrets: {aiProviderStatus.missing.join(', ')}</small>}
+                <small>{aiProviderStatus.note}</small>
+              </div>}
+            </div>
           </div><div className="hq-code-preview"><div><span>SECURITY RULE</span><StatusPill tone="ready">Enforced design principle</StatusPill></div><p>Integration tokens and service-role credentials must be stored server-side. Never paste them into chat, browser code or public GitHub files.</p></div></div>}
 
           {section === 'Deployment Centre' && <div className="hq-workspace-section">
