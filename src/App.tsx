@@ -68,7 +68,7 @@ const quickActions = [
 ]
 
 function App() {
-  const [active, setActive] = useState('Overview')
+  const [active, setActive] = useState(() => { try { return sessionStorage.getItem('adeverse-active-workspace') || 'Overview' } catch { return 'Overview' } })
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [backendOpen, setBackendOpen] = useState(false)
@@ -116,11 +116,62 @@ function App() {
     return () => window.clearInterval(timer)
   }, [])
 
+  // Keep the current workspace when the app is refreshed or reopened in the same tab.
+  useEffect(() => {
+    try { sessionStorage.setItem('adeverse-active-workspace', active) } catch { /* session storage may be unavailable */ }
+  }, [active])
+
+  // Treat Android/browser Back as in-app navigation, not as an instruction to leave ADEVERSE.
+  useEffect(() => {
+    const closeWorkspaces = () => {
+      setBackendOpen(false); setExecutiveOpen(false); setDocumentsOpen(false); setTilingOpen(false)
+      setAsCreationsOpen(false); setVideoStudioOpen(false); setPhotoStudioOpen(false); setMusicStudioOpen(false)
+      setAcademicOpen(false); setGpaOpen(false); setIslamicOpen(false); setMedicineOpen(false); setScienceOpen(false)
+      setSoftwareOfficeOpen(false); setAiOpen(false); setGalleryOpen(false); setMemoriesOpen(false)
+      setUniverseOpen(false); setRelationshipOpen(false); setGuestOpen(false); setFaceUnlockOpen(false)
+    }
+    const openRestoredWorkspace = () => {
+      if (active === 'Backend Operations & System Control Centre') setBackendOpen(true)
+      else if (active === 'Personal Executive Office') setExecutiveOpen(true)
+      else if (active === 'Academic Director’s Office') setAcademicOpen(true)
+      else if (active === 'Document & Template Headquarters') setDocumentsOpen(true)
+      else if (active === 'Tiling Simulator & Virtual Tiling Career') setTilingOpen(true)
+      else if (active === 'A&S Creations HQ') setAsCreationsOpen(true)
+      else if (active === 'Video Editing Studio') setVideoStudioOpen(true)
+      else if (active === 'Photo Editing Studio') setPhotoStudioOpen(true)
+      else if (active === 'Music Creation & Audio Production Centre') setMusicStudioOpen(true)
+      else if (active === 'GPA & CGPA Centre') setGpaOpen(true)
+      else if (active === 'Islamic Centre') setIslamicOpen(true)
+      else if (active === 'Medicine & Health Sciences') setMedicineOpen(true)
+      else if (active === 'Science & Research Centre') setScienceOpen(true)
+      else if (active === 'Software Development Office') setSoftwareOfficeOpen(true)
+      else if (active === 'ADEVERSE AI Intelligence') setAiOpen(true)
+      else if (active === 'Personal Gallery') setGalleryOpen(true)
+      else if (active === 'Personal Memories & Life History') setMemoriesOpen(true)
+      else if (active === 'Virtual Relationship & Human Interaction Centre') setRelationshipOpen(true)
+      else if (active === 'Guest Network') setGuestOpen(true)
+    }
+    // A sentinel entry gives the app one Back-button step before the browser can leave it.
+    window.history.replaceState({ adeverse: true }, '', window.location.href)
+    window.history.pushState({ adeverse: true, workspace: active }, '', window.location.href)
+    openRestoredWorkspace()
+    const onPopState = () => {
+      closeWorkspaces()
+      if (active !== 'Overview') setActive('Overview')
+      window.history.pushState({ adeverse: true, workspace: 'Overview' }, '', window.location.href)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+    // Run once on mount; workspace restoration uses the persisted initial state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const filtered = useMemo(() => departments.filter((d) =>
     (d.name + ' ' + d.group + ' ' + d.description).toLowerCase().includes(query.toLowerCase())
   ), [query])
 
   const openDepartment = (name: string) => {
+    try { window.history.pushState({ adeverse: true, workspace: name }, '', window.location.href) } catch { /* history may be unavailable */ }
     setActive(name)
     if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
     if (name === 'Personal Executive Office') { setExecutiveOpen(true); setNotice(''); return }
