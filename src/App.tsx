@@ -149,10 +149,31 @@ function App() {
   async function loadGuestInvitations() {
     if (!supabase) return
     setGuestBusy(true)
+    const { error: expiryError } = await supabase.rpc('expire_adeverse_guest_access')
+    if (expiryError) setGuestMessage(`Expiry status refresh failed: ${expiryError.message}`)
     const { data, error } = await supabase.from('guest_invitations').select('*').order('created_at', { ascending: false }).limit(50)
     if (error) setGuestMessage(`Guest Network database is not ready: ${error.message}. Run migration 005 in Supabase first.`)
     else { setGuestInvitations((data ?? []) as GuestInvitation[]); setGuestMessage('') }
     setGuestBusy(false)
+  }
+
+  async function revokeGuestInvitation(invitationId: string) {
+    if (!supabase || guestBusy) return
+    const confirmed = window.confirm('Revoke this invitation immediately? Any active guest access will be blocked and the invitation link will stop working.')
+    if (!confirmed) return
+    setGuestBusy(true)
+    setGuestMessage('')
+    try {
+      const { data, error } = await supabase.rpc('revoke_adeverse_guest_invitation', { p_invitation_id: invitationId })
+      if (error) throw error
+      if (!data?.success) throw new Error(data?.error || 'The invitation could not be revoked.')
+      setGuestMessage(data.message || 'Invitation revoked.')
+      await loadGuestInvitations()
+    } catch (error) {
+      setGuestMessage(`Could not revoke invitation: ${error instanceof Error ? error.message : 'Unexpected error'}`)
+    } finally {
+      setGuestBusy(false)
+    }
   }
 
   async function createGuestInvitation(event: FormEvent<HTMLFormElement>) {
@@ -285,7 +306,7 @@ function App() {
         {guestMessage && <div className="guest-message" role="status">{guestMessage}</div>}
         {guestShareLink && <div className="guest-share-card"><strong>Invitation link · share privately</strong><input aria-label="Generated invitation link" readOnly value={guestShareLink}/><button type="button" className="guest-send" onClick={()=>void copyGuestInvitationLink()}><Mail size={14}/>Copy invitation link</button><small>This link can be accepted once, by the invited email address, before its expiry date.</small></div>}
         <div className="guest-list-head"><h3>Invitation records</h3><button className="guest-refresh" onClick={()=>void loadGuestInvitations()} disabled={guestBusy}>Refresh</button></div>
-        {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small>{inv.status==='draft' && <button className="guest-send" disabled={guestBusy || !inv.allowed_departments?.length || new Date(inv.expires_at).getTime()<=Date.now()} onClick={()=>void generateGuestInvitationLink(inv.id)}><UserPlus size={14}/>{guestBusy?'Generating…':'Generate shareable link'}</button>}</div></article>)}</div>}
+        {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small>{inv.status==='draft' && <button className="guest-send" disabled={guestBusy || !inv.allowed_departments?.length || new Date(inv.expires_at).getTime()<=Date.now()} onClick={()=>void generateGuestInvitationLink(inv.id)}><UserPlus size={14}/>{guestBusy?'Generating…':'Generate shareable link'}</button>}{!['revoked','expired'].includes(inv.status) && <button className="guest-revoke" disabled={guestBusy} onClick={()=>void revokeGuestInvitation(inv.id)}><ShieldCheck size={13}/>Revoke access</button>}</div></article>)}</div>}
         <div className="guest-notice"><strong>Secure invitations:</strong> Links are single-use, tied to the invited email address, expire automatically, and grant only the departments selected above. Resend is not required. Department access remains limited to spaces with explicit guest-access enforcement.</div>
       </section></div>}
       {faceUnlockOpen && <FaceUnlockManager onClose={() => setFaceUnlockOpen(false)} />}
