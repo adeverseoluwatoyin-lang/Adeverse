@@ -45,6 +45,9 @@
 .hq-sql-editor-label{display:grid;gap:8px;margin-top:14px;color:var(--muted);font-size:10px;font-weight:750}
 .hq-code-editor.hq-sql-editor{min-height:300px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.65;tab-size:2}
 .hq-sql-review-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.hq-sql-review-actions span{color:var(--muted);font-size:9px}
+.hq-sql-receipt-panel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.hq-sql-receipt-panel button{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:750}
+.hq-sql-receipt-panel span,.hq-sql-receipt-panel small{color:var(--muted);font-size:9px}.hq-sql-receipt-panel small{overflow-wrap:anywhere}
 .hq-sql-analysis{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .hq-sql-analysis-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.hq-sql-analysis-head>div{display:grid;gap:4px}.hq-sql-analysis-head strong{font-size:12px}.hq-sql-analysis-head small{color:var(--muted);font-size:9px}
 .hq-sql-type-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.hq-sql-type-list span{padding:6px 9px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:9px}
