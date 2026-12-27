@@ -10,6 +10,8 @@ import { hasSupabaseConfig, supabase } from './lib/supabase'
 
 type CheckState = 'Passed' | 'Warning' | 'Failed' | 'Skipped'
 type Check = { label: string; state: CheckState; detail: string; duration?: number }
+type SchemaColumn = { name: string; type: string; nullable: boolean; default_value: string | null }
+type SchemaTable = { schema: string; name: string; kind: string; columns: SchemaColumn[] }
 type Section = 'Overview' | 'Database Explorer' | 'Migration Centre' | 'Repository Manager' | 'AI Backend Engineer' | 'Integrations' | 'Security & Logs'
 
 const sections: { name: Section; icon: typeof Server; caption: string }[] = [
@@ -50,6 +52,11 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [repoInput, setRepoInput] = useState('')
   const [repoDraft, setRepoDraft] = useState('')
   const [notice, setNotice] = useState('')
+  const [schemaTables, setSchemaTables] = useState<SchemaTable[]>([])
+  const [schemaBusy, setSchemaBusy] = useState(false)
+  const [schemaError, setSchemaError] = useState('')
+  const [schemaLoadedAt, setSchemaLoadedAt] = useState<string | null>(null)
+  const [expandedTable, setExpandedTable] = useState<string | null>(null)
 
   async function runDiagnostics() {
     if (busy) return
@@ -112,6 +119,24 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     setChecks(results); setLastRun(new Date().toLocaleString()); setBusy(false)
   }
 
+  async function inspectDatabaseSchema() {
+    if (!supabase || schemaBusy) return
+    setSchemaBusy(true)
+    setSchemaError('')
+    try {
+      const { data, error } = await supabase.rpc('backend_hq_inspect_schema')
+      if (error) throw error
+      const rows = Array.isArray(data) ? data : (data as { tables?: SchemaTable[] } | null)?.tables ?? []
+      setSchemaTables(rows as SchemaTable[])
+      setSchemaLoadedAt(new Date().toLocaleString())
+      if (!rows.length) setSchemaError('No public schema objects were returned. Confirm the migration is applied and that this account has the owner role.')
+    } catch (error) {
+      setSchemaError(errorMessage(error))
+    } finally {
+      setSchemaBusy(false)
+    }
+  }
+
   const passed = useMemo(() => checks.filter(x => x.state === 'Passed').length, [checks])
   const failed = useMemo(() => checks.filter(x => x.state === 'Failed').length, [checks])
   const warnings = useMemo(() => checks.filter(x => x.state === 'Warning').length, [checks])
@@ -153,13 +178,21 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           </>}
 
           {section === 'Database Explorer' && <div className="hq-workspace-section">
-            <div className="hq-info-banner"><Database size={19}/><div><strong>Database connection foundation detected</strong><p>ADEVERSE currently verifies Supabase authentication and a read-only owner_profiles query. Schema introspection and table browsing need the protected database-inspection gateway.</p></div></div>
+            <div className="hq-info-banner"><Database size={19}/><div><strong>Read-only schema inspection</strong><p>Inspect public tables, views and columns through a founder-authorised database function. This does not read table records or execute arbitrary SQL.</p></div></div>
+            <div className="hq-db-toolbar"><div><strong>{schemaTables.length} schema objects</strong><small>{schemaLoadedAt ? `Last inspected: ${schemaLoadedAt}` : 'Not inspected in this session'}</small></div><button onClick={inspectDatabaseSchema} disabled={schemaBusy || !hasSupabaseConfig}><RefreshCw size={15} className={schemaBusy ? 'backend-spin' : ''}/>{schemaBusy ? 'Inspecting…' : 'Inspect database'}</button></div>
+            {schemaError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{schemaError}</span></div>}
+            {schemaTables.length > 0 && <div className="hq-schema-list">{schemaTables.map(table => {
+              const key = `${table.schema}.${table.name}`
+              const open = expandedTable === key
+              return <article className="hq-schema-table" key={key}>
+                <button className="hq-schema-table-head" onClick={() => setExpandedTable(open ? null : key)}><span className="hq-schema-table-icon"><Table2 size={16}/></span><span className="hq-schema-table-name"><strong>{table.name}</strong><small>{table.schema} · {table.kind} · {table.columns.length} columns</small></span><span className="hq-schema-expand">{open ? 'Hide columns' : 'View columns'}</span></button>
+                {open && <div className="hq-schema-columns"><div className="hq-schema-column-row hq-schema-column-label"><span>Column</span><span>Data type</span><span>Nullable</span></div>{table.columns.map(column => <div className="hq-schema-column-row" key={column.name}><strong>{column.name}</strong><span>{column.type}</span><span>{column.nullable ? 'YES' : 'NO'}</span></div>)}</div>}
+              </article>
+            })}</div>}
             <div className="hq-feature-grid">
-              <FeatureCard icon={Table2} title="Tables & Views" description="Browse public schema objects, row estimates and ownership." status="Gateway required"/>
-              <FeatureCard icon={Boxes} title="Columns & Relationships" description="Inspect types, constraints, foreign keys and indexes." status="Gateway required"/>
-              <FeatureCard icon={TerminalSquare} title="SQL Command Centre" description="Prepare SQL, preview query plans and execute approved operations." status="Execution locked"/>
+              <FeatureCard icon={Boxes} title="Columns & Relationships" description="Column names, data types and nullability are included in the live schema report." status="Read-only inspector"/>
+              <FeatureCard icon={TerminalSquare} title="SQL Command Centre" description="SQL drafting and review will be added separately. Execution remains disabled until a protected approval gateway exists." status="Execution locked"/>
             </div>
-            <div className="hq-code-preview"><div><span>SQL COMMAND PREVIEW</span><StatusPill tone="locked">Execution disabled</StatusPill></div><pre>{'-- Read-only inspection example\nselect table_schema, table_name\nfrom information_schema.tables\nwhere table_schema = \'public\'\norder by table_name;'}</pre><p>This is an illustrative query only. It has not been executed against your database.</p></div>
           </div>}
 
           {section === 'Migration Centre' && <div className="hq-workspace-section">
