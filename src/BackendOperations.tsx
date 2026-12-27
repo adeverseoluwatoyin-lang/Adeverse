@@ -39,19 +39,19 @@ const sections: { name: Section; icon: typeof Server; caption: string }[] = [
 const moduleGuides: Partial<Record<Section, { purpose: string; status: string; tasks: string[]; guardrail: string }>> = {
   'SQL Command Centre': {
     purpose: 'A governed workspace for drafting SQL, reviewing its impact and preparing an approval record before any database write.',
-    status: 'Execution locked · secure SQL gateway not connected',
+    status: 'Structured schema executor available · founder approval required',
     tasks: ['SQL editor with syntax-aware drafting', 'Read-only query preview and explain plans', 'Destructive statement detection and impact summary', 'Founder confirmation, execution receipt and audit trail'],
-    guardrail: 'No SQL is executed from this module yet. Production writes, schema changes and destructive statements remain disabled until a server-side allowlisted gateway and approval workflow are implemented.'
+    guardrail: 'The deployed server-side gateway accepts only reviewed CREATE TABLE, ADD COLUMN and CREATE INDEX plans in the public schema. Founder authorization and the exact confirmation phrase are required. Raw SQL and destructive/data-changing operations remain disabled.'
   },
   'Code Studio': {
     purpose: 'A focused code workspace for authorised repositories, with branch-aware editing and a review-first workflow.',
-    status: 'Foundation available · repository connection required',
+    status: 'Repository explorer and feature-branch writer available · GitHub App connection required',
     tasks: ['Browse files and inspect source', 'Edit files on isolated feature branches', 'Review diffs and commit history', 'Prepare pull requests without changing the protected default branch'],
     guardrail: 'The repository editor already supports controlled feature-branch writes when its Edge Function and GitHub App permissions are deployed. Protected default branches remain read-only.'
   },
   'API & Integrations': {
     purpose: 'A central register of external services, connection health and the capabilities each integration grants to ADEVERSE.',
-    status: 'Supabase configured · GitHub and Vercel setup-dependent',
+    status: 'Supabase configured · Vercel monitor connected · GitHub connection can be verified here',
     tasks: ['Connection inventory and capability scopes', 'Server-side secret requirements and rotation notes', 'Provider health and last successful sync', 'Disconnect and access-revocation procedures'],
     guardrail: 'Credentials must stay in Supabase Edge Function secrets or another server-side vault. The browser must never receive service-role keys or provider private keys.'
   },
@@ -63,7 +63,7 @@ const moduleGuides: Partial<Record<Section, { purpose: string; status: string; t
   },
   'Deployment Centre': {
     purpose: 'A release cockpit for build status, preview deployments, production releases and rollback planning.',
-    status: 'Vercel monitor implemented · protected credentials required',
+    status: 'Vercel deployment monitor connected · diagnostics available',
     tasks: ['Recent deployment history and build state', 'Commit, branch and environment correlation', 'Production readiness checklist', 'Rollback planning and deployment audit records'],
     guardrail: 'A deployment is not considered live merely because GitHub has a new commit. Vercel build success and production promotion must be confirmed separately.'
   },
@@ -178,8 +178,10 @@ function StatusPill({ children, tone = 'pending' }: { children: ReactNode; tone?
   return <span className={`hq-pill hq-pill-${tone}`}>{children}</span>
 }
 
-function FeatureCard({ icon: Icon, title, description, status = 'Connect required' }: { icon: typeof Server; title: string; description: string; status?: string }) {
-  return <article className="hq-feature-card"><div className="hq-feature-icon"><Icon size={19}/></div><div className="hq-feature-copy"><strong>{title}</strong><p>{description}</p><small>{status}</small></div><StatusPill>{status === 'Foundation ready' ? 'Ready' : 'Pending'}</StatusPill></article>
+function FeatureCard({ icon: Icon, title, description, status = 'Not checked' }: { icon: typeof Server; title: string; description: string; status?: string }) {
+  const normalized = status.toLowerCase()
+  const tone = /ready|connected|verified|live|passed|available/.test(normalized) ? 'ready' : /locked|approval|blocked/.test(normalized) ? 'locked' : 'pending'
+  return <article className="hq-feature-card"><div className="hq-feature-icon"><Icon size={19}/></div><div className="hq-feature-copy"><strong>{title}</strong><p>{description}</p><small>{status}</small></div><StatusPill tone={tone}>{status}</StatusPill></article>
 }
 
 export default function BackendOperations({ onClose }: { onClose: () => void }) {
@@ -304,9 +306,82 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
         else add('Founder authorisation', 'Failed', 'This account does not have the owner role.', duration)
       } catch (error) { add('Founder authorisation', 'Failed', errorMessage(error), Math.round(performance.now() - started)) }
     }
-    add('GitHub repository access', 'Skipped', 'GitHub App/OAuth authorisation has not been connected inside ADEVERSE.')
-    add('Vercel deployment monitoring', 'Skipped', 'A protected Vercel integration is required before deployment status can be read.')
-    add('Backup & recovery', 'Skipped', 'No backup provider connection has been configured.')
+    const githubStarted = performance.now()
+    try {
+      const { data: installation, error: installationError } = await supabase
+        .from('backend_hq_github_installations')
+        .select('installation_id, account_login, account_type')
+        .maybeSingle()
+      if (installationError) {
+        add('GitHub App connection', 'Warning', 'Connection record could not be checked: ' + installationError.message, Math.round(performance.now() - githubStarted))
+      } else if (!installation) {
+        setGithubConnection(null)
+        setGithubRepositories([])
+        add('GitHub repository access', 'Warning', 'No GitHub App installation is linked yet. Connect it from Repository Manager.', Math.round(performance.now() - githubStarted))
+      } else {
+        setGithubConnection(installation as { installation_id: number; account_login: string; account_type: string })
+        const { data: githubResult, error: githubError } = await supabase.functions.invoke('adeverse-github', {
+          body: { action: 'list-repositories' },
+        })
+        if (githubError) throw githubError
+        if (githubResult?.error) throw new Error(githubResult.error)
+        const repositories = githubResult?.repositories ?? []
+        setGithubRepositories(repositories)
+        add('GitHub repository access', 'Passed', 'GitHub installation verified. ' + repositories.length + ' authorised repository/repositories returned.', Math.round(performance.now() - githubStarted))
+      }
+    } catch (error) {
+      add('GitHub repository access', 'Failed', await integrationErrorMessage(error), Math.round(performance.now() - githubStarted))
+    }
+
+    const vercelStarted = performance.now()
+    try {
+      const { data: vercelResult, error: vercelError } = await supabase.functions.invoke('adeverse-vercel-monitor', { body: {} })
+      if (vercelError) throw vercelError
+      if (vercelResult?.error) throw new Error(vercelResult.error)
+      const deployments = (vercelResult?.deployments ?? []) as VercelDeployment[]
+      setVercelDeployments(deployments)
+      setVercelLoadedAt(new Date().toLocaleString())
+      add('Vercel deployment monitoring', 'Passed', 'Protected Vercel connection responded successfully. ' + deployments.length + ' deployment(s) retrieved.', Math.round(performance.now() - vercelStarted))
+    } catch (error) {
+      add('Vercel deployment monitoring', 'Failed', await integrationErrorMessage(error), Math.round(performance.now() - vercelStarted))
+    }
+
+    const aiStarted = performance.now()
+    try {
+      const { data: aiResult, error: aiError } = await supabase.functions.invoke('adeverse-ai-provider-status', { body: {} })
+      if (aiError) throw aiError
+      if (aiResult?.error) throw new Error(aiResult.error)
+      setAiProviderStatus(aiResult)
+      if (aiResult?.configured) {
+        const providerNames = ((aiResult.providers ?? []) as { name: string }[]).map(provider => provider.name).join(', ')
+        add('AI provider configuration', 'Passed', 'Provider secrets are present for ' + (providerNames || 'configured providers') + '. This check does not validate provider reachability.', Math.round(performance.now() - aiStarted))
+      } else {
+        add('AI provider configuration', 'Warning', 'AI provider setup is incomplete. Missing: ' + ((aiResult?.missing ?? []).join(', ') || 'required configuration') + '.', Math.round(performance.now() - aiStarted))
+      }
+    } catch (error) {
+      add('AI provider configuration', 'Failed', await integrationErrorMessage(error), Math.round(performance.now() - aiStarted))
+    }
+
+    const schemaStarted = performance.now()
+    try {
+      const { error } = await supabase.rpc('backend_hq_inspect_schema')
+      if (error) throw error
+      add('Database schema inspector', 'Passed', 'Founder-only read-only schema inspection RPC is responding.', Math.round(performance.now() - schemaStarted))
+    } catch (error) {
+      add('Database schema inspector', 'Failed', errorMessage(error), Math.round(performance.now() - schemaStarted))
+    }
+
+    const securityStarted = performance.now()
+    try {
+      const { error } = await supabase.rpc('backend_hq_inspect_security')
+      if (error) throw error
+      add('RLS security inspector', 'Passed', 'Founder-only read-only policy inspection RPC is responding.', Math.round(performance.now() - securityStarted))
+    } catch (error) {
+      add('RLS security inspector', 'Failed', errorMessage(error), Math.round(performance.now() - securityStarted))
+    }
+
+    add('Backup & recovery', 'Skipped', 'No external backup provider or verified restore-point integration is configured. No backup is being claimed.')
+    add('Schema changes', 'Skipped', 'The guarded schema executor is intentionally not invoked during diagnostics because it would modify the live database. Use SQL Command Centre for an explicitly reviewed plan.')
 
     const counts = { passed: results.filter(x => x.state === 'Passed').length, warning: results.filter(x => x.state === 'Warning').length, failed: results.filter(x => x.state === 'Failed').length, skipped: results.filter(x => x.state === 'Skipped').length }
     const overall = counts.failed ? 'attention' : counts.warning || counts.skipped ? 'warning' : 'healthy'
@@ -736,12 +811,12 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
 
           {section === 'Overview' && <>
             <div className="hq-hero"><div className="hq-hero-copy"><span><Zap size={13}/> YOUR PRIVATE ENGINEERING COMMAND CENTRE</span><h2>Build. Inspect. Repair.<br/><em>Stay in control.</em></h2><p>One secure workspace for ADEVERSE databases, migrations, repositories, integrations and deployment operations.</p><button onClick={runDiagnostics} disabled={busy}><RefreshCw size={15} className={busy ? 'backend-spin' : ''}/>{busy ? 'Checking systems…' : 'Run system diagnostics'}</button></div><div className="hq-orbit"><div className="hq-orbit-ring ring-one"/><div className="hq-orbit-ring ring-two"/><div className="hq-orbit-core"><Server size={36}/></div><span className="orbit-node node-a"><Database size={16}/></span><span className="orbit-node node-b"><Github size={16}/></span><span className="orbit-node node-c"><Rocket size={16}/></span></div></div>
-            <div className="hq-stat-grid"><div><span>Database connection</span><strong>{hasSupabaseConfig ? 'Configured' : 'Pending'}</strong><small>Supabase project settings</small></div><div><span>Repository links</span><strong>{repoDraft ? '1 draft' : '0 connected'}</strong><small>GitHub authorisation needed</small></div><div><span>Deployment provider</span><strong>Not linked</strong><small>Vercel integration pending</small></div><div><span>Privileged operations</span><strong>Locked</strong><small>Secure server gateway required</small></div></div>
+            <div className="hq-stat-grid"><div><span>Database connection</span><strong>{hasSupabaseConfig ? 'Configured' : 'Pending'}</strong><small>Supabase project settings</small></div><div><span>Repository links</span><strong>{githubConnection ? 'Connected' : 'Not verified'}</strong><small>{githubConnection ? `GitHub · ${githubConnection.account_login}` : 'Run diagnostics or check GitHub connection'}</small></div><div><span>Deployment provider</span><strong>{vercelLoadedAt ? 'Connected' : 'Not checked'}</strong><small>{vercelLoadedAt ? `Retrieved ${vercelLoadedAt}` : 'Use Deployment Centre to verify Vercel'}</small></div><div><span>Privileged operations</span><strong>Approval-gated</strong><small>Allowlisted schema gateway · founder confirmation</small></div></div>
             <div className="hq-section-title"><div><h3>Workspace modules</h3><p>Fourteen dedicated areas. Connected capabilities are distinguished from planned or locked operations.</p></div></div>
             <div className="hq-feature-grid">
               <FeatureCard icon={Database} title="Database Explorer" description="Inspect schemas, tables, columns, indexes and relationships." status="Foundation ready"/>
               <FeatureCard icon={History} title="Migration Centre" description="Review migration files, track applied changes and prepare safe rollbacks."/>
-              <FeatureCard icon={Github} title="Repository Manager" description="Connect GitHub repositories and inspect branches, files and commits."/>
+              <FeatureCard icon={Github} title="Repository Manager" description="Connect GitHub repositories and inspect branches, files and commits." status={githubConnection ? 'GitHub connected' : 'Check connection'}/>
               <FeatureCard icon={Bot} title="AI Backend Engineer" description="Analyse database errors, code issues and propose verified fixes."/>
               <FeatureCard icon={Network} title="API & Integrations" description="Manage Supabase, GitHub, Vercel and external API connections."/>
               <FeatureCard icon={ShieldCheck} title="Security & Recovery" description="Review access policies, audit actions and plan recovery procedures."/>
@@ -848,7 +923,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
 
           {section === 'API & Integrations' && <div className="hq-workspace-section"><div className="hq-integration-list">
             <div><div className="hq-integration-logo supa">S</div><div><strong>Supabase</strong><p>Authentication and current project connectivity</p></div><StatusPill tone={hasSupabaseConfig ? 'ready' : 'pending'}>{hasSupabaseConfig ? 'Configured' : 'Not configured'}</StatusPill></div>
-            <div><div className="hq-integration-logo git"><Github size={21}/></div><div><strong>GitHub</strong><p>Repository browsing, branches, commits and file changes</p></div><StatusPill>Authorisation required</StatusPill></div>
+            <div><div className="hq-integration-logo git"><Github size={21}/></div><div><strong>GitHub</strong><p>Repository browsing, branches, commits and file changes</p><button className="hq-button-secondary" onClick={loadGithubConnection} disabled={githubBusy}><RefreshCw size={14}/>{githubBusy ? 'Checking GitHub…' : 'Check GitHub connection'}</button>{githubError && <small className="hq-error">{githubError}</small>}</div><StatusPill tone={githubConnection ? 'ready' : 'pending'}>{githubConnection ? `Connected · ${githubConnection.account_login}` : 'Not verified'}</StatusPill></div>
             <div><div className="hq-integration-logo vercel">▲</div><div className="hq-integration-copy"><strong>Vercel</strong><p>Live deployment history and production build state through a server-side token.</p><button className="hq-button-secondary" onClick={loadVercelDeployments} disabled={vercelBusy}><RefreshCw size={14}/>{vercelBusy ? 'Loading deployments…' : 'Load latest deployments'}</button></div><StatusPill tone={vercelLoadedAt ? 'ready' : 'pending'}>{vercelLoadedAt ? 'Connected' : 'Secrets required'}</StatusPill></div>{vercelError && <p className="hq-error">{vercelError}</p>}{vercelDeployments.length > 0 && <div className="hq-deployment-list">{vercelDeployments.map(item => <article className="hq-deployment-row" key={item.id}><div><strong>{item.name}</strong><small>{item.meta.branch || 'Branch unavailable'} · {item.created_at ? new Date(item.created_at).toLocaleString() : 'Date unavailable'}</small>{item.meta.commit_message && <p>{item.meta.commit_message}</p>}</div><div className="hq-deployment-status"><StatusPill tone={/READY|ERROR|CANCELED/.test(item.state.toUpperCase()) ? (item.state.toUpperCase() === 'READY' ? 'ready' : 'locked') : 'pending'}>{item.state}</StatusPill>{item.url && <a href={item.url} target="_blank" rel="noreferrer">Open deployment</a>}</div></article>)}</div>}{vercelLoadedAt && <small className="hq-muted">Retrieved {vercelLoadedAt}</small>}
             <div className="hq-ai-provider-card"><div className="hq-ai-provider-heading"><div className="hq-integration-logo ai"><Bot size={21}/></div><div><strong>AI Providers</strong><p>Private server-side provider configuration · Groq and OpenRouter</p></div><button type="button" onClick={loadAiProviderStatus} disabled={aiProviderBusy || !hasSupabaseConfig}>{aiProviderBusy ? 'Checking…' : 'Check provider setup'}</button></div>
               {aiProviderError && <div className="hq-db-error"><AlertTriangle size={15}/><span>{aiProviderError}</span></div>}
@@ -917,7 +992,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           </div>}
 
           {checks.length > 0 && <div className="backend-results hq-diagnostics"><div className="backend-results-heading"><h3>Latest diagnostic results</h3><div className="backend-summary"><span className="summary-good">{passed} passed</span><span className="summary-alert">{failed} failed</span><span>{warnings} warnings</span></div></div>{checks.map(item => <div className="backend-result" key={item.label}><div className="backend-result-main"><div className={`backend-status-icon status-${item.state.toLowerCase()}`}><StatusIcon state={item.state}/></div><div><strong>{item.label}</strong><p>{item.detail}</p>{item.duration !== undefined && <small>{item.duration} ms response time</small>}</div></div><span className={`result-${item.state.toLowerCase()}`}>{item.state}</span></div>)}{lastRun && <p className="backend-last-run"><Activity size={13}/> Last checked: {lastRun}</p>}</div>}
-          <footer className="hq-footer"><LockKeyhole size={14}/> Private founder workspace · No unrestricted SQL · No secrets in the browser <span>PHASE 01 FOUNDATION</span></footer>
+          <footer className="hq-footer"><LockKeyhole size={14}/> Private founder workspace · No unrestricted SQL · No secrets in the browser <span>CONTROLLED BUILD · PHASED COMPLETION</span></footer>
         </main>
       </div>
     </section>
