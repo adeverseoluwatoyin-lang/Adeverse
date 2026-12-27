@@ -208,3 +208,11 @@
 .hq-deployment-status{display:flex;align-items:flex-end;flex-direction:column;gap:7px;flex:none}
 .hq-deployment-status a{font-size:10px;color:var(--blue);text-decoration:none;font-weight:700}
 @media(max-width:600px){.hq-deployment-row{align-items:flex-start;flex-direction:column}.hq-deployment-status{align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
+
+
+/* ADEVERSE Guest Network shareable invitation link */
+.guest-share-card{display:grid;gap:10px;margin:14px 0;padding:16px;border:1px solid #287bff66;border-radius:14px;background:linear-gradient(135deg,#287bff12,#36d9e80d)}
+.guest-share-card>strong{font-size:12px;color:var(--text)}
+.guest-share-card input{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font:11px ui-monospace,SFMono-Regular,Consolas,monospace}
+.guest-share-card .guest-send{justify-self:start;display:inline-flex;align-items:center;gap:8px}
+.guest-share-card small{color:var(--muted);font-size:10px;line-height:1.5}
