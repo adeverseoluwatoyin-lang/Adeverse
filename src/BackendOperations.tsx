@@ -542,7 +542,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
         }
         setGithubRepositories(data.repositories ?? [])
       }
-    } catch (error) { setGithubError(errorMessage(error)) }
+    } catch (error) { setGithubError(await integrationErrorMessage(error)) }
     finally { setGithubBusy(false) }
   }
 
