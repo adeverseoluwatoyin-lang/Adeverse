@@ -196,6 +196,15 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [sqlReviewSaving, setSqlReviewSaving] = useState(false)
   const [sqlReviewReceipt, setSqlReviewReceipt] = useState('')
   const [sqlReviewError, setSqlReviewError] = useState('')
+  const [sqlAiRequest, setSqlAiRequest] = useState('')
+  const [sqlAiBusy, setSqlAiBusy] = useState(false)
+  const [sqlAiError, setSqlAiError] = useState('')
+  const [sqlAiProvider, setSqlAiProvider] = useState('')
+  const [sqlPlan, setSqlPlan] = useState<{ summary: string; warnings: string[]; operations: Record<string, unknown>[] } | null>(null)
+  const [sqlExecutePhrase, setSqlExecutePhrase] = useState('')
+  const [sqlExecuteBusy, setSqlExecuteBusy] = useState(false)
+  const [sqlExecuteResult, setSqlExecuteResult] = useState<Record<string, unknown> | null>(null)
+  const [sqlExecuteError, setSqlExecuteError] = useState('')
 
   async function runDiagnostics() {
     if (busy) return
@@ -312,6 +321,50 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setSecurityLoadedAt(new Date().toLocaleString())
     } catch (error) { setSecurityError(errorMessage(error)) }
     finally { setSecurityBusy(false) }
+  }
+
+
+  async function generateAiSqlPlan() {
+    if (!supabase || !sqlAiRequest.trim() || sqlAiBusy) return
+    setSqlAiBusy(true); setSqlAiError(''); setSqlPlan(null); setSqlExecuteResult(null); setSqlExecutePhrase('')
+    try {
+      const schemaContext = schemaTables.map(table => ({
+        schema: table.schema, table: table.name, kind: table.kind,
+        columns: table.columns.map(column => ({ name: column.name, type: column.type, nullable: column.nullable, default_value: column.default_value }))
+      }))
+      const { data, error } = await supabase.functions.invoke('adeverse-ai-sql-writer', {
+        body: { request: sqlAiRequest.trim(), schema_context: JSON.stringify(schemaContext) }
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      if (!data?.plan || !Array.isArray(data.plan.operations)) throw new Error('The AI writer returned an invalid schema plan.')
+      setSqlPlan(data.plan)
+      setSqlAiProvider([data.provider, data.model].filter(Boolean).join(' · ') || 'AI provider')
+    } catch (error) { setSqlAiError(errorMessage(error)) }
+    finally { setSqlAiBusy(false) }
+  }
+
+  async function executeAiSqlPlan() {
+    if (!supabase || !sqlPlan || sqlExecuteBusy) return
+    if (sqlExecutePhrase !== 'EXECUTE APPROVED SCHEMA PLAN') {
+      setSqlExecuteError('Type the exact confirmation phrase before execution.')
+      return
+    }
+    setSqlExecuteBusy(true); setSqlExecuteError(''); setSqlExecuteResult(null)
+    try {
+      const { data, error } = await supabase.rpc('backend_hq_execute_schema_plan', {
+        p_plan: sqlPlan,
+        p_confirmation: sqlExecutePhrase,
+      })
+      if (error) throw error
+      const result = data as Record<string, unknown>
+      setSqlExecuteResult(result)
+      if (result?.success === true) {
+        setSqlPlan(null); setSqlExecutePhrase(''); setSqlAiRequest('')
+        await inspectDatabaseSchema()
+      } else setSqlExecuteError(String(result?.error || 'Schema execution was rejected.'))
+    } catch (error) { setSqlExecuteError(errorMessage(error)) }
+    finally { setSqlExecuteBusy(false) }
   }
 
   async function saveSqlReviewReceipt() {
