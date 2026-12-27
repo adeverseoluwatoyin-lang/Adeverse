@@ -224,6 +224,9 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [migrationChecksum, setMigrationChecksum] = useState('')
   const [migrationNotes, setMigrationNotes] = useState('')
   const [migrationConfirm, setMigrationConfirm] = useState(false)
+  const [migrationFiles, setMigrationFiles] = useState<{name:string;path:string;sha:string;size:number;html_url:string}[]>([])
+  const [migrationFilesBusy, setMigrationFilesBusy] = useState(false)
+  const [migrationFilesError, setMigrationFilesError] = useState('')
   const [auditRows, setAuditRows] = useState<AuditRecord[]>([])
   const [auditBusy, setAuditBusy] = useState(false)
   const [auditError, setAuditError] = useState('')
@@ -347,6 +350,29 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setMigrationLoadedAt(new Date().toLocaleString())
     } catch (error) { setMigrationError(errorMessage(error)) }
     finally { setMigrationBusy(false) }
+  }
+
+  async function discoverRepositoryMigrations() {
+    if (!supabase || migrationFilesBusy) return
+    if (!githubConnection || !githubRepositories.length) {
+      setMigrationFilesError('Connect the GitHub App and load repositories before discovering migration files.')
+      return
+    }
+    const selected = githubRepositories.find(repo => repo.full_name.toLowerCase().includes('adeverse')) || githubRepositories[0]
+    setMigrationFilesBusy(true); setMigrationFilesError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('adeverse-github-explorer', {
+        body: { action: 'list-files', repository_full_name: selected.full_name, path: 'supabase/migrations' },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      const files = (data?.entries ?? []).filter((entry: any) => entry.type === 'file' && entry.name?.toLowerCase().endsWith('.sql'))
+      setMigrationFiles(files)
+      if (!files.length) setMigrationFilesError('No SQL migration files were returned from supabase/migrations. Check the GitHub App repository selection and Contents: Read permission.')
+    } catch (error) {
+      setMigrationFilesError(await integrationErrorMessage(error))
+      setMigrationFiles([])
+    } finally { setMigrationFilesBusy(false) }
   }
 
   async function loadVercelDeployments() {
@@ -744,6 +770,14 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             <div className="hq-info-banner"><History size={19}/><div><strong>Migration registry · controlled tracking</strong><p>Track migrations that you have already applied. This registry does not execute SQL or independently verify Supabase's migration history. Repository file discovery and automated comparison will follow GitHub authorisation.</p></div></div>
             <div className="hq-db-toolbar"><div><strong>{migrationRows.length} registered migrations</strong><small>{migrationLoadedAt ? `Last refreshed: ${migrationLoadedAt}` : 'Registry not loaded yet'}</small></div><button onClick={loadMigrationRegistry} disabled={migrationBusy || !hasSupabaseConfig}><RefreshCw size={15} className={migrationBusy ? 'backend-spin' : ''}/>{migrationBusy ? 'Loading…' : 'Refresh registry'}</button></div>
             {migrationError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{migrationError}</span></div>}
+            <div className="hq-db-toolbar"><div><strong>Repository migration inventory</strong><small>Discover SQL files in the connected ADEVERSE GitHub repository and compare them with your manual registry.</small></div><button onClick={discoverRepositoryMigrations} disabled={migrationFilesBusy || !githubConnection}><RefreshCw size={15} className={migrationFilesBusy ? 'backend-spin' : ''}/>{migrationFilesBusy ? 'Discovering…' : 'Discover GitHub files'}</button></div>
+            {migrationFilesError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{migrationFilesError}</span></div>}
+            {migrationFiles.length > 0 && <div className="hq-schema-list">{migrationFiles.map(file => {
+              const id = file.name.match(/^([0-9]{8,20})_/)?.[1] || null
+              const registered = !!id && migrationRows.some(row => row.migration_id === id || row.file_name === file.name)
+              return <article className="hq-schema-table" key={file.path}><div className="hq-migration-row"><div className="hq-schema-table-icon"><FileCode2 size={16}/></div><div className="hq-schema-table-name"><strong>{file.name}</strong><small>{file.size ? (file.size/1024).toFixed(1)+' KB · ' : ''}{id ? 'ID '+id : 'Legacy filename'} · GitHub repository</small></div><StatusPill tone={registered ? 'ready' : 'pending'}>{registered ? 'Registered' : 'Not in registry'}</StatusPill><a className="hq-repo-open" href={file.html_url} target="_blank" rel="noreferrer">View source</a></div></article>
+            })}</div>}
+            <div className="hq-notice">Important: GitHub discovery confirms that a migration file exists in the repository. It cannot prove that the SQL has been applied to Supabase. Only register a migration after you have successfully applied and verified it.</div>
             {migrationRows.length > 0 ? <div className="hq-schema-list">{migrationRows.map(row => <article className="hq-schema-table" key={row.migration_id}><div className="hq-migration-row"><div className="hq-schema-table-icon"><History size={16}/></div><div className="hq-schema-table-name"><strong>{row.file_name}</strong><small>ID: {row.migration_id} · {new Date(row.recorded_at).toLocaleString()}</small>{row.notes && <small>{row.notes}</small>}</div><StatusPill tone="ready">{row.status}</StatusPill></div></article>)}</div> : <div className="hq-repo-help"><strong>No migration records loaded</strong><p>Refresh the registry after applying the migration-tracking foundation. An empty registry does not mean your database has no applied migrations.</p></div>}
             <form className="hq-migration-form" onSubmit={registerAppliedMigration}>
               <div className="hq-section-title"><div><h3>Register an already-applied migration</h3><p>Use this only after you have successfully run the SQL in Supabase.</p></div><StatusPill tone="locked">Manual attestation</StatusPill></div>
