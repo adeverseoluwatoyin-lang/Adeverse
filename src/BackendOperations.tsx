@@ -248,7 +248,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     setFileBrowserError('')
     setFilePreview(null)
     try {
-      const { data, error } = await supabase.functions.invoke('adeverse-github', {
+      const { data, error } = await supabase.functions.invoke('adeverse-github-explorer', {
         body: { action: 'list-files', repository_full_name: repositoryFullName, path },
       })
       if (error) throw error
@@ -269,7 +269,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     setFileBrowserBusy(true)
     setFileBrowserError('')
     try {
-      const { data, error } = await supabase.functions.invoke('adeverse-github', {
+      const { data, error } = await supabase.functions.invoke('adeverse-github-explorer', {
         body: { action: 'read-file', repository_full_name: fileBrowserRepo, path },
       })
       if (error) throw error
