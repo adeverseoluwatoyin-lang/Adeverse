@@ -87,24 +87,24 @@ const moduleGuides: Partial<Record<Section, { purpose: string; status: string; t
 }
 
 function analyseSqlDraft(sql: string) {
-  const normalized = sql.replace(/--[^\\n]*/g, ' ').replace(/\\/\\*[\\s\\S]*?\\*\\//g, ' ').trim()
+  const normalized = sql.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').trim()
   const statements = normalized.split(';').map(part => part.trim()).filter(Boolean)
   const findings: string[] = []
   const types = statements.map(statement => {
-    const upper = statement.toUpperCase().replace(/^\\s+/, '')
-    if (/^(DROP|TRUNCATE)\\b/.test(upper)) { findings.push('Destructive schema/data removal detected. Require a verified backup and explicit change approval.'); return 'Destructive DDL' }
-    if (/^DELETE\\b/.test(upper) && !/\\bWHERE\\b/i.test(upper)) { findings.push('DELETE without WHERE detected. This can remove every row in the target table.'); return 'Unbounded DELETE' }
-    if (/^UPDATE\\b/.test(upper) && !/\\bWHERE\\b/i.test(upper)) { findings.push('UPDATE without WHERE detected. This can modify every row in the target table.'); return 'Unbounded UPDATE' }
-    if (/^(ALTER|CREATE|COMMENT|GRANT|REVOKE)\\b/.test(upper)) return 'Schema or permission change'
-    if (/^(INSERT|UPDATE|DELETE)\\b/.test(upper)) return 'Data modification'
-    if (/^(SELECT|WITH)\\b/.test(upper)) return 'Read query'
-    if (/^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\\b/.test(upper)) return 'Transaction control'
+    const upper = statement.toUpperCase().replace(/^\s+/, '')
+    if (/^(DROP|TRUNCATE)\b/.test(upper)) { findings.push('Destructive schema/data removal detected. Require a verified backup and explicit change approval.'); return 'Destructive DDL' }
+    if (/^DELETE\b/.test(upper) && !/\bWHERE\b/i.test(upper)) { findings.push('DELETE without WHERE detected. This can remove every row in the target table.'); return 'Unbounded DELETE' }
+    if (/^UPDATE\b/.test(upper) && !/\bWHERE\b/i.test(upper)) { findings.push('UPDATE without WHERE detected. This can modify every row in the target table.'); return 'Unbounded UPDATE' }
+    if (/^(ALTER|CREATE|COMMENT|GRANT|REVOKE)\b/.test(upper)) return 'Schema or permission change'
+    if (/^(INSERT|UPDATE|DELETE)\b/.test(upper)) return 'Data modification'
+    if (/^(SELECT|WITH)\b/.test(upper)) return 'Read query'
+    if (/^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/.test(upper)) return 'Transaction control'
     findings.push('Statement type is not recognised by the local review rules. Treat it as requiring manual review.')
     return 'Unclassified'
   })
-  if (/\\b(CASCADE|CASCADE CONSTRAINTS)\\b/i.test(normalized)) findings.push('CASCADE detected. Dependent objects or records may also be affected.')
-  if (/\\b(SECURITY\\s+DEFINER|SET\\s+ROLE|SET\\s+SESSION\\s+AUTHORIZATION)\\b/i.test(normalized)) findings.push('Privileged execution context detected. Review ownership and privilege boundaries.')
-  if (/\\b(pg_execute|dblink|lo_import|copy\\s+.*program)\\b/i.test(normalized)) findings.push('Potentially privileged or external database operation detected.')
+  if (/\b(CASCADE|CASCADE CONSTRAINTS)\b/i.test(normalized)) findings.push('CASCADE detected. Dependent objects or records may also be affected.')
+  if (/\b(SECURITY\s+DEFINER|SET\s+ROLE|SET\s+SESSION\s+AUTHORIZATION)\b/i.test(normalized)) findings.push('Privileged execution context detected. Review ownership and privilege boundaries.')
+  if (/\b(pg_execute|dblink|lo_import|copy\s+.*program)\b/i.test(normalized)) findings.push('Potentially privileged or external database operation detected.')
   if (!statements.length) findings.push('No SQL statements found. Add a statement before requesting review.')
   if (normalized && !normalized.endsWith(';')) findings.push('The final statement has no semicolon. This is not always invalid, but check statement boundaries before applying.')
   const critical = types.some(x => x === 'Destructive DDL' || x === 'Unbounded DELETE' || x === 'Unbounded UPDATE')
