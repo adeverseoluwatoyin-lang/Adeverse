@@ -165,7 +165,7 @@ Deno.serve(async req => {
     } else {
       const current = await gh("/repos/" + owner + "/" + repo + "/contents/" +
         safePath.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch), token);
-      if (current.sha !== body.sha) return json({ error: "File changed on GitHub since it was loaded. Refresh it before saving to avoid overwriting newer work." }, 409);
+      if (current.sha !== body.sha) return json({ error: "File changed on GitHub since it was loaded. Refresh it before saving to avoid overwriting newer work." }, req, 409);
       result = await gh("/repos/" + owner + "/" + repo + "/contents/" +
         safePath.split("/").map(encodeURIComponent).join("/"), token, "PUT",
         { message: body.message!.trim(), content: toBase64(new TextEncoder().encode(body.content!)), sha: body.sha, branch });
