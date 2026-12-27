@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useState } from 'react'\nimport type React from 'react'
 import { AlertTriangle, Bot, RefreshCw, Search, TerminalSquare } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Deployment = { id: string; name: string; url: string | null; state: string; target: string | null; created_at: string | null; meta: { commit_sha: string | null; commit_message: string | null; branch: string | null } }
 type Inspection = { deployment: Record<string, unknown>; logs: string[]; log_event_count: number; diagnosis: { answer: string; provider?: string; model?: string } | null }
 
-export default function VercelDiagnostics() {
+function StatusPill({ children, tone = 'pending' }: { children: React.ReactNode; tone?: 'ready' | 'pending' | 'locked' }) {\n  return <span className={`hq-pill hq-pill-${tone}`}>{children}</span>\n}\n\nexport default function VercelDiagnostics() {
   const [deployments, setDeployments] = useState<Deployment[]>([])
   const [selected, setSelected] = useState('')
   const [inspection, setInspection] = useState<Inspection | null>(null)
