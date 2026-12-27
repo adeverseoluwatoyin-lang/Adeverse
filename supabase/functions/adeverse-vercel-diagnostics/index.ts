@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     const detailResponse = await fetch("https://api.vercel.com/v13/deployments/" + encodeURIComponent(deploymentId) + query, { headers, signal: AbortSignal.timeout(20000) });
     const detail = await detailResponse.json().catch(() => ({}));
     if (!detailResponse.ok) throw new Error(detail?.error?.message || detail?.message || "Vercel deployment detail request failed: HTTP " + detailResponse.status);
-    if (detail.projectId && detail.projectId !== projectId) return json({ error: "That deployment does not belong to the configured ADEVERSE Vercel project." }, 403, origin);
+    if (detail.projectId !== projectId) return json({ error: "That deployment does not belong to the configured ADEVERSE Vercel project." }, 403, origin);
 
     const eventParams = new URLSearchParams({ direction: "backward", limit: "100", builds: "1" });
     if (teamId) eventParams.set("teamId", teamId);
