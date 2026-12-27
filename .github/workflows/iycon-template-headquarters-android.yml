@@ -1,0 +1,47 @@
+name: Build IYCON Template Headquarters Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/iycon-template-headquarters/**'
+      - '.github/workflows/iycon-template-headquarters-android.yml'
+permissions:
+  contents: read
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/iycon-template-headquarters
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/iycon-template-headquarters/package-lock.json
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install dependencies
+        run: npm install
+      - name: Build web app
+        run: npm run build
+      - name: Configure Capacitor Android
+        run: |
+          npx cap init "IYCON Template Headquarters" "org.iycon.templateheadquarters" --web-dir dist
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: iycon-template-headquarters-debug-apk
+          path: apps/iycon-template-headquarters/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
