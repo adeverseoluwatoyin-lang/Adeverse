@@ -172,7 +172,10 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       })
       if (error) throw error
       setMigrationId(''); setMigrationFile(''); setMigrationChecksum(''); setMigrationNotes(''); setMigrationConfirm(false)
-      await loadMigrationRegistry()
+      const refreshed = await supabase.rpc('backend_hq_list_migrations')
+      if (refreshed.error) throw refreshed.error
+      setMigrationRows((refreshed.data ?? []) as MigrationRecord[])
+      setMigrationLoadedAt(new Date().toLocaleString())
     } catch (error) { setMigrationError(errorMessage(error)) }
     finally { setMigrationBusy(false) }
   }
