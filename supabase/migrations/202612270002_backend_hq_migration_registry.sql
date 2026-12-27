@@ -11,7 +11,8 @@ create table if not exists public.backend_hq_migration_registry (
 
 alter table public.backend_hq_migration_registry enable row level security;
 revoke all on public.backend_hq_migration_registry from anon, authenticated;
-grant select, insert on public.backend_hq_migration_registry to authenticated;
+grant select on public.backend_hq_migration_registry to authenticated;
+revoke insert, update, delete on public.backend_hq_migration_registry from authenticated;
 
 drop policy if exists "Founder can read migration registry" on public.backend_hq_migration_registry;
 create policy "Founder can read migration registry"
