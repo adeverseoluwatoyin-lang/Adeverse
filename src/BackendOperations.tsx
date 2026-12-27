@@ -64,8 +64,15 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [fileBrowserEntries, setFileBrowserEntries] = useState<{ name: string; path: string; type: string; size: number; sha: string; html_url: string }[]>([])
   const [fileBrowserBusy, setFileBrowserBusy] = useState(false)
   const [fileBrowserError, setFileBrowserError] = useState('')
-  const [filePreview, setFilePreview] = useState<{ name: string; path: string; content: string } | null>(null)
+  const [filePreview, setFilePreview] = useState<{ name: string; path: string; content: string; sha?: string } | null>(null)
   const [notice, setNotice] = useState('')
+  const [writerBranch, setWriterBranch] = useState('');
+  const [newBranchName, setNewBranchName] = useState('');
+  const [commitMessage, setCommitMessage] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [writerBusy, setWriterBusy] = useState(false);
+  const [writerError, setWriterError] = useState('');
+  const [writerNotice, setWriterNotice] = useState('');
   const [schemaTables, setSchemaTables] = useState<SchemaTable[]>([])
   const [schemaBusy, setSchemaBusy] = useState(false)
   const [schemaError, setSchemaError] = useState('')
@@ -273,12 +280,54 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       })
       if (error) throw error
       if (data?.error) throw new Error(data.error)
-      setFilePreview({ name: data.name, path: data.path, content: data.content })
+      setFilePreview({ name: data.name, path: data.path, content: data.content, sha: data.sha })
+      setEditContent(data.content)
+      setWriterBranch(writerBranch || githubRepositories.find(repo => repo.full_name === fileBrowserRepo)?.default_branch || '')
     } catch (error) {
       setFileBrowserError(errorMessage(error))
     } finally {
       setFileBrowserBusy(false)
     }
+  }
+
+
+  async function runGithubWriter(action: 'create-branch' | 'create-file' | 'update-file', values: { branch?: string; base_branch?: string; path?: string; content?: string; sha?: string; message?: string }) {
+    if (!supabase || writerBusy) return
+    setWriterBusy(true); setWriterError(''); setWriterNotice('')
+    try {
+      const { data, error } = await supabase.functions.invoke('adeverse-github-writer', { body: { action, repository_full_name: fileBrowserRepo, confirm: true, ...values } })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setWriterNotice('GitHub saved successfully. Commit: ' + (data.commit_sha || 'created'))
+      if (action === 'create-branch') { setWriterBranch(values.branch || ''); setNewBranchName('') }
+      if (action !== 'create-branch' && values.path) {
+        await browseRepository(fileBrowserRepo, fileBrowserPath)
+        if (action === 'update-file') await previewRepositoryFile(values.path)
+      }
+    } catch (error) { setWriterError(errorMessage(error)) }
+    finally { setWriterBusy(false) }
+  }
+
+  async function createGithubBranch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = newBranchName.trim()
+    if (!/^[A-Za-z0-9._/-]{1,180}$/.test(name) || name.includes('..') || name.startsWith('/') || name.endsWith('/') || name.includes('//')) {
+      setWriterError('Enter a valid feature branch name. Avoid spaces, .., leading/trailing slashes and //.')
+      return
+    }
+    const base = writerBranch || githubRepositories.find(repo => repo.full_name === fileBrowserRepo)?.default_branch || ''
+    if (!base) { setWriterError('Choose a base branch first.'); return }
+    if (!window.confirm('Create branch ' + name + ' from ' + base + ' in ' + fileBrowserRepo + '?')) return
+    await runGithubWriter('create-branch', { branch: name, base_branch: base })
+  }
+
+  async function saveGithubFile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!filePreview || !writerBranch) { setWriterError('Choose a feature branch and open a file first.'); return }
+    if (new TextEncoder().encode(editContent).length > 300000) { setWriterError('Files must be 300 KB or smaller in this editor.'); return }
+    const action = filePreview.sha ? 'update-file' : 'create-file'
+    if (!window.confirm((action === 'update-file' ? 'Update ' : 'Create ') + filePreview.path + ' on ' + writerBranch + '? This creates a Git commit.')) return
+    await runGithubWriter(action, { branch: writerBranch, path: filePreview.path, content: editContent, sha: filePreview.sha, message: commitMessage.trim() || 'Update ' + filePreview.path })
   }
 
   const passed = useMemo(() => checks.filter(x => x.state === 'Passed').length, [checks])
@@ -399,7 +448,15 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               {filePreview && <div className="hq-github-file-preview"><div><strong>{filePreview.name}</strong><small>{filePreview.path}</small><button onClick={() => setFilePreview(null)}>Close preview</button></div><pre>{filePreview.content}</pre></div>}
               {!fileBrowserBusy && !fileBrowserError && fileBrowserEntries.length === 0 && <p className="hq-github-browser-loading">This folder is empty.</p>}
             </section>}
-            <div className="hq-repo-help"><strong>Safety boundary for Phase 2</strong><p>Repository listing, folder browsing and text-file preview are enabled through short-lived server-generated installation tokens. This workspace is read-only at this stage: editing files, creating branches, commits, pull requests and deployment changes remain disabled until their approval and audit workflows are implemented.</p></div>
+            {fileBrowserRepo && <section className="hq-github-file-browser hq-github-writer">
+              <div className="hq-section-title"><div><h3>Controlled code workspace</h3><p>Feature branches only · every save creates a Git commit · default branch protected</p></div><StatusPill tone="locked">Approval required</StatusPill></div>
+              <label>Target branch<select value={writerBranch} onChange={e => setWriterBranch(e.target.value)}><option value="">Choose branch</option>{githubRepositories.find(r => r.full_name === fileBrowserRepo)?.default_branch && <option value={githubRepositories.find(r => r.full_name === fileBrowserRepo)!.default_branch}>{githubRepositories.find(r => r.full_name === fileBrowserRepo)!.default_branch} (read-only base)</option>}{writerBranch && !githubRepositories.some(r => r.full_name === fileBrowserRepo && r.default_branch === writerBranch) && <option value={writerBranch}>{writerBranch}</option>}</select></label>
+              <form className="hq-repo-form" onSubmit={createGithubBranch}><label>Create feature branch from selected base</label><div><input value={newBranchName} onChange={e => setNewBranchName(e.target.value)} placeholder="feature/my-change"/><button type="submit" disabled={writerBusy || !githubConnection}>Create branch</button></div><small>Requires GitHub App Contents: Read & Write permission and deployed writer function.</small></form>
+              {filePreview && <form className="hq-migration-form" onSubmit={saveGithubFile}><div className="hq-section-title"><div><h3>Edit {filePreview.path}</h3><p>Server checks the loaded file SHA before saving to prevent stale overwrites.</p></div></div><textarea className="hq-code-editor" value={editContent} onChange={e => setEditContent(e.target.value)} spellCheck={false}/><label>Commit message<input value={commitMessage} onChange={e => setCommitMessage(e.target.value)} placeholder={'Update ' + filePreview.path}/></label><button className="hq-migration-submit" type="submit" disabled={writerBusy || !writerBranch || writerBranch === (githubRepositories.find(r => r.full_name === fileBrowserRepo)?.default_branch || 'main')}>{writerBusy ? 'Saving…' : 'Commit changes to feature branch'}</button></form>}
+              {writerError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{writerError}</span></div>}{writerNotice && <p className="hq-notice">{writerNotice}</p>}
+              <p className="hq-notice">Writing is enabled only after the separate writer Edge Function is deployed and the GitHub App installation is re-approved with Contents: Read & Write. Never enable writes on main/master.</p>
+            </section>}
+            <div className="hq-repo-help"><strong>Repository safety controls</strong><p>Reads use short-lived installation tokens. Writes require founder authorisation, explicit confirmation, stale-file SHA checks, audit records and feature branches. The default branch is protected; delete-file and force-push actions are not exposed.</p></div>
             {repoDraft && <div className="hq-repo-draft"><Github size={19}/><div><strong>{repoDraft}</strong><p>Public metadata inspection reference retained for this open workspace.</p></div><StatusPill>Reference added</StatusPill></div>}
             {repoDraft && <div className="hq-db-toolbar"><div><strong>Public repository inspection</strong><small>Read-only metadata · no token required</small></div><button onClick={inspectPublicRepository} disabled={repoBusy}><RefreshCw size={15} className={repoBusy ? 'backend-spin' : ''}/>{repoBusy ? 'Inspecting…' : 'Inspect repository'}</button></div>}
             {repoError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{repoError}</span></div>}
