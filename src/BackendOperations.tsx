@@ -925,7 +925,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             <div className="hq-section-title"><div><h3>Workspace modules</h3><p>Fourteen dedicated areas. Connected capabilities are distinguished from planned or locked operations.</p></div></div>
             <div className="hq-feature-grid">
               <FeatureCard icon={Database} title="Database Explorer" description="Inspect schemas, tables, columns, indexes and relationships." status="Foundation ready"/>
-              <FeatureCard icon={History} title="Migration Centre" description="Review migration files, track applied changes and prepare safe rollbacks."/>
+              <FeatureCard icon={History} title="Migration Centre" description="Discover repository migration files and compare them with the manually attested Supabase migration registry." status={migrationLoadedAt ? `${migrationRows.length} registered · registry checked` : "Refresh registry to check"}/>
               <FeatureCard icon={Github} title="Repository Manager" description="Connect GitHub repositories and inspect branches, files and commits." status={githubConnection ? 'GitHub connected' : 'Check connection'}/>
               <FeatureCard icon={Bot} title="AI Backend Engineer" description="Analyse database errors, code issues and propose verified fixes."/>
               <FeatureCard icon={Network} title="API & Integrations" description="Manage Supabase, GitHub, Vercel and external API connections."/>
@@ -947,7 +947,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             })}</div>}
             <div className="hq-feature-grid">
               <FeatureCard icon={Boxes} title="Columns & Relationships" description="Column names, data types and nullability are included in the live schema report." status="Read-only inspector"/>
-              <FeatureCard icon={TerminalSquare} title="SQL Command Centre" description="AI schema planning, static SQL review and the protected allowlisted schema executor are available in SQL Command Centre." status="Execution locked"/>
+              <FeatureCard icon={TerminalSquare} title="SQL Command Centre" description="AI schema planning, static SQL review and the protected allowlisted schema executor are available in SQL Command Centre." status="Available · founder approval required"/>
             </div>
           </div>}
 
@@ -1113,7 +1113,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             {auditRows.map(row => <article className="hq-schema-table" key={row.id}><div className="hq-migration-row"><div className="hq-schema-table-icon"><ShieldCheck size={16}/></div><div className="hq-schema-table-name"><strong>{row.action} · {row.outcome}</strong><small>{new Date(row.created_at).toLocaleString()}</small><small>{JSON.stringify(row.details)}</small></div></div></article>)}
           </div>}
 
-          {!['API & Integrations', 'SQL Command Centre', 'Deployment Centre', 'Edge Functions', 'AI Backend Engineer', 'System Logs'].includes(section) && moduleGuides[section] && <div className="hq-workspace-section">
+          {!['Overview', 'Database Explorer', 'Migration Centre', 'SQL Command Centre', 'Repository Manager', 'API & Integrations', 'Edge Functions', 'Deployment Centre', 'Security & Logs', 'System Logs', 'AI Backend Engineer'].includes(section) && moduleGuides[section] && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Server size={19}/><div><strong>{section} workspace</strong><p>{moduleGuides[section]?.purpose}</p></div></div>
             <div className="hq-db-toolbar"><div><strong>Module readiness</strong><small>{moduleGuides[section]?.status}</small></div><StatusPill tone="pending">In development</StatusPill></div>
             <div className="hq-feature-grid">{moduleGuides[section]?.tasks.map((task, index) => <FeatureCard key={task} icon={[Database, Code2, ShieldCheck, History][index % 4]} title={task} description="Planned capability in the ADEVERSE engineering control plane." status="Planned"/>)}</div>
