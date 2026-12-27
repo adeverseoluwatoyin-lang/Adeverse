@@ -152,13 +152,12 @@ function App() {
       else if (active === 'Guest Network') setGuestOpen(true)
     }
     // A sentinel entry gives the app one Back-button step before the browser can leave it.
-    window.history.replaceState({ adeverse: true }, '', window.location.href)
     window.history.pushState({ adeverse: true, workspace: active }, '', window.location.href)
     openRestoredWorkspace()
     const onPopState = () => {
       closeWorkspaces()
       if (active !== 'Overview') setActive('Overview')
-      window.history.pushState({ adeverse: true, workspace: 'Overview' }, '', window.location.href)
+      // Do not push another entry here: one Back press should close the workspace; a second may leave the app.
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -171,7 +170,7 @@ function App() {
   ), [query])
 
   const openDepartment = (name: string) => {
-    try { window.history.pushState({ adeverse: true, workspace: name }, '', window.location.href) } catch { /* history may be unavailable */ }
+    try { window.history.replaceState({ adeverse: true, workspace: name }, '', window.location.href) } catch { /* history may be unavailable */ }
     setActive(name)
     if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
     if (name === 'Personal Executive Office') { setExecutiveOpen(true); setNotice(''); return }
