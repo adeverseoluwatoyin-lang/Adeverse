@@ -49,6 +49,10 @@
 .hq-ai-sql-compose-footer button,.hq-sql-execute-panel button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border:0;border-radius:9px;background:var(--accent);color:white;font-size:10px;font-weight:800}
 .hq-ai-sql-compose-footer button:disabled,.hq-sql-execute-panel button:disabled{opacity:.45;cursor:not-allowed}
 .hq-ai-provider{display:block}
+
+.hq-sql-preview{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.hq-sql-preview summary{padding:11px 13px;color:var(--text);font-size:10px;font-weight:800;cursor:pointer}
+.hq-sql-preview pre{overflow:auto;margin:0;padding:13px;border-top:1px solid var(--line);color:var(--text);font:10px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .hq-sql-plan-summary{margin:14px 0;color:var(--text);font-size:11px;line-height:1.65}
 .hq-sql-plan-operations{display:grid;gap:10px;margin-top:14px}
 .hq-sql-plan-operations article{overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
