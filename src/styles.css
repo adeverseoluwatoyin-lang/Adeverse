@@ -218,3 +218,5 @@
 .guest-share-card small{color:var(--muted);font-size:10px;line-height:1.5}
 
 .guest-duration-control{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,.8fr);gap:7px}.guest-form .guest-duration-control input[type=number]{width:100%;min-width:0;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);outline:none;font-size:11px}.guest-form label>small{color:var(--muted);font-size:8px;font-weight:500;line-height:1.5}
+
+.guest-revoke{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:100%;margin-top:5px;padding:7px 10px;border:1px solid #e45b9766;border-radius:8px;background:#e45b9712;color:#f08bad;font-size:9px;font-weight:800}.guest-revoke:disabled{opacity:.45;cursor:not-allowed}
