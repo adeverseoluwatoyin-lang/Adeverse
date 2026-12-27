@@ -272,6 +272,16 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [engineError, setEngineError] = useState('')
   const [engineProvider, setEngineProvider] = useState<'auto' | 'groq' | 'openrouter'>('auto')
   const [engineMessages, setEngineMessages] = useState<{ role: 'user' | 'assistant'; content: string; provider?: string; model?: string }[]>([])
+  const [recoveryPlan, setRecoveryPlan] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('adeverse-backend-recovery-plan') || '{"owner":"Founder","backupProvider":"Not connected","frequency":"To be configured","retention":"To be configured","lastVerified":"","notes":""}') as { owner:string; backupProvider:string; frequency:string; retention:string; lastVerified:string; notes:string } }
+    catch { return { owner:'Founder', backupProvider:'Not connected', frequency:'To be configured', retention:'To be configured', lastVerified:'', notes:'' } }
+  })
+  const [recoverySaved, setRecoverySaved] = useState(false)
+  const [workspacePreferences, setWorkspacePreferences] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('adeverse-backend-preferences') || '{"defaultRepository":"adeverseoluwatoyin-lang/Adeverse","diagnosticsOnOpen":false,"confirmBeforeExternalActions":true,"showTechnicalDetails":true}') as { defaultRepository:string; diagnosticsOnOpen:boolean; confirmBeforeExternalActions:boolean; showTechnicalDetails:boolean } }
+    catch { return { defaultRepository:'adeverseoluwatoyin-lang/Adeverse', diagnosticsOnOpen:false, confirmBeforeExternalActions:true, showTechnicalDetails:true } }
+  })
+  const [preferencesSaved, setPreferencesSaved] = useState(false)
 
   async function askBackendEngineer(event: FormEvent) {
     event.preventDefault()
@@ -929,7 +939,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               <FeatureCard icon={Github} title="Repository Manager" description="Connect GitHub repositories and inspect branches, files and commits." status={githubConnection ? 'GitHub connected' : 'Check connection'}/>
               <FeatureCard icon={Bot} title="AI Backend Engineer" description="Analyse database errors, code issues and propose verified fixes."/>
               <FeatureCard icon={Network} title="API & Integrations" description="Manage Supabase, GitHub, Vercel and external API connections."/>
-              <FeatureCard icon={ShieldCheck} title="Security & Recovery" description="Review access policies, audit actions and plan recovery procedures."/>
+              <FeatureCard icon={ShieldCheck} title="Security & Recovery" description="Inspect RLS policies, review audit activity and document recovery readiness." status={securityLoadedAt ? "RLS inspected" : "Inspection available"}/>
             </div>
           </>}
 
@@ -952,7 +962,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           </div>}
 
           {section === 'Migration Centre' && <div className="hq-workspace-section">
-            <div className="hq-info-banner"><History size={19}/><div><strong>Migration registry · controlled tracking</strong><p>Track migrations that you have already applied. This registry does not execute SQL or independently verify Supabase's migration history. Repository file discovery and automated comparison will follow GitHub authorisation.</p></div></div>
+            <div className="hq-info-banner"><History size={19}/><div><strong>Migration registry · controlled tracking</strong><p>Track migrations that you have already applied. This registry does not execute SQL or independently verify Supabase's migration history. Repository discovery is available when the GitHub App is connected. Registration remains a manual attestation after you apply and verify SQL in Supabase.</p></div></div>
             <div className="hq-db-toolbar"><div><strong>{migrationRows.length} registered migrations</strong><small>{migrationLoadedAt ? `Last refreshed: ${migrationLoadedAt}` : 'Registry not loaded yet'}</small></div><button onClick={loadMigrationRegistry} disabled={migrationBusy || !hasSupabaseConfig}><RefreshCw size={15} className={migrationBusy ? 'backend-spin' : ''}/>{migrationBusy ? 'Loading…' : 'Refresh registry'}</button></div>
             {migrationError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{migrationError}</span></div>}
             <div className="hq-db-toolbar"><div><strong>Repository migration inventory</strong><small>Discover SQL files in the connected ADEVERSE GitHub repository and compare them with your manual registry.</small></div><button onClick={discoverRepositoryMigrations} disabled={migrationFilesBusy || !githubConnection}><RefreshCw size={15} className={migrationFilesBusy ? 'backend-spin' : ''}/>{migrationFilesBusy ? 'Discovering…' : 'Discover GitHub files'}</button></div>
@@ -1113,7 +1123,49 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             {auditRows.map(row => <article className="hq-schema-table" key={row.id}><div className="hq-migration-row"><div className="hq-schema-table-icon"><ShieldCheck size={16}/></div><div className="hq-schema-table-name"><strong>{row.action} · {row.outcome}</strong><small>{new Date(row.created_at).toLocaleString()}</small><small>{JSON.stringify(row.details)}</small></div></div></article>)}
           </div>}
 
-          {!['Overview', 'Database Explorer', 'Migration Centre', 'SQL Command Centre', 'Repository Manager', 'API & Integrations', 'Edge Functions', 'Deployment Centre', 'Security & Logs', 'System Logs', 'AI Backend Engineer'].includes(section) && moduleGuides[section] && <div className="hq-workspace-section">
+          {section === 'Backup & Recovery' && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><Boxes size={19}/><div><strong>Recovery readiness register</strong><p>Document the backup provider, schedule, retention and verification evidence. This register is saved in this browser only; it does not create or confirm a cloud backup.</p></div></div>
+            <div className="hq-feature-grid">
+              <FeatureCard icon={Database} title="Database backup" description="No connected backup provider has verified a database snapshot." status="Not verified"/>
+              <FeatureCard icon={ShieldCheck} title="Restore testing" description="A restore test must be completed in a safe environment before relying on a recovery point." status="Not verified"/>
+              <FeatureCard icon={History} title="Recovery evidence" description="Record a real provider confirmation and restore-test date below." status={recoveryPlan.lastVerified ? "Evidence date recorded" : "Evidence required"}/>
+            </div>
+            <section className="hq-panel-card">
+              <div className="hq-panel-heading"><div><h3>Backup and recovery runbook</h3><p>Keep operational details visible to the founder. Do not enter passwords, tokens or private keys.</p></div><StatusPill tone="pending">Documentation only</StatusPill></div>
+              <div className="hq-form-grid">
+                <label>Responsible owner<input value={recoveryPlan.owner} onChange={e=>setRecoveryPlan(old=>({...old,owner:e.target.value}))}/></label>
+                <label>Backup provider<input value={recoveryPlan.backupProvider} onChange={e=>setRecoveryPlan(old=>({...old,backupProvider:e.target.value}))} placeholder="e.g. Supabase managed backups"/></label>
+                <label>Backup frequency<input value={recoveryPlan.frequency} onChange={e=>setRecoveryPlan(old=>({...old,frequency:e.target.value}))} placeholder="e.g. Daily"/></label>
+                <label>Retention window<input value={recoveryPlan.retention} onChange={e=>setRecoveryPlan(old=>({...old,retention:e.target.value}))} placeholder="e.g. 7 days"/></label>
+                <label>Last independently verified restore / backup date<input type="date" value={recoveryPlan.lastVerified} onChange={e=>setRecoveryPlan(old=>({...old,lastVerified:e.target.value}))}/></label>
+                <label className="span-all">Recovery notes<textarea rows={4} value={recoveryPlan.notes} onChange={e=>setRecoveryPlan(old=>({...old,notes:e.target.value}))} placeholder="Provider confirmation reference, restore-test outcome, recovery owner and next review date. No secrets."/></label>
+              </div>
+              <button className="hq-button-primary" onClick={()=>{localStorage.setItem('adeverse-backend-recovery-plan',JSON.stringify(recoveryPlan));setRecoverySaved(true)}}><Save size={15}/> Save recovery runbook</button>
+              {recoverySaved && <small className="hq-success">Runbook saved on this device. It is not a backup receipt.</small>}
+            </section>
+            <div className="hq-ai-notice"><LockKeyhole size={17}/> Never mark a backup as successful from this form. Confirm it in the provider dashboard and test restoration separately. Restore operations remain outside this workspace until a verified, approval-gated integration exists.</div>
+          </div>}
+
+          {section === 'Settings' && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><KeyRound size={19}/><div><strong>Founder workspace preferences</strong><p>These preferences are local to this browser. Provider credentials, role assignments and server-side security policies are intentionally not editable here.</p></div></div>
+            <section className="hq-panel-card">
+              <div className="hq-panel-heading"><div><h3>Workspace defaults</h3><p>Set the default repository and the level of detail shown in engineering tools.</p></div><StatusPill tone="ready">Local controls</StatusPill></div>
+              <div className="hq-form-grid">
+                <label>Default repository<select value={workspacePreferences.defaultRepository} onChange={e=>setWorkspacePreferences(old=>({...old,defaultRepository:e.target.value}))}><option value="adeverseoluwatoyin-lang/Adeverse">adeverseoluwatoyin-lang/Adeverse</option>{githubRepositories.map(repo=><option key={repo.id} value={repo.full_name}>{repo.full_name}</option>)}</select></label>
+                <label className="hq-toggle-row"><input type="checkbox" checked={workspacePreferences.diagnosticsOnOpen} onChange={e=>setWorkspacePreferences(old=>({...old,diagnosticsOnOpen:e.target.checked}))}/> Run diagnostics automatically when the workspace opens</label>
+                <label className="hq-toggle-row"><input type="checkbox" checked={workspacePreferences.confirmBeforeExternalActions} onChange={e=>setWorkspacePreferences(old=>({...old,confirmBeforeExternalActions:e.target.checked}))}/> Require an additional confirmation before external actions</label>
+                <label className="hq-toggle-row"><input type="checkbox" checked={workspacePreferences.showTechnicalDetails} onChange={e=>setWorkspacePreferences(old=>({...old,showTechnicalDetails:e.target.checked}))}/> Show technical details and diagnostic evidence</label>
+              </div>
+              <button className="hq-button-primary" onClick={()=>{localStorage.setItem('adeverse-backend-preferences',JSON.stringify(workspacePreferences));setPreferencesSaved(true)}}><Save size={15}/> Save workspace preferences</button>
+              {preferencesSaved && <small className="hq-success">Preferences saved on this device.</small>}
+            </section>
+            <section className="hq-panel-card">
+              <div className="hq-panel-heading"><div><h3>Security boundaries</h3><p>These are enforced by the backend, not controlled by browser preferences.</p></div></div>
+              <ul className="hq-security-boundaries"><li>Founder authorization is checked server-side for privileged operations.</li><li>Service-role keys and provider secrets are never displayed in the browser.</li><li>Schema execution remains restricted to the approved allowlist and confirmation phrase.</li><li>GitHub writes must use the authorized integration and a reviewable branch workflow.</li></ul>
+            </section>
+          </div>}
+
+          {!['Overview', 'Database Explorer', 'Migration Centre', 'SQL Command Centre', 'Repository Manager', 'Code Studio', 'API & Integrations', 'Edge Functions', 'Deployment Centre', 'Security & Logs', 'Backup & Recovery', 'System Logs', 'Settings', 'AI Backend Engineer'].includes(section) && moduleGuides[section] && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Server size={19}/><div><strong>{section} workspace</strong><p>{moduleGuides[section]?.purpose}</p></div></div>
             <div className="hq-db-toolbar"><div><strong>Module readiness</strong><small>{moduleGuides[section]?.status}</small></div><StatusPill tone="pending">In development</StatusPill></div>
             <div className="hq-feature-grid">{moduleGuides[section]?.tasks.map((task, index) => <FeatureCard key={task} icon={[Database, Code2, ShieldCheck, History][index % 4]} title={task} description="Planned capability in the ADEVERSE engineering control plane." status="Planned"/>)}</div>
