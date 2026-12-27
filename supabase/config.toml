@@ -34,3 +34,6 @@ verify_jwt = true
 
 [functions.create-guest-invitation-link]
 verify_jwt = true
+
+[functions.adeverse-ai-sql-writer]
+verify_jwt = true
