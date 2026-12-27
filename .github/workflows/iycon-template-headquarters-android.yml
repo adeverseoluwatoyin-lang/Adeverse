@@ -6,7 +6,7 @@ on:
       - 'apps/iycon-template-headquarters/**'
       - '.github/workflows/iycon-template-headquarters-android.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -36,10 +36,20 @@ jobs:
           npx cap sync android
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: iycon-template-headquarters-debug-apk
           path: apps/iycon-template-headquarters/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish public beta APK release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: iycon-template-headquarters-v0.1.0
+          name: IYCON Template Headquarters v0.1.0 Beta
+          prerelease: true
+          allowUpdates: true
+          removeArtifacts: true
+          artifacts: apps/iycon-template-headquarters/android/app/build/outputs/apk/debug/app-debug.apk
+          artifactErrorsFailBuild: true
