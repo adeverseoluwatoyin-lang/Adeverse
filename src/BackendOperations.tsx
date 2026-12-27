@@ -409,27 +409,70 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
 
   async function executeAiSqlPlan() {
     if (!supabase || !sqlPlan || sqlExecuteBusy) return
+
     if (sqlExecutePhrase !== 'EXECUTE APPROVED SCHEMA PLAN') {
-      setSqlExecuteError('Type the exact confirmation phrase before execution.')
+      setSqlExecuteError(
+        'Type the exact confirmation phrase before execution.'
+      )
       return
     }
-    setSqlExecuteBusy(true); setSqlExecuteError(''); setSqlExecuteResult(null)
-    try {
-      const { data, error } = await supabase.rpc('backend_hq_execute_schema_plan', {
-        p_plan: sqlPlan,
-        p_confirmation: sqlExecutePhrase,
-      })
-      if (error) throw error
-      const result = data as Record<string, unknown>
-      setSqlExecuteResult(result)
-      if (result?.success === true) {
-        setSqlPlan(null); setSqlExecutePhrase(''); setSqlAiRequest('')
-        await inspectDatabaseSchema()
-      } else setSqlExecuteError(String(result?.error || 'Schema execution was rejected.'))
-    } catch (error) { setSqlExecuteError(errorMessage(error)) }
-    finally { setSqlExecuteBusy(false) }
-  }
 
+    setSqlExecuteBusy(true)
+    setSqlExecuteError('')
+    setSqlExecuteResult(null)
+
+    try {
+      // Send the reviewed plan through the protected Edge Function.
+      const { data, error } = await supabase.functions.invoke(
+        'adeverse-ai-sql-executor',
+        {
+          body: {
+            plan: sqlPlan,
+            confirmation: sqlExecutePhrase,
+          },
+        }
+      )
+
+      if (error) {
+        throw error
+      }
+
+      if (!data || typeof data !== 'object') {
+        throw new Error(
+          'The SQL executor returned an invalid response.'
+        )
+      }
+
+      const result = data as Record<string, unknown>
+
+      setSqlExecuteResult(result)
+
+      if (result.success === true) {
+        setSqlPlan(null)
+        setSqlExecutePhrase('')
+        setSqlAiRequest('')
+
+        // Refresh database schema after successful execution.
+        await inspectDatabaseSchema()
+
+      } else {
+        setSqlExecuteError(
+          String(
+            result.error ||
+            'Schema execution was rejected.'
+          )
+        )
+      }
+
+    } catch (error) {
+      setSqlExecuteError(
+        await integrationErrorMessage(error)
+      )
+
+    } finally {
+      setSqlExecuteBusy(false)
+    }
+  }
   async function saveSqlReviewReceipt() {
     if (!supabase || !sqlAnalysis || sqlReviewSaving) return
     setSqlReviewSaving(true); setSqlReviewError(''); setSqlReviewReceipt('')
