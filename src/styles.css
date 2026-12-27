@@ -147,3 +147,19 @@
 .hq-github-file-preview>div small{flex:1;min-width:120px;color:var(--muted);font-size:8px;overflow-wrap:anywhere}
 .hq-github-file-preview pre{max-height:520px;overflow:auto;margin:0;padding:13px;border:1px solid var(--line);border-radius:9px;background:#071321;color:#d9e9f4;font:9px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2}
 @media(max-width:650px){.hq-github-file-browser{padding:11px}.hq-github-pathbar{flex-wrap:wrap}.hq-github-pathbar span{flex-basis:100%}.hq-github-file-list button{align-items:flex-start}.hq-github-file-list button small{max-width:70px;text-align:right}}
+
+
+/* Backend HQ controlled repository editor */
+.hq-github-writer { display: grid; gap: 16px; }
+.hq-github-writer > label { display: grid; gap: 7px; color: var(--hq-muted, #64748b); font-size: 13px; font-weight: 700; }
+.hq-github-writer select, .hq-github-writer input, .hq-github-writer textarea {
+  width: 100%; min-width: 0; border: 1px solid rgba(100,116,139,.28); border-radius: 10px;
+  background: #fff; color: #172033; padding: 11px 12px; font: inherit;
+}
+.hq-github-writer .hq-code-editor {
+  min-height: 320px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; line-height: 1.55; tab-size: 2; white-space: pre; overflow: auto;
+}
+.hq-github-writer .hq-repo-form small { display: block; margin-top: 8px; color: #64748b; }
+.hq-github-writer .hq-migration-form { display: grid; gap: 12px; }
+.hq-github-writer button:disabled { opacity: .55; cursor: not-allowed; }
