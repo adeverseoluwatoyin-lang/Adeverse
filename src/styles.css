@@ -40,6 +40,16 @@
 .hq-layout{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:0;flex:1}
 
 
+
+.hq-ai-provider-card{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.hq-ai-provider-heading{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.hq-ai-provider-heading>div:nth-child(2){flex:1;min-width:160px}
+.hq-ai-provider-heading strong{font-size:11px}.hq-ai-provider-heading p{margin:3px 0 0;color:var(--muted);font-size:9px}
+.hq-ai-provider-heading>button{padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-size:9px;font-weight:800}
+.hq-ai-provider-status{display:grid;gap:7px;padding-top:9px;border-top:1px solid var(--line)}
+.hq-ai-provider-status>span,.hq-ai-provider-status small{color:var(--muted);font-size:9px;line-height:1.5}
+.hq-ai-provider-status .hq-ai-missing{color:var(--danger,var(--accent))}
+
 .hq-ai-sql-compose{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .hq-ai-sql-compose label{display:grid;gap:8px;color:var(--text);font-size:11px;font-weight:750}
 .hq-ai-sql-compose textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font:inherit;font-size:11px;line-height:1.6;outline:none}
