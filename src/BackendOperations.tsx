@@ -305,11 +305,14 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       if (error) throw error
       if (data?.error) throw new Error(data.error)
       if (typeof data?.answer !== 'string' || !data.answer.trim()) throw new Error('The engineering assistant returned an empty response.')
-      setEngineMessages(old => [
-        ...old,
-        { role: 'user', content: prompt },
-        { role: 'assistant', content: data.answer, provider: data.provider, model: data.model },
-      ].slice(-24))
+      setEngineMessages(old => {
+        const updated: typeof engineMessages = [
+          ...old,
+          { role: 'user', content: prompt },
+          { role: 'assistant', content: data.answer as string, provider: data.provider as string | undefined, model: data.model as string | undefined },
+        ]
+        return updated.slice(-24)
+      })
       setEnginePrompt('')
     } catch (error) {
       setEngineError(await integrationErrorMessage(error))
