@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck, Stars } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Fingerprint, LockKeyhole, ShieldCheck, Stars } from 'lucide-react'
 import { hasSupabaseConfig, supabase } from './lib/supabase'
 
 type Props = { children: ReactNode }
@@ -17,6 +17,7 @@ export default function AuthGate({ children }: Props) {
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [passkeyBusy, setPasskeyBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -110,6 +111,71 @@ export default function AuthGate({ children }: Props) {
       setError(signInException instanceof Error ? signInException.message : 'An unexpected sign-in error occurred.')
     } finally {
       setBusy(false)
+    }
+  }
+
+
+  function decodePasskeyBase64Url(value: string) {
+    const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4)
+    return Uint8Array.from(atob(padded), c => c.charCodeAt(0))
+  }
+
+  function encodePasskeyBase64Url(value: ArrayBuffer) {
+    return btoa(String.fromCharCode(...new Uint8Array(value))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+  }
+
+  async function signInWithPasskey() {
+    if (!supabase || !email.trim()) {
+      setError('Enter your ADEVERSE account email first, then choose Face ID sign-in.')
+      return
+    }
+    if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+      setError('This browser does not support passkey sign-in. Open ADEVERSE over HTTPS in a compatible browser.')
+      return
+    }
+    setPasskeyBusy(true); setError(''); setNotice('')
+    try {
+      const { data, error: optionsError } = await supabase.functions.invoke('adeverse-face-unlock', {
+        body: { action: 'authentication-options', email: email.trim().toLowerCase() },
+      })
+      if (optionsError) throw new Error(optionsError.message)
+      if (data?.error) throw new Error(data.error)
+      const options = data.options
+      options.challenge = decodePasskeyBase64Url(options.challenge)
+      options.allowCredentials = (options.allowCredentials ?? []).map((item: any) => ({ ...item, id: decodePasskeyBase64Url(item.id) }))
+      const credential = await navigator.credentials.get({ publicKey: options }) as PublicKeyCredential | null
+      if (!credential) throw new Error('Passkey sign-in was cancelled.')
+      const response = credential.response as AuthenticatorAssertionResponse
+      const assertion = {
+        id: credential.id,
+        rawId: encodePasskeyBase64Url(credential.rawId),
+        type: credential.type,
+        response: {
+          authenticatorData: encodePasskeyBase64Url(response.authenticatorData),
+          clientDataJSON: encodePasskeyBase64Url(response.clientDataJSON),
+          signature: encodePasskeyBase64Url(response.signature),
+          userHandle: response.userHandle ? encodePasskeyBase64Url(response.userHandle) : null,
+        },
+        clientExtensionResults: credential.getClientExtensionResults(),
+        authenticatorAttachment: credential.authenticatorAttachment,
+      }
+      const { data: verified, error: verifyError } = await supabase.functions.invoke('adeverse-face-unlock', {
+        body: { action: 'authentication-verify', email: email.trim().toLowerCase(), response: assertion },
+      })
+      if (verifyError) throw new Error(verifyError.message)
+      if (verified?.error) throw new Error(verified.error)
+      if (!verified?.token_hash) throw new Error('Passkey verified, but secure session handoff was unavailable. Use password sign-in.')
+      const { error: sessionError } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token_hash: verified.token_hash,
+        type: 'magiclink',
+      })
+      if (sessionError) throw new Error(sessionError.message)
+      await verifyOwner()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Passkey sign-in failed. Use your password as a recovery method.')
+    } finally {
+      setPasskeyBusy(false)
     }
   }
 
@@ -214,7 +280,10 @@ export default function AuthGate({ children }: Props) {
           </div>
           {error && <div className="auth-error" role="alert">{error}</div>}
           {notice && <div className="auth-success" role="status">{notice}</div>}
-          <button className="auth-submit" disabled={busy}>{busy ? 'Verifying access…' : 'Sign in to ADEVERSE'} <ArrowRight size={17}/></button>
+          <button className="auth-submit" disabled={busy || passkeyBusy}>{busy ? 'Verifying access…' : 'Sign in with password'} <ArrowRight size={17}/></button>
+          <button type="button" className="auth-passkey-submit" onClick={() => void signInWithPasskey()} disabled={busy || passkeyBusy}>
+            <Fingerprint size={18}/>{passkeyBusy ? 'Waiting for device verification…' : 'Sign in with Face ID / Passkey'}
+          </button>
         </form>}
       </>}
       <div className="auth-privacy"><ShieldCheck size={15}/><span>FOUNDER ACCESS · PRIVATE BY DEFAULT</span></div>
