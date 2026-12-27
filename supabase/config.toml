@@ -29,3 +29,5 @@ verify_jwt = true
 
 [functions.adeverse-github-writer]
 verify_jwt = true
+[functions.adeverse-vercel-monitor]
+verify_jwt = true
