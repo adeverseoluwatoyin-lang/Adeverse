@@ -86,6 +86,33 @@ const moduleGuides: Partial<Record<Section, { purpose: string; status: string; t
   }
 }
 
+function analyseSqlDraft(sql: string) {
+  const normalized = sql.replace(/--[^\\n]*/g, ' ').replace(/\\/\\*[\\s\\S]*?\\*\\//g, ' ').trim()
+  const statements = normalized.split(';').map(part => part.trim()).filter(Boolean)
+  const findings: string[] = []
+  const types = statements.map(statement => {
+    const upper = statement.toUpperCase().replace(/^\\s+/, '')
+    if (/^(DROP|TRUNCATE)\\b/.test(upper)) { findings.push('Destructive schema/data removal detected. Require a verified backup and explicit change approval.'); return 'Destructive DDL' }
+    if (/^DELETE\\b/.test(upper) && !/\\bWHERE\\b/i.test(upper)) { findings.push('DELETE without WHERE detected. This can remove every row in the target table.'); return 'Unbounded DELETE' }
+    if (/^UPDATE\\b/.test(upper) && !/\\bWHERE\\b/i.test(upper)) { findings.push('UPDATE without WHERE detected. This can modify every row in the target table.'); return 'Unbounded UPDATE' }
+    if (/^(ALTER|CREATE|COMMENT|GRANT|REVOKE)\\b/.test(upper)) return 'Schema or permission change'
+    if (/^(INSERT|UPDATE|DELETE)\\b/.test(upper)) return 'Data modification'
+    if (/^(SELECT|WITH)\\b/.test(upper)) return 'Read query'
+    if (/^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\\b/.test(upper)) return 'Transaction control'
+    findings.push('Statement type is not recognised by the local review rules. Treat it as requiring manual review.')
+    return 'Unclassified'
+  })
+  if (/\\b(CASCADE|CASCADE CONSTRAINTS)\\b/i.test(normalized)) findings.push('CASCADE detected. Dependent objects or records may also be affected.')
+  if (/\\b(SECURITY\\s+DEFINER|SET\\s+ROLE|SET\\s+SESSION\\s+AUTHORIZATION)\\b/i.test(normalized)) findings.push('Privileged execution context detected. Review ownership and privilege boundaries.')
+  if (/\\b(pg_execute|dblink|lo_import|copy\\s+.*program)\\b/i.test(normalized)) findings.push('Potentially privileged or external database operation detected.')
+  if (!statements.length) findings.push('No SQL statements found. Add a statement before requesting review.')
+  if (normalized && !normalized.endsWith(';')) findings.push('The final statement has no semicolon. This is not always invalid, but check statement boundaries before applying.')
+  const critical = types.some(x => x === 'Destructive DDL' || x === 'Unbounded DELETE' || x === 'Unbounded UPDATE')
+  const high = findings.some(x => /privileged|CASCADE|external database/i.test(x))
+  const moderate = types.some(x => x === 'Schema or permission change' || x === 'Data modification' || x === 'Unclassified')
+  return { statements: statements.length, risk: critical ? 'critical' as const : high ? 'high' as const : moderate ? 'moderate' as const : 'low' as const, findings, statementTypes: types }
+}
+
 function errorMessage(error: unknown) {
   if (error && typeof error === 'object' && 'message' in error) return String(error.message)
   return 'An unexpected error occurred.'
@@ -160,6 +187,9 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [vercelBusy, setVercelBusy] = useState(false)
   const [vercelError, setVercelError] = useState('')
   const [vercelLoadedAt, setVercelLoadedAt] = useState<string | null>(null)
+  const [sqlDraft, setSqlDraft] = useState('-- ADEVERSE SQL Command Centre\\n-- Draft and review SQL here. Execution is intentionally disabled.\\n\\n')
+  const [sqlAnalysis, setSqlAnalysis] = useState<{ statements: number; risk: 'low' | 'moderate' | 'high' | 'critical'; findings: string[]; statementTypes: string[] } | null>(null)
+  const [sqlCopied, setSqlCopied] = useState(false)
 
   async function runDiagnostics() {
     if (busy) return
@@ -591,6 +621,22 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           </div><div className="hq-code-preview"><div><span>SECURITY RULE</span><StatusPill tone="ready">Enforced design principle</StatusPill></div><p>Integration tokens and service-role credentials must be stored server-side. Never paste them into chat, browser code or public GitHub files.</p></div></div>}
 
           {section === 'Security & Logs' && <div className="hq-workspace-section"><div className="hq-info-banner"><ShieldCheck size={19}/><div><strong>Security-first operating model</strong><p>Every privileged action must be checked on the server, scoped to the founder account and written to an audit log.</p></div></div><div className="hq-feature-grid"><FeatureCard icon={KeyRound} title="Credential Vault" description="Encrypted provider credentials with restricted access."/><FeatureCard icon={History} title="Audit Log" description="Founder-scoped GitHub integration activity, including successful and failed operations." status="Live audit source"/><FeatureCard icon={ShieldCheck} title="Access Policies" description="Owner checks, least-privilege permissions and RLS review."/><FeatureCard icon={RefreshCw} title="Backup & Recovery" description="Backup verification and recovery checkpoints."/></div><div className="hq-panel-heading"><div><h3>Security audit trail</h3><p>Latest 100 recorded GitHub integration events. Secrets and access tokens are never displayed.</p></div><button className="hq-button-secondary" onClick={loadAuditLog} disabled={auditBusy}><RefreshCw size={15}/>{auditBusy ? 'Loading…' : 'Refresh log'}</button></div>{auditError && <p className="hq-error">{auditError}</p>}{auditRows.length > 0 ? <div className="hq-audit-list">{auditRows.map(row => <article className="hq-audit-row" key={row.id}><div className={`hq-audit-dot ${row.outcome}`}/><div className="hq-audit-main"><strong>{row.action.replaceAll('-', ' ')}</strong><small>{new Date(row.created_at).toLocaleString()}</small>{Object.keys(row.details ?? {}).length > 0 && <p>{Object.entries(row.details).map(([key,value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`).join(' · ')}</p>}</div><StatusPill tone={row.outcome === 'success' ? 'ready' : row.outcome === 'failed' ? 'locked' : 'pending'}>{row.outcome}</StatusPill></article>)}</div> : !auditBusy && <p className="hq-empty">No audit entries loaded. Select Refresh log to retrieve the latest activity.</p>}{auditLoadedAt && <small className="hq-muted">Updated {auditLoadedAt}</small>}<div className="hq-panel-heading"><div><h3>Database access-policy inspection</h3><p>Read-only review of Row Level Security status and policy definitions across public tables.</p></div><button className="hq-button-secondary" onClick={inspectSecurityPolicies} disabled={securityBusy}><ShieldCheck size={15}/>{securityBusy ? 'Inspecting…' : 'Inspect RLS policies'}</button></div>{securityError && <p className="hq-error">{securityError}</p>}{securityTables.length > 0 && <div className="hq-security-list">{securityTables.map(table => <article className="hq-security-row" key={`${table.schema}.${table.table_name}`}><div className="hq-security-head"><strong>{table.table_name}</strong><div><StatusPill tone={table.rls_enabled ? 'ready' : 'locked'}>{table.rls_enabled ? 'RLS enabled' : 'RLS disabled'}</StatusPill>{table.force_rls && <StatusPill tone="ready">Forced</StatusPill>}</div></div><small>{table.policies.length} {table.policies.length === 1 ? 'policy' : 'policies'}</small>{table.policies.map(policy => <div className="hq-policy-row" key={policy.name}><strong>{policy.name}</strong><span>{policy.command} · {policy.permissive} · {policy.roles.join(', ')}</span>{(policy.using || policy.with_check) && <code>{[policy.using ? `USING: ${policy.using}` : '', policy.with_check ? `CHECK: ${policy.with_check}` : ''].filter(Boolean).join(' | ')}</code>}</div>)}</article>)}</div>}{securityLoadedAt && <small className="hq-muted">Security metadata inspected {securityLoadedAt}</small>}<div className="hq-ai-notice"><LockKeyhole size={17}/> This inspector reports policy metadata only. It does not edit policies or expose application records. Destructive SQL and production changes remain approval-gated.</div></div>}
+
+          {section === 'SQL Command Centre' && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><TerminalSquare size={19}/><div><strong>SQL drafting and risk review</strong><p>Write and inspect migration SQL, identify risky patterns, and export a review copy. This workspace does not connect to a raw SQL execution endpoint.</p></div></div>
+            <div className="hq-sql-toolbar">
+              <div><strong>SQL review workspace</strong><small>Local static analysis · no database execution</small></div>
+              <div className="hq-sql-actions"><button type="button" onClick={() => { setSqlDraft('-- ADEVERSE SQL Command Centre\\n-- Draft and review SQL here. Execution is intentionally disabled.\\n\\n'); setSqlAnalysis(null) }}>Clear draft</button><button type="button" onClick={async () => { await navigator.clipboard.writeText(sqlDraft); setSqlCopied(true); window.setTimeout(() => setSqlCopied(false), 1800) }}>{sqlCopied ? 'Copied' : 'Copy SQL'}</button><button type="button" onClick={() => { const blob = new Blob([sqlDraft], { type: 'text/sql;charset=utf-8' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'adeverse-reviewed-draft.sql'; link.click(); URL.revokeObjectURL(url) }}>Export .sql</button></div>
+            </div>
+            <label className="hq-sql-editor-label">SQL draft<textarea className="hq-code-editor hq-sql-editor" value={sqlDraft} onChange={e => { setSqlDraft(e.target.value); setSqlAnalysis(null) }} spellCheck={false} placeholder="-- Paste or draft a migration here"/></label>
+            <div className="hq-sql-review-actions"><button className="hq-migration-submit" type="button" onClick={() => setSqlAnalysis(analyseSqlDraft(sqlDraft))}>Analyse SQL draft</button><span>Static checks only · not a substitute for a database review</span></div>
+            {sqlAnalysis && <div className="hq-sql-analysis">
+              <div className="hq-sql-analysis-head"><div><strong>Review summary</strong><small>{sqlAnalysis.statements} statement(s) detected</small></div><StatusPill tone={sqlAnalysis.risk === 'low' ? 'ready' : sqlAnalysis.risk === 'critical' ? 'locked' : 'pending'}>{sqlAnalysis.risk.toUpperCase()} RISK</StatusPill></div>
+              <div className="hq-sql-type-list">{sqlAnalysis.statementTypes.map((type, index) => <span key={index}>Statement {index + 1}: {type}</span>)}</div>
+              {sqlAnalysis.findings.length > 0 ? <ul className="hq-sql-findings">{sqlAnalysis.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul> : <p className="hq-notice">No obvious high-risk patterns were detected by the local checks. Human review is still required.</p>}
+            </div>}
+            <div className="hq-ai-notice"><LockKeyhole size={17}/>Production execution is disabled. The next backend phase must add a server-side allowlist, transaction controls, statement timeout, schema impact preview, owner re-authentication, approval receipt and immutable audit event before any write can be enabled.</div>
+          </div>}
 
           {moduleGuides[section] && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Server size={19}/><div><strong>{section} workspace</strong><p>{moduleGuides[section]?.purpose}</p></div></div>
