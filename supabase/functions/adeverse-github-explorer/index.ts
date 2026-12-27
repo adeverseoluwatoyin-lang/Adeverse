@@ -169,12 +169,9 @@ Deno.serve(async (req) => {
 
     const appJwt = await createAppJwt(appId, privateKey);
     const installationId = Number(installation.installation_id);
-    const tokenData = await githubGet(
-      "/app/installations/" + installationId + "/access_tokens",
-      appJwt,
-    ).catch(async (error) => {
-      // Token creation is POST; keep this branch explicit rather than exposing App credentials.
-      const response = await fetch("https://api.github.com/app/installations/" + installationId + "/access_tokens", {
+    const tokenResponse = await fetch(
+      "https://api.github.com/app/installations/" + installationId + "/access_tokens",
+      {
         method: "POST",
         headers: {
           Accept: "application/vnd.github+json",
@@ -183,11 +180,12 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: "{}",
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || (error instanceof Error ? error.message : "Could not create installation token."));
-      return data;
-    });
+      },
+    );
+    const tokenData = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || !tokenData.token) {
+      throw new Error(tokenData.message || "Could not create GitHub installation token.");
+    }
 
     const repositoryList = await githubGet("/installation/repositories?per_page=100", tokenData.token);
     const permitted = (repositoryList.repositories ?? []).some(
