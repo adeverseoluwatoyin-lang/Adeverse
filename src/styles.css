@@ -62,3 +62,23 @@
 @media(max-width:850px){.backend-hq{height:96vh}.hq-layout{grid-template-columns:190px minmax(0,1fr)}.hq-orbit{transform:scale(.8);margin-right:-10px}.hq-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.backend-overlay{padding:0;align-items:stretch}.backend-hq{width:100%;height:100dvh;min-height:0;border:0;border-radius:0}.hq-topbar{height:65px;padding:0 13px}.hq-brand-mark{width:36px;height:36px}.hq-brand h2{font-size:13px}.hq-layout{display:flex;flex-direction:column}.hq-sidebar{order:2;display:flex;flex-direction:row;overflow-x:auto;gap:4px;padding:8px;border-top:1px solid var(--line);border-right:0}.hq-side-label,.hq-sidebar-bottom{display:none}.hq-nav-item{width:auto;min-width:max-content;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px;font-size:7px}.hq-nav-item i{display:none}.hq-nav-item svg{width:17px;height:17px}.hq-main{order:1;flex:1;padding:18px 13px 20px}.hq-page-heading{align-items:flex-start}.hq-page-heading>.hq-pill{max-width:120px;white-space:normal;text-align:center}.hq-hero{min-height:0;padding:22px 18px}.hq-orbit{position:absolute;right:-68px;opacity:.25;transform:scale(.85)}.hq-hero-copy{max-width:100%}.hq-hero-copy h2{font-size:28px}.hq-hero-copy p{max-width:290px}.hq-feature-grid{grid-template-columns:1fr}.hq-feature-card>.hq-pill{font-size:7px}.hq-stat-grid{gap:7px}.hq-stat-grid>div{padding:10px}.hq-stat-grid strong{font-size:13px}.hq-footer{font-size:7px}.hq-footer span{display:none}.hq-repo-form>div{flex-direction:column}.hq-repo-form button{height:38px}.hq-step-list>div{align-items:flex-start}.hq-integration-list>div{flex-wrap:wrap}.hq-integration-list>div>.hq-pill{margin-left:50px}.hq-ai-banner{align-items:flex-start;padding:14px}.hq-ai-mark{width:42px;height:42px}.hq-ai-banner h2{font-size:13px}}
 @media(max-width:380px){.hq-nav-item{padding:7px 8px;font-size:6px}.hq-nav-item svg{width:15px}.hq-page-heading h1{font-size:20px}.hq-stat-grid span{font-size:7px}}
+
+
+/* Backend HQ live database schema inspector */
+.hq-db-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.hq-db-toolbar>div{display:grid;gap:4px}.hq-db-toolbar strong{font-size:10px}.hq-db-toolbar small{font-size:8px;color:var(--muted)}
+.hq-db-toolbar button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;border:1px solid #36d9e866;border-radius:8px;background:linear-gradient(110deg,#36d9e8,#287bff);color:#07172b;font-size:9px;font-weight:850}
+.hq-db-toolbar button:disabled{opacity:.55;cursor:not--allowed}
+.hq-db-error{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid #e5ad4555;border-radius:9px;background:#e5ad4510;color:var(--gold);font-size:9px;line-height:1.6;overflow-wrap:anywhere}
+.hq-db-error svg{flex:none}
+.hq-schema-list{display:grid;gap:7px}
+.hq-schema-table{overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.hq-schema-table-head{width:100%;display:flex;align-items:center;gap:10px;padding:11px;border:0;background:transparent;color:var(--text);text-align:left}
+.hq-schema-table-icon{width:31px;height:31px;display:grid;place-items:center;flex:none;border-radius:8px;background:#287bff1b;color:var(--cyan)}
+.hq-schema-table-name{display:grid;gap:4px;min-width:0;flex:1}.hq-schema-table-name strong{font-size:10px;overflow-wrap:anywhere}.hq-schema-table-name small{font-size:8px;color:var(--muted)}
+.hq-schema-expand{font-size:8px;color:var(--cyan);font-weight:750}
+.hq-schema-columns{padding:0 11px 10px}
+.hq-schema-column-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 65px;gap:8px;padding:8px 7px;border-top:1px solid var(--line);font-size:8px;overflow-wrap:anywhere}
+.hq-schema-column-row strong{font-weight:700;color:var(--text)}.hq-schema-column-row span{color:var(--muted)}
+.hq-schema-column-label{font-size:7px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+@media(max-width:650px){.hq-db-toolbar{align-items:flex-start;flex-direction:column}.hq-db-toolbar button{width:100%}.hq-schema-column-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px;gap:5px;padding:8px 3px;font-size:7px}.hq-schema-table-head{padding:9px}.hq-schema-expand{font-size:7px}}
