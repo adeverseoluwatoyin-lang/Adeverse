@@ -163,3 +163,23 @@
 .hq-github-writer .hq-repo-form small { display: block; margin-top: 8px; color: #64748b; }
 .hq-github-writer .hq-migration-form { display: grid; gap: 12px; }
 .hq-github-writer button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Backend HQ security audit trail */
+.hq-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:26px 0 14px}
+.hq-panel-heading h3{margin:0 0 5px;font:800 17px Manrope}
+.hq-panel-heading p,.hq-muted{margin:0;color:var(--muted);font-size:12px}
+.hq-button-secondary{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-weight:700;font-size:12px}
+.hq-button-secondary:disabled{opacity:.55;cursor:wait}
+.hq-audit-list{display:grid;gap:9px;margin:14px 0}
+.hq-audit-row{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.hq-audit-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;background:var(--muted)}
+.hq-audit-dot.success{background:#13a879;box-shadow:0 0 0 4px #13a87920}
+.hq-audit-dot.failed{background:#ef6262;box-shadow:0 0 0 4px #ef626220}
+.hq-audit-dot.denied{background:#e5ad45;box-shadow:0 0 0 4px #e5ad4520}
+.hq-audit-main{min-width:0;flex:1}
+.hq-audit-main strong{display:block;text-transform:capitalize;font-size:13px}
+.hq-audit-main small{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+.hq-audit-main p{margin:7px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.hq-empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12px;text-align:center}
+.hq-error{color:#ef7777;font-size:12px}
+@media(max-width:600px){.hq-panel-heading{align-items:flex-start;flex-direction:column}.hq-audit-row{flex-wrap:wrap}.hq-audit-row .hq-pill{margin-left:21px}}
