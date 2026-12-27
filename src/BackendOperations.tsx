@@ -421,10 +421,10 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               <div className="hq-github-connect-heading"><div><span className="eyebrow">STEP 1 · GITHUB APP SETUP</span><h3>Create and install your private GitHub App</h3></div><StatusPill tone="pending">Setup required</StatusPill></div>
               <ol>
                 <li>Create a GitHub App under your GitHub account settings.</li>
-                <li>Set repository permissions: <b>Contents: Read-only</b>, <b>Metadata: Read-only</b>, and <b>Pull requests: Read-only</b>. Keep all other permissions disabled for this first phase.</li>
+                <li>Set repository permissions: <b>Contents: Read &amp; Write</b>, <b>Metadata: Read-only</b>, and <b>Pull requests: Read-only</b>. Keep all other permissions disabled for this first phase.</li>
                 <li>Choose <b>Only select repositories</b> when installing the app, then install it on the repositories ADEVERSE should manage.</li>
                 <li>Copy the App ID and generate a private key. Add them as Supabase Edge Function secrets named <code>GITHUB_APP_ID</code> and <code>GITHUB_APP_PRIVATE_KEY</code>. Never paste the private key into ADEVERSE's browser UI or GitHub source.</li>
-                <li>Deploy the <code>adeverse-github</code> Edge Function and apply migration <code>202612270003_backend_hq_github_app.sql</code>.</li>
+                <li>Deploy <code>adeverse-github</code>, <code>adeverse-github-explorer</code> and <code>adeverse-github-writer</code> Edge Functions, then apply migration <code>202612270003_backend_hq_github_app.sql</code>. Re-approve the GitHub App installation after changing Contents permission.</li>
               </ol>
               <a className="hq-repo-open" href="https://github.com/settings/apps/new" target="_blank" rel="noreferrer">Create GitHub App <Github size={14}/></a>
             </div>
