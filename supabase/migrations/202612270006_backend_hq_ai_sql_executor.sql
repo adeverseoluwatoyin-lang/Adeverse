@@ -77,7 +77,14 @@ begin
         end loop;
         v_sql := 'create table public.' || quote_ident(v_table) || ' (' || v_columns || ')';
         execute v_sql;
-        v_summary := v_summary || jsonb_build_array(jsonb_build_object('type','create_table','table',v_table));
+        -- New tables are private by default: RLS is enabled and only the ADEVERSE owner may access rows.
+        execute 'alter table public.' || quote_ident(v_table) || ' enable row level security';
+        execute 'revoke all on table public.' || quote_ident(v_table) || ' from anon, authenticated';
+        execute 'grant select, insert, update, delete on table public.' || quote_ident(v_table) || ' to authenticated';
+        execute 'create policy adeverse_owner_all on public.' || quote_ident(v_table) ||
+          ' for all to authenticated using (exists (select 1 from public.app_access a where a.user_id = auth.uid() and a.role = ''owner''))' ||
+          ' with check (exists (select 1 from public.app_access a where a.user_id = auth.uid() and a.role = ''owner''))';
+        v_summary := v_summary || jsonb_build_array(jsonb_build_object('type','create_table','table',v_table,'security','RLS enabled; founder-only policy'));
 
       elsif v_op->>'type' = 'add_column' then
         v_column := v_op->>'column'; v_type := lower(v_op->>'column_type');
@@ -128,4 +135,4 @@ $$;
 revoke all on function public.backend_hq_execute_schema_plan(jsonb,text) from public, anon;
 grant execute on function public.backend_hq_execute_schema_plan(jsonb,text) to authenticated;
 comment on function public.backend_hq_execute_schema_plan(jsonb,text) is
-'Founder-only structured schema executor. Allows CREATE TABLE, ADD COLUMN and CREATE INDEX using allowlisted identifiers, types and defaults. Never accepts raw SQL; no data writes, DROP, TRUNCATE, policies, functions or privilege changes.';
+'Founder-only structured schema executor. Allows CREATE TABLE, ADD COLUMN and CREATE INDEX using allowlisted identifiers, types and defaults. Never accepts raw SQL; no data writes, DROP, TRUNCATE, user-defined policies, functions or privilege changes. New tables receive RLS and a founder-only row policy by default.';
