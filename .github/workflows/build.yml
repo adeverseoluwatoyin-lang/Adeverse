@@ -15,6 +15,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  iycon-template-headquarters:
+    name: IYCON Template Headquarters production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/iycon-template-headquarters
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install IYCON app dependencies
+        run: npm install
+      - name: Type-check and build IYCON app
+        run: npm run build
+
   build:
     name: TypeScript and Vite production build
     runs-on: ubuntu-latest
