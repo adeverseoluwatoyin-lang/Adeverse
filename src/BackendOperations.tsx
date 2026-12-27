@@ -229,6 +229,11 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [migrationFiles, setMigrationFiles] = useState<{name:string;path:string;sha:string;size:number;html_url:string}[]>([])
   const [migrationFilesBusy, setMigrationFilesBusy] = useState(false)
   const [migrationFilesError, setMigrationFilesError] = useState('')
+  const [edgeFunctionSources, setEdgeFunctionSources] = useState<{ name: string; path: string; verifyJwt: string }[]>([])
+  const [edgeFunctionBusy, setEdgeFunctionBusy] = useState(false)
+  const [edgeFunctionError, setEdgeFunctionError] = useState('')
+  const [edgeFunctionRepository, setEdgeFunctionRepository] = useState('')
+  const [edgeFunctionLoadedAt, setEdgeFunctionLoadedAt] = useState<string | null>(null)
   const [auditRows, setAuditRows] = useState<AuditRecord[]>([])
   const [auditBusy, setAuditBusy] = useState(false)
   const [auditError, setAuditError] = useState('')
@@ -504,6 +509,52 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setMigrationFilesError(await integrationErrorMessage(error))
       setMigrationFiles([])
     } finally { setMigrationFilesBusy(false) }
+  }
+
+  async function loadEdgeFunctionInventory() {
+    if (!supabase || edgeFunctionBusy) return
+    if (!githubConnection || !githubRepositories.length) {
+      setEdgeFunctionError('Connect the GitHub App and load the ADEVERSE repository before inspecting its Edge Function source inventory.')
+      return
+    }
+    const selected = githubRepositories.find(repo => repo.full_name.toLowerCase() === 'adeverseoluwatoyin-lang/adeverse')
+      || githubRepositories.find(repo => repo.full_name.toLowerCase().endsWith('/adeverse'))
+    if (!selected) {
+      setEdgeFunctionError('The ADEVERSE repository is not included in this GitHub App installation. Add it in GitHub App settings, then refresh repositories.')
+      return
+    }
+    setEdgeFunctionBusy(true)
+    setEdgeFunctionError('')
+    try {
+      const [directoryResult, configResult] = await Promise.all([
+        supabase.functions.invoke('adeverse-github-explorer', {
+          body: { action: 'list-files', repository_full_name: selected.full_name, path: 'supabase/functions' },
+        }),
+        supabase.functions.invoke('adeverse-github-explorer', {
+          body: { action: 'read-file', repository_full_name: selected.full_name, path: 'supabase/config.toml' },
+        }),
+      ])
+      if (directoryResult.error) throw directoryResult.error
+      if (directoryResult.data?.error) throw new Error(directoryResult.data.error)
+      if (configResult.error) throw configResult.error
+      if (configResult.data?.error) throw new Error(configResult.data.error)
+      const configText = String(configResult.data?.content ?? '')
+      const entries = (directoryResult.data?.entries ?? []).filter((entry: { type: string; name: string }) => entry.type === 'dir')
+      const inventory = entries.map((entry: { name: string; path: string }) => {
+        const section = configText.match(new RegExp('\\[functions\\.' + entry.name + '\\]\\s*\\n([\\s\\S]*?)(?=\\n\\[|$)', 'm'))
+        const verify = section?.[1].match(/verify_jwt\\s*=\\s*(true|false)/i)?.[1]?.toLowerCase()
+        return { name: entry.name, path: entry.path, verifyJwt: verify ? verify : 'default (platform setting)' }
+      }).sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name))
+      setEdgeFunctionSources(inventory)
+      setEdgeFunctionRepository(selected.full_name)
+      setEdgeFunctionLoadedAt(new Date().toLocaleString())
+      if (!inventory.length) setEdgeFunctionError('No function directories were found under supabase/functions in the connected repository.')
+    } catch (error) {
+      setEdgeFunctionError(await integrationErrorMessage(error))
+      setEdgeFunctionSources([])
+    } finally {
+      setEdgeFunctionBusy(false)
+    }
   }
 
   async function loadVercelDeployments() {
@@ -893,7 +944,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             })}</div>}
             <div className="hq-feature-grid">
               <FeatureCard icon={Boxes} title="Columns & Relationships" description="Column names, data types and nullability are included in the live schema report." status="Read-only inspector"/>
-              <FeatureCard icon={TerminalSquare} title="SQL Command Centre" description="SQL drafting and review will be added separately. Execution remains disabled until a protected approval gateway exists." status="Execution locked"/>
+              <FeatureCard icon={TerminalSquare} title="SQL Command Centre" description="AI schema planning, static SQL review and the protected allowlisted schema executor are available in SQL Command Centre." status="Execution locked"/>
             </div>
           </div>}
 
@@ -1003,6 +1054,13 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             </div>
           </div><div className="hq-code-preview"><div><span>SECURITY RULE</span><StatusPill tone="ready">Enforced design principle</StatusPill></div><p>Integration tokens and service-role credentials must be stored server-side. Never paste them into chat, browser code or public GitHub files.</p></div></div>}
 
+          {section === 'Edge Functions' && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><Zap size={19}/><div><strong>Edge Function source inventory</strong><p>Inspect function folders tracked in the connected ADEVERSE GitHub repository and read their verify_jwt configuration from supabase/config.toml. This is a source inventory, not proof that each function is currently deployed in Supabase.</p></div></div>
+            <div className="hq-db-toolbar"><div><strong>{edgeFunctionSources.length} source function folders</strong><small>{edgeFunctionRepository ? edgeFunctionRepository + ' · ' : ''}{edgeFunctionLoadedAt ? 'Inspected ' + edgeFunctionLoadedAt : 'Source inventory not loaded'}</small></div><button onClick={loadEdgeFunctionInventory} disabled={edgeFunctionBusy || !githubConnection}><RefreshCw size={15} className={edgeFunctionBusy ? 'backend-spin' : ''}/>{edgeFunctionBusy ? 'Inspecting source…' : 'Refresh function inventory'}</button></div>
+            {edgeFunctionError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{edgeFunctionError}</span></div>}
+            {edgeFunctionSources.length > 0 && <div className="hq-schema-list">{edgeFunctionSources.map(item => <article className="hq-schema-table" key={item.name}><div className="hq-migration-row"><div className="hq-schema-table-icon"><Zap size={16}/></div><div className="hq-schema-table-name"><strong>{item.name}</strong><small>{item.path} · GitHub source folder</small></div><StatusPill tone="ready">Source present</StatusPill><StatusPill tone={item.verifyJwt === 'true' ? 'ready' : item.verifyJwt === 'false' ? 'locked' : 'pending'}>verify_jwt: {item.verifyJwt}</StatusPill></div></article>)}</div>}
+            <div className="hq-ai-notice"><LockKeyhole size={17}/> Deployment state, runtime logs, secrets and invocation metrics are not inferred from repository files. Supabase Management API access is not currently connected to this module; function deployments and secret changes remain outside this source-only inspector.</div>
+          </div>}
           {section === 'Deployment Centre' && <VercelDiagnostics />}
 
           {section === 'Security & Logs' && <div className="hq-workspace-section"><div className="hq-info-banner"><ShieldCheck size={19}/><div><strong>Security-first operating model</strong><p>Every privileged action must be checked on the server, scoped to the founder account and written to an audit log.</p></div></div><div className="hq-feature-grid"><FeatureCard icon={KeyRound} title="Credential Vault" description="Encrypted provider credentials with restricted access."/><FeatureCard icon={History} title="Audit Log" description="Founder-scoped GitHub integration activity, including successful and failed operations." status="Live audit source"/><FeatureCard icon={ShieldCheck} title="Access Policies" description="Owner checks, least-privilege permissions and RLS review."/><FeatureCard icon={RefreshCw} title="Backup & Recovery" description="Backup verification and recovery checkpoints."/></div><div className="hq-panel-heading"><div><h3>Security audit trail</h3><p>Latest 100 recorded GitHub integration events. Secrets and access tokens are never displayed.</p></div><button className="hq-button-secondary" onClick={loadAuditLog} disabled={auditBusy}><RefreshCw size={15}/>{auditBusy ? 'Loading…' : 'Refresh log'}</button></div>{auditError && <p className="hq-error">{auditError}</p>}{auditRows.length > 0 ? <div className="hq-audit-list">{auditRows.map(row => <article className="hq-audit-row" key={row.id}><div className={`hq-audit-dot ${row.outcome}`}/><div className="hq-audit-main"><strong>{row.action.replaceAll('-', ' ')}</strong><small>{new Date(row.created_at).toLocaleString()}</small>{Object.keys(row.details ?? {}).length > 0 && <p>{Object.entries(row.details).map(([key,value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`).join(' · ')}</p>}</div><StatusPill tone={row.outcome === 'success' ? 'ready' : row.outcome === 'failed' ? 'locked' : 'pending'}>{row.outcome}</StatusPill></article>)}</div> : !auditBusy && <p className="hq-empty">No audit entries loaded. Select Refresh log to retrieve the latest activity.</p>}{auditLoadedAt && <small className="hq-muted">Updated {auditLoadedAt}</small>}<div className="hq-panel-heading"><div><h3>Database access-policy inspection</h3><p>Read-only review of Row Level Security status and policy definitions across public tables.</p></div><button className="hq-button-secondary" onClick={inspectSecurityPolicies} disabled={securityBusy}><ShieldCheck size={15}/>{securityBusy ? 'Inspecting…' : 'Inspect RLS policies'}</button></div>{securityError && <p className="hq-error">{securityError}</p>}{securityTables.length > 0 && <div className="hq-security-list">{securityTables.map(table => <article className="hq-security-row" key={`${table.schema}.${table.table_name}`}><div className="hq-security-head"><strong>{table.table_name}</strong><div><StatusPill tone={table.rls_enabled ? 'ready' : 'locked'}>{table.rls_enabled ? 'RLS enabled' : 'RLS disabled'}</StatusPill>{table.force_rls && <StatusPill tone="ready">Forced</StatusPill>}</div></div><small>{table.policies.length} {table.policies.length === 1 ? 'policy' : 'policies'}</small>{table.policies.map(policy => <div className="hq-policy-row" key={policy.name}><strong>{policy.name}</strong><span>{policy.command} · {policy.permissive} · {policy.roles.join(', ')}</span>{(policy.using || policy.with_check) && <code>{[policy.using ? `USING: ${policy.using}` : '', policy.with_check ? `CHECK: ${policy.with_check}` : ''].filter(Boolean).join(' | ')}</code>}</div>)}</article>)}</div>}{securityLoadedAt && <small className="hq-muted">Security metadata inspected {securityLoadedAt}</small>}<div className="hq-ai-notice"><LockKeyhole size={17}/> This inspector reports policy metadata only. It does not edit policies or expose application records. Destructive SQL and production changes remain approval-gated.</div></div>}
@@ -1052,7 +1110,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             {auditRows.map(row => <article className="hq-schema-table" key={row.id}><div className="hq-migration-row"><div className="hq-schema-table-icon"><ShieldCheck size={16}/></div><div className="hq-schema-table-name"><strong>{row.action} · {row.outcome}</strong><small>{new Date(row.created_at).toLocaleString()}</small><small>{JSON.stringify(row.details)}</small></div></div></article>)}
           </div>}
 
-          {!['API & Integrations', 'SQL Command Centre', 'Deployment Centre', 'System Logs'].includes(section) && moduleGuides[section] && <div className="hq-workspace-section">
+          {!['API & Integrations', 'SQL Command Centre', 'Deployment Centre', 'Edge Functions', 'AI Backend Engineer', 'System Logs'].includes(section) && moduleGuides[section] && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Server size={19}/><div><strong>{section} workspace</strong><p>{moduleGuides[section]?.purpose}</p></div></div>
             <div className="hq-db-toolbar"><div><strong>Module readiness</strong><small>{moduleGuides[section]?.status}</small></div><StatusPill tone="pending">In development</StatusPill></div>
             <div className="hq-feature-grid">{moduleGuides[section]?.tasks.map((task, index) => <FeatureCard key={task} icon={[Database, Code2, ShieldCheck, History][index % 4]} title={task} description="Planned capability in the ADEVERSE engineering control plane." status="Planned"/>)}</div>
