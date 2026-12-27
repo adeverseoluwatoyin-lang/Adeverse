@@ -13,6 +13,7 @@ type Check = { label: string; state: CheckState; detail: string; duration?: numb
 type SchemaColumn = { name: string; type: string; nullable: boolean; default_value: string | null }
 type SchemaTable = { schema: string; name: string; kind: string; columns: SchemaColumn[] }
 type MigrationRecord = { migration_id: string; file_name: string; checksum: string | null; status: string; notes: string | null; recorded_at: string }
+type AuditRecord = { id: string; action: string; outcome: 'success' | 'denied' | 'failed'; details: Record<string, unknown>; created_at: string }
 type Section = 'Overview' | 'Database Explorer' | 'Migration Centre' | 'Repository Manager' | 'AI Backend Engineer' | 'Integrations' | 'Security & Logs'
 
 const sections: { name: Section; icon: typeof Server; caption: string }[] = [
@@ -87,6 +88,10 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [migrationChecksum, setMigrationChecksum] = useState('')
   const [migrationNotes, setMigrationNotes] = useState('')
   const [migrationConfirm, setMigrationConfirm] = useState(false)
+  const [auditRows, setAuditRows] = useState<AuditRecord[]>([])
+  const [auditBusy, setAuditBusy] = useState(false)
+  const [auditError, setAuditError] = useState('')
+  const [auditLoadedAt, setAuditLoadedAt] = useState<string | null>(null)
 
   async function runDiagnostics() {
     if (busy) return
@@ -177,6 +182,20 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setMigrationLoadedAt(new Date().toLocaleString())
     } catch (error) { setMigrationError(errorMessage(error)) }
     finally { setMigrationBusy(false) }
+  }
+
+  async function loadAuditLog() {
+    if (!supabase || auditBusy) return
+    setAuditBusy(true); setAuditError('')
+    try {
+      const { data, error } = await supabase.from('backend_hq_github_audit')
+        .select('id, action, outcome, details, created_at')
+        .order('created_at', { ascending: false }).limit(100)
+      if (error) throw error
+      setAuditRows((data ?? []) as AuditRecord[])
+      setAuditLoadedAt(new Date().toLocaleString())
+    } catch (error) { setAuditError(errorMessage(error)) }
+    finally { setAuditBusy(false) }
   }
 
   async function registerAppliedMigration(event: FormEvent<HTMLFormElement>) {
@@ -477,7 +496,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             <div><div className="hq-integration-logo ai"><Bot size={21}/></div><div><strong>AI Providers</strong><p>Provider routing with OpenRouter and Groq support</p></div><StatusPill>Secure gateway pending</StatusPill></div>
           </div><div className="hq-code-preview"><div><span>SECURITY RULE</span><StatusPill tone="ready">Enforced design principle</StatusPill></div><p>Integration tokens and service-role credentials must be stored server-side. Never paste them into chat, browser code or public GitHub files.</p></div></div>}
 
-          {section === 'Security & Logs' && <div className="hq-workspace-section"><div className="hq-info-banner"><ShieldCheck size={19}/><div><strong>Security-first operating model</strong><p>Every privileged action must be checked on the server, scoped to the founder account and written to an audit log.</p></div></div><div className="hq-feature-grid"><FeatureCard icon={KeyRound} title="Credential Vault" description="Encrypted provider credentials with restricted access."/><FeatureCard icon={History} title="Audit Log" description="Who initiated an action, what changed and when."/><FeatureCard icon={ShieldCheck} title="Access Policies" description="Owner checks, least-privilege permissions and RLS review."/><FeatureCard icon={RefreshCw} title="Backup & Recovery" description="Backup verification and recovery checkpoints."/></div><div className="hq-ai-notice"><LockKeyhole size={17}/> Destructive SQL, production migrations, secret rotation and deployment changes will require explicit confirmation. Automatic rollback will never be assumed safe.</div></div>}
+          {section === 'Security & Logs' && <div className="hq-workspace-section"><div className="hq-info-banner"><ShieldCheck size={19}/><div><strong>Security-first operating model</strong><p>Every privileged action must be checked on the server, scoped to the founder account and written to an audit log.</p></div></div><div className="hq-feature-grid"><FeatureCard icon={KeyRound} title="Credential Vault" description="Encrypted provider credentials with restricted access."/><FeatureCard icon={History} title="Audit Log" description="Founder-scoped GitHub integration activity, including successful and failed operations." status="Live audit source"/><FeatureCard icon={ShieldCheck} title="Access Policies" description="Owner checks, least-privilege permissions and RLS review."/><FeatureCard icon={RefreshCw} title="Backup & Recovery" description="Backup verification and recovery checkpoints."/></div><div className="hq-panel-heading"><div><h3>Security audit trail</h3><p>Latest 100 recorded GitHub integration events. Secrets and access tokens are never displayed.</p></div><button className="hq-button-secondary" onClick={loadAuditLog} disabled={auditBusy}><RefreshCw size={15}/>{auditBusy ? 'Loading…' : 'Refresh log'}</button></div>{auditError && <p className="hq-error">{auditError}</p>}{auditRows.length > 0 ? <div className="hq-audit-list">{auditRows.map(row => <article className="hq-audit-row" key={row.id}><div className={`hq-audit-dot ${row.outcome}`}/><div className="hq-audit-main"><strong>{row.action.replaceAll('-', ' ')}</strong><small>{new Date(row.created_at).toLocaleString()}</small>{Object.keys(row.details ?? {}).length > 0 && <p>{Object.entries(row.details).map(([key,value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`).join(' · ')}</p>}</div><StatusPill tone={row.outcome === 'success' ? 'ready' : row.outcome === 'failed' ? 'locked' : 'pending'}>{row.outcome}</StatusPill></article>)}</div> : !auditBusy && <p className="hq-empty">No audit entries loaded. Select Refresh log to retrieve the latest activity.</p>}{auditLoadedAt && <small className="hq-muted">Updated {auditLoadedAt}</small>}<div className="hq-ai-notice"><LockKeyhole size={17}/> Destructive SQL, production migrations, secret rotation and deployment changes require explicit confirmation. Automatic rollback is never assumed safe.</div></div>}
 
           {checks.length > 0 && <div className="backend-results hq-diagnostics"><div className="backend-results-heading"><h3>Latest diagnostic results</h3><div className="backend-summary"><span className="summary-good">{passed} passed</span><span className="summary-alert">{failed} failed</span><span>{warnings} warnings</span></div></div>{checks.map(item => <div className="backend-result" key={item.label}><div className="backend-result-main"><div className={`backend-status-icon status-${item.state.toLowerCase()}`}><StatusIcon state={item.state}/></div><div><strong>{item.label}</strong><p>{item.detail}</p>{item.duration !== undefined && <small>{item.duration} ms response time</small>}</div></div><span className={`result-${item.state.toLowerCase()}`}>{item.state}</span></div>)}{lastRun && <p className="backend-last-run"><Activity size={13}/> Last checked: {lastRun}</p>}</div>}
           <footer className="hq-footer"><LockKeyhole size={14}/> Private founder workspace · No unrestricted SQL · No secrets in the browser <span>PHASE 01 FOUNDATION</span></footer>
