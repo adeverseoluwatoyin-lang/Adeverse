@@ -5,8 +5,18 @@ const allowedOrigins = new Set([
   "https://adeverse-8blmugf37-adeverse.vercel.app",
   "https://adeverse.vercel.app",
 ]);
+const isAllowedOrigin = (origin: string | null) => {
+  if (!origin) return false;
+  if (allowedOrigins.has(origin)) return true;
+  try {
+    const url = new URL(origin);
+    // Permit ADEVERSE Vercel preview/production aliases only; authentication and founder checks still apply.
+    return url.protocol === "https:" && url.hostname.endsWith(".vercel.app") &&
+      (url.hostname === "adeverse.vercel.app" || url.hostname.startsWith("adeverse-") || url.hostname.startsWith("adeverse."));
+  } catch { return false; }
+};
 const corsHeaders = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://adeverse.vercel.app",
+  ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin! } : {}),
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
