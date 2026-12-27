@@ -16,7 +16,6 @@ create index if not exists backend_hq_sql_reviews_owner_created_idx
   on public.backend_hq_sql_reviews (owner_user_id, created_at desc);
 
 alter table public.backend_hq_sql_reviews enable row level security;
-alter table public.backend_hq_sql_reviews force row level security;
 
 revoke all on public.backend_hq_sql_reviews from anon, authenticated;
 grant select on public.backend_hq_sql_reviews to authenticated;
