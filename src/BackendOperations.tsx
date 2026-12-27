@@ -15,6 +15,7 @@ type SchemaTable = { schema: string; name: string; kind: string; columns: Schema
 type MigrationRecord = { migration_id: string; file_name: string; checksum: string | null; status: string; notes: string | null; recorded_at: string }
 type AuditRecord = { id: string; action: string; outcome: 'success' | 'denied' | 'failed'; details: Record<string, unknown>; created_at: string }
 type SecurityTable = { schema: string; table_name: string; rls_enabled: boolean; force_rls: boolean; policies: { name: string; command: string; permissive: string; roles: string[]; using: string | null; with_check: string | null }[] }
+type VercelDeployment = { id: string; name: string; url: string | null; state: string; target: string | null; created_at: string | null; meta: { commit_sha: string | null; commit_message: string | null; branch: string | null } }
 type Section = 'Overview' | 'Database Explorer' | 'Migration Centre' | 'Repository Manager' | 'AI Backend Engineer' | 'Integrations' | 'Security & Logs'
 
 const sections: { name: Section; icon: typeof Server; caption: string }[] = [
@@ -97,6 +98,10 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [securityBusy, setSecurityBusy] = useState(false)
   const [securityError, setSecurityError] = useState('')
   const [securityLoadedAt, setSecurityLoadedAt] = useState<string | null>(null)
+  const [vercelDeployments, setVercelDeployments] = useState<VercelDeployment[]>([])
+  const [vercelBusy, setVercelBusy] = useState(false)
+  const [vercelError, setVercelError] = useState('')
+  const [vercelLoadedAt, setVercelLoadedAt] = useState<string | null>(null)
 
   async function runDiagnostics() {
     if (busy) return
@@ -187,6 +192,19 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setMigrationLoadedAt(new Date().toLocaleString())
     } catch (error) { setMigrationError(errorMessage(error)) }
     finally { setMigrationBusy(false) }
+  }
+
+  async function loadVercelDeployments() {
+    if (!supabase || vercelBusy) return
+    setVercelBusy(true); setVercelError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('adeverse-vercel-monitor', { body: {} })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setVercelDeployments((data?.deployments ?? []) as VercelDeployment[])
+      setVercelLoadedAt(new Date().toLocaleString())
+    } catch (error) { setVercelError(errorMessage(error)) }
+    finally { setVercelBusy(false) }
   }
 
   async function inspectSecurityPolicies() {
@@ -510,7 +528,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           {section === 'Integrations' && <div className="hq-workspace-section"><div className="hq-integration-list">
             <div><div className="hq-integration-logo supa">S</div><div><strong>Supabase</strong><p>Authentication and current project connectivity</p></div><StatusPill tone={hasSupabaseConfig ? 'ready' : 'pending'}>{hasSupabaseConfig ? 'Configured' : 'Not configured'}</StatusPill></div>
             <div><div className="hq-integration-logo git"><Github size={21}/></div><div><strong>GitHub</strong><p>Repository browsing, branches, commits and file changes</p></div><StatusPill>Authorisation required</StatusPill></div>
-            <div><div className="hq-integration-logo vercel">▲</div><div><strong>Vercel</strong><p>Build status, deployment history, domains and logs</p></div><StatusPill>Authorisation required</StatusPill></div>
+            <div><div className="hq-integration-logo vercel">▲</div><div className="hq-integration-copy"><strong>Vercel</strong><p>Live deployment history and production build state through a server-side token.</p><button className="hq-button-secondary" onClick={loadVercelDeployments} disabled={vercelBusy}><RefreshCw size={14}/>{vercelBusy ? 'Loading deployments…' : 'Load latest deployments'}</button></div><StatusPill tone={vercelLoadedAt ? 'ready' : 'pending'}>{vercelLoadedAt ? 'Connected' : 'Secrets required'}</StatusPill></div>{vercelError && <p className="hq-error">{vercelError}</p>}{vercelDeployments.length > 0 && <div className="hq-deployment-list">{vercelDeployments.map(item => <article className="hq-deployment-row" key={item.id}><div><strong>{item.name}</strong><small>{item.meta.branch || 'Branch unavailable'} · {item.created_at ? new Date(item.created_at).toLocaleString() : 'Date unavailable'}</small>{item.meta.commit_message && <p>{item.meta.commit_message}</p>}</div><div className="hq-deployment-status"><StatusPill tone={/READY|ERROR|CANCELED/.test(item.state.toUpperCase()) ? (item.state.toUpperCase() === 'READY' ? 'ready' : 'locked') : 'pending'}>{item.state}</StatusPill>{item.url && <a href={item.url} target="_blank" rel="noreferrer">Open deployment</a>}</div></article>)}</div>}{vercelLoadedAt && <small className="hq-muted">Retrieved {vercelLoadedAt}</small>}
             <div><div className="hq-integration-logo ai"><Bot size={21}/></div><div><strong>AI Providers</strong><p>Provider routing with OpenRouter and Groq support</p></div><StatusPill>Secure gateway pending</StatusPill></div>
           </div><div className="hq-code-preview"><div><span>SECURITY RULE</span><StatusPill tone="ready">Enforced design principle</StatusPill></div><p>Integration tokens and service-role credentials must be stored server-side. Never paste them into chat, browser code or public GitHub files.</p></div></div>}
 
