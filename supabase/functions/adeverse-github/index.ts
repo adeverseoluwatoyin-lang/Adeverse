@@ -142,7 +142,13 @@ Deno.serve(async (req) => {
     return json({ error: "Founder authorisation required." }, 403);
   }
 
-  let body: { action?: string; installation_id?: number };
+  let body: {
+    action?: string;
+    installation_id?: number;
+    repository_full_name?: string;
+    path?: string;
+    ref?: string;
+  };
   try {
     body = await req.json();
   } catch {
@@ -150,8 +156,26 @@ Deno.serve(async (req) => {
   }
 
   const action = body.action;
-  if (!["link-installation", "list-repositories", "disconnect"].includes(action ?? "")) {
+  const supportedActions = [
+    "link-installation",
+    "list-repositories",
+    "list-files",
+    "read-file",
+    "disconnect",
+  ];
+  if (!supportedActions.includes(action ?? "")) {
     return json({ error: "Unsupported GitHub action." }, 400);
+  }
+
+  const repositoryFullName = (body.repository_full_name ?? "").trim();
+  const repoMatch = repositoryFullName.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+  if ((action === "list-files" || action === "read-file") && !repoMatch) {
+    return json({ error: "Provide a valid repository in owner/repository format." }, 400);
+  }
+
+  const requestedPath = (body.path ?? "").trim().replace(/^\/+|\/+$/g, "");
+  if (requestedPath.split("/").some((part) => part === "." || part === "..")) {
+    return json({ error: "The requested repository path is invalid." }, 400);
   }
 
   let installationId = Number(body.installation_id);
@@ -160,7 +184,7 @@ Deno.serve(async (req) => {
     return json({ error: "A valid GitHub installation ID is required." }, 400);
   }
 
-  if (action === "list-repositories" || action === "disconnect") {
+  if (["list-repositories", "list-files", "read-file", "disconnect"].includes(action ?? "")) {
     const { data: linked, error } = await admin
       .from("backend_hq_github_installations")
       .select("installation_id")
@@ -228,6 +252,84 @@ Deno.serve(async (req) => {
       appJwt,
       "POST",
     );
+    if (action === "list-files" || action === "read-file") {
+      const repositoryIndex = await githubRequest(
+        "/installation/repositories?per_page=100",
+        tokenData.token,
+      );
+      const authorisedRepository = (repositoryIndex.repositories ?? []).find(
+        (repo: any) => repo.full_name?.toLowerCase() === repositoryFullName.toLowerCase(),
+      );
+      if (!authorisedRepository) {
+        return json({ error: "This repository is not included in the GitHub App installation. Add it in GitHub App settings first." }, 403);
+      }
+
+      const [owner, repoName] = repoMatch!;
+      const safePath = requestedPath
+        ? "/" + requestedPath.split("/").map(encodeURIComponent).join("/")
+        : "";
+      const refQuery = body.ref?.trim()
+        ? `?ref=${encodeURIComponent(body.ref.trim())}`
+        : "";
+      const resource = await githubRequest(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}/contents${safePath}${refQuery}`,
+        tokenData.token,
+      );
+
+      if (action === "list-files") {
+        if (!Array.isArray(resource)) {
+          return json({ error: "The selected path is a file, not a directory." }, 400);
+        }
+        const { error: auditError } = await admin.from("backend_hq_github_audit").insert({
+          owner_id: user.id,
+          installation_id: installationId,
+          action: "list-files",
+          outcome: "success",
+          details: { repository: repositoryFullName, path: requestedPath || "/" },
+        });
+        if (auditError) console.error("GitHub audit insert failed", auditError.message);
+        return json({
+          repository: repositoryFullName,
+          path: requestedPath || "/",
+          entries: resource.map((entry: any) => ({
+            name: entry.name,
+            path: entry.path,
+            type: entry.type,
+            size: entry.size,
+            sha: entry.sha,
+            html_url: entry.html_url,
+          })),
+        });
+      }
+
+      if (Array.isArray(resource) || resource.type !== "file") {
+        return json({ error: "The requested path is not a file." }, 400);
+      }
+      if (resource.encoding !== "base64" || typeof resource.content !== "string") {
+        return json({ error: "GitHub did not return a readable text file. Large or binary files are not supported in this viewer." }, 415);
+      }
+      const binary = atob(resource.content.replace(/\s/g, ""));
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const textContent = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+
+      const { error: auditError } = await admin.from("backend_hq_github_audit").insert({
+        owner_id: user.id,
+        installation_id: installationId,
+        action: "read-file",
+        outcome: "success",
+        details: { repository: repositoryFullName, path: requestedPath },
+      });
+      if (auditError) console.error("GitHub audit insert failed", auditError.message);
+      return json({
+        repository: repositoryFullName,
+        path: resource.path,
+        name: resource.name,
+        size: resource.size,
+        sha: resource.sha,
+        content: textContent,
+      });
+    }
+
     const repositories = await githubRequest(
       "/installation/repositories?per_page=100",
       tokenData.token,
