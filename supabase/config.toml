@@ -37,3 +37,6 @@ verify_jwt = true
 
 [functions.adeverse-ai-sql-writer]
 verify_jwt = true
+
+[functions.adeverse-ai-provider-status]
+verify_jwt = true
