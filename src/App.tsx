@@ -99,6 +99,7 @@ function App() {
   const [guestInvitations, setGuestInvitations] = useState<GuestInvitation[]>([])
   const [guestBusy, setGuestBusy] = useState(false)
   const [guestMessage, setGuestMessage] = useState('')
+  const [guestShareLink, setGuestShareLink] = useState('')
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('adeverse-theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
   })
@@ -167,26 +168,39 @@ function App() {
       created_by: (await supabase.auth.getUser()).data.user?.id,
     })
     if (error) setGuestMessage(`Could not save invitation: ${error.message}`)
-    else { setGuestEmail(''); setGuestDepartments([]); setGuestMessage('Invitation draft saved. Sending and guest access activation will be enabled after the secure invitation service and guest permissions are completed.'); await loadGuestInvitations() }
+    else { setGuestEmail(''); setGuestDepartments([]); setGuestMessage('Invitation draft saved. Generate its secure shareable link below.'); await loadGuestInvitations() }
     setGuestBusy(false)
   }
 
-  async function sendGuestInvitation(invitationId: string) {
-    if (!supabase) return
+  async function generateGuestInvitationLink(invitationId: string) {
+    if (!supabase || guestBusy) return
     setGuestBusy(true)
     setGuestMessage('')
-    const { data, error } = await supabase.functions.invoke('send-guest-invitation', {
-      body: { invitation_id: invitationId },
-    })
-    if (error) {
-      setGuestMessage(`Could not send invitation: ${error.message}. Deploy the Edge Function and configure the email provider before retrying.`)
-    } else if (data?.error) {
-      setGuestMessage(`Invitation was not sent: ${data.error}`)
-    } else {
-      setGuestMessage(`Invitation email sent to ${data?.email ?? 'the guest'}.`)
+    setGuestShareLink('')
+    try {
+      const { data, error } = await supabase.functions.invoke('create-guest-invitation-link', {
+        body: { invitation_id: invitationId },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setGuestShareLink(String(data.invitation_link || ''))
+      setGuestMessage('Your secure invitation link is ready. Copy it and share it privately with the invited person.')
       await loadGuestInvitations()
+    } catch (error) {
+      setGuestMessage(`Could not generate invitation link: ${error instanceof Error ? error.message : 'Unexpected error'}`)
+    } finally {
+      setGuestBusy(false)
     }
-    setGuestBusy(false)
+  }
+
+  async function copyGuestInvitationLink() {
+    if (!guestShareLink) return
+    try {
+      await navigator.clipboard.writeText(guestShareLink)
+      setGuestMessage('Invitation link copied. You can now paste it into WhatsApp or another private channel.')
+    } catch {
+      setGuestMessage('Copy was blocked by this browser. Select and copy the invitation link below.')
+    }
   }
 
   const guestSpaceOptions = ['Personal Executive Office','Academic Director’s Office','GPA & CGPA Centre','Islamic Centre','Personal Gallery','ADEVERSE AI Intelligence','Learning Academy','Science & Research Centre','A&S Creations HQ','Tiling Simulator & Virtual Tiling Career','Entertainment Complex']
@@ -255,14 +269,15 @@ function App() {
         <div className="guest-safety"><ShieldCheck size={17}/><span>Your private gallery, personal AI conversations, academic records, documents, finances and spiritual journal remain private by default.</span></div>
         <form className="guest-form" onSubmit={createGuestInvitation}>
           <label>Guest email<input type="email" required value={guestEmail} onChange={e=>setGuestEmail(e.target.value)} placeholder="friend@example.com"/></label>
-          <div className="guest-form-row"><label>Access level<select value={guestLevel} onChange={e=>setGuestLevel(e.target.value)}><option value="explorer">Explorer</option><option value="visitor">Visitor</option><option value="collaborator">Collaborator</option><option value="special_guest">Special Guest</option></select></label><label>Draft expiry<select value={guestExpiry} onChange={e=>setGuestExpiry(e.target.value)}><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label></div>
+          <div className="guest-form-row"><label>Access level<select value={guestLevel} onChange={e=>setGuestLevel(e.target.value)}><option value="explorer">Explorer</option><option value="visitor">Visitor</option><option value="collaborator">Collaborator</option><option value="special_guest">Special Guest</option></select></label><label>Access duration<select value={guestExpiry} onChange={e=>setGuestExpiry(e.target.value)}><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label></div>
           <fieldset><legend>Spaces being considered for access</legend><div className="guest-space-grid">{guestSpaceOptions.map(space=><label key={space}><input type="checkbox" checked={guestDepartments.includes(space)} onChange={e=>setGuestDepartments(old=>e.target.checked?[...old,space]:old.filter(x=>x!==space))}/>{space}</label>)}</div></fieldset>
           <button className="backend-run" disabled={guestBusy}><UserPlus size={16}/>{guestBusy?'Saving…':'Save invitation draft'}</button>
         </form>
         {guestMessage && <div className="guest-message" role="status">{guestMessage}</div>}
+        {guestShareLink && <div className="guest-share-card"><strong>Invitation link · share privately</strong><input aria-label="Generated invitation link" readOnly value={guestShareLink}/><button type="button" className="guest-send" onClick={()=>void copyGuestInvitationLink()}><Mail size={14}/>Copy invitation link</button><small>This link can be accepted once, by the invited email address, before its expiry date.</small></div>}
         <div className="guest-list-head"><h3>Invitation records</h3><button className="guest-refresh" onClick={()=>void loadGuestInvitations()} disabled={guestBusy}>Refresh</button></div>
-        {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small>{inv.status==='draft' && <button className="guest-send" disabled={guestBusy || !inv.allowed_departments?.length || new Date(inv.expires_at).getTime()<=Date.now()} onClick={()=>void sendGuestInvitation(inv.id)}><Mail size={14}/>{guestBusy?'Working…':'Send invitation'}</button>}</div></article>)}</div>}
-        <div className="guest-notice"><strong>Secure rollout:</strong> Invitation drafts are stored securely. Sending uses the protected Supabase Edge Function and becomes operational after deployment and email-provider configuration. Guest sign-in and department-level enforcement remain locked until the acceptance flow is completed and tested.</div>
+        {guestInvitations.length===0 ? <div className="guest-empty">{guestBusy?'Loading invitation records…':'No invitation drafts yet.'}</div> : <div className="guest-list">{guestInvitations.map(inv=><article className="guest-item" key={inv.id}><div className="guest-item-icon"><Mail size={16}/></div><div className="guest-item-main"><strong>{inv.invited_email}</strong><span>{inv.access_level.replace('_',' ')} · {inv.allowed_departments.length?inv.allowed_departments.join(', '):'No department selected'}</span><small><Clock3 size={12}/> Expires {new Date(inv.expires_at).toLocaleDateString()} · {inv.status}</small>{inv.status==='draft' && <button className="guest-send" disabled={guestBusy || !inv.allowed_departments?.length || new Date(inv.expires_at).getTime()<=Date.now()} onClick={()=>void generateGuestInvitationLink(inv.id)}><UserPlus size={14}/>{guestBusy?'Generating…':'Generate shareable link'}</button>}</div></article>)}</div>}
+        <div className="guest-notice"><strong>Secure invitations:</strong> Links are single-use, tied to the invited email address, expire automatically, and grant only the departments selected above. Resend is not required. Department access remains limited to spaces with explicit guest-access enforcement.</div>
       </section></div>}
       {faceUnlockOpen && <FaceUnlockManager onClose={() => setFaceUnlockOpen(false)} />}
       {universeOpen && <VirtualUniverse onClose={() => {setUniverseOpen(false);setActive('Overview')}} />}
