@@ -193,6 +193,9 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [diagnosticHistory, setDiagnosticHistory] = useState<{ id: string; overall_status: string; passed_count: number; warning_count: number; failed_count: number; skipped_count: number; checks: Check[]; created_at: string }[]>([])
   const [diagnosticHistoryBusy, setDiagnosticHistoryBusy] = useState(false)
   const [diagnosticHistoryError, setDiagnosticHistoryError] = useState('')
+  const [sqlReviewSaving, setSqlReviewSaving] = useState(false)
+  const [sqlReviewReceipt, setSqlReviewReceipt] = useState('')
+  const [sqlReviewError, setSqlReviewError] = useState('')
 
   async function runDiagnostics() {
     if (busy) return
@@ -309,6 +312,26 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       setSecurityLoadedAt(new Date().toLocaleString())
     } catch (error) { setSecurityError(errorMessage(error)) }
     finally { setSecurityBusy(false) }
+  }
+
+  async function saveSqlReviewReceipt() {
+    if (!supabase || !sqlAnalysis || sqlReviewSaving) return
+    setSqlReviewSaving(true); setSqlReviewError(''); setSqlReviewReceipt('')
+    try {
+      if (!globalThis.crypto?.subtle) throw new Error('Secure browser cryptography is unavailable in this session.')
+      const bytes = new TextEncoder().encode(sqlDraft)
+      const digest = await crypto.subtle.digest('SHA-256', bytes)
+      const fingerprint = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, '0')).join('')
+      const { data, error } = await supabase.rpc('backend_hq_record_sql_review', {
+        p_draft_sha256: fingerprint,
+        p_statement_count: sqlAnalysis.statements,
+        p_risk_level: sqlAnalysis.risk,
+        p_findings: sqlAnalysis.findings,
+      })
+      if (error) throw error
+      setSqlReviewReceipt(String(data))
+    } catch (error) { setSqlReviewError(errorMessage(error)) }
+    finally { setSqlReviewSaving(false) }
   }
 
   async function loadDiagnosticHistory() {
@@ -659,6 +682,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               <div className="hq-sql-type-list">{sqlAnalysis.statementTypes.map((type, index) => <span key={index}>Statement {index + 1}: {type}</span>)}</div>
               {sqlAnalysis.findings.length > 0 ? <ul className="hq-sql-findings">{sqlAnalysis.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul> : <p className="hq-notice">No obvious high-risk patterns were detected by the local checks. Human review is still required.</p>}
             </div>}
+            {sqlAnalysis && <div className="hq-sql-receipt-panel"><button type="button" onClick={saveSqlReviewReceipt} disabled={sqlReviewSaving || !hasSupabaseConfig}>{sqlReviewSaving ? 'Saving review receipt…' : 'Save private review receipt'}</button><span>Stores a SHA-256 fingerprint and review metadata only. Your SQL text is not uploaded.</span>{sqlReviewReceipt && <small>Receipt saved: {sqlReviewReceipt}</small>}{sqlReviewError && <div className="hq-db-error"><AlertTriangle size={15}/><span>{sqlReviewError}</span></div>}</div>}
             <div className="hq-ai-notice"><LockKeyhole size={17}/>Production execution is disabled. The next backend phase must add a server-side allowlist, transaction controls, statement timeout, schema impact preview, owner re-authentication, approval receipt and immutable audit event before any write can be enabled.</div>
           </div>}
 
