@@ -1,12 +1,21 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const allowedOrigins = new Set([
+  "https://adeverse-git-main-adeverse.vercel.app",
+  "https://adeverse-8blmugf37-adeverse.vercel.app",
+  "https://adeverse.vercel.app",
+]);
+function corsFor(req: Request) {
+  const origin = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "null",
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+}
+const json = (body: unknown, req: Request, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsFor(req), "Content-Type": "application/json" } });
 
 function b64url(value: Uint8Array | string): string {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
@@ -70,49 +79,58 @@ async function gh(path: string, token: string, method = "GET", body?: unknown) {
 }
 
 Deno.serve(async req => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, req, 405);
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), appId = Deno.env.get("GITHUB_APP_ID");
   const privateKey = Deno.env.get("GITHUB_APP_PRIVATE_KEY");
-  if (!url || !anon || !service || !appId || !privateKey) return json({ error: "Writer configuration is incomplete." }, 503);
+  if (!url || !anon || !service || !appId || !privateKey) return json({ error: "Writer configuration is incomplete." }, req, 503);
   const authorization = req.headers.get("Authorization");
-  if (!authorization) return json({ error: "Sign in first." }, 401);
+  if (!authorization) return json({ error: "Sign in first." }, req, 401);
   const userClient = createClient(url, anon, { global: { headers: { Authorization: authorization } } });
   const { data: { user }, error: authError } = await userClient.auth.getUser();
-  if (authError || !user) return json({ error: "Your ADEVERSE session is invalid." }, 401);
+  if (authError || !user) return json({ error: "Your ADEVERSE session is invalid." }, req, 401);
   const admin = createClient(url, service);
   const { data: access } = await admin.from("app_access").select("role").eq("user_id", user.id).maybeSingle();
-  if (access?.role !== "owner") return json({ error: "Founder authorisation required." }, 403);
+  if (access?.role !== "owner") return json({ error: "Founder authorisation required." }, req, 403);
 
   let body: { action?: string; repository_full_name?: string; branch?: string; base_branch?: string;
     path?: string; content?: string; message?: string; sha?: string; confirm?: boolean };
-  try { body = await req.json(); } catch { return json({ error: "Request body must be valid JSON." }, 400); }
+  try { body = await req.json(); } catch { return json({ error: "Request body must be valid JSON." }, req, 400); }
   const action = body.action ?? "";
-  if (!["create-branch", "create-file", "update-file"].includes(action)) return json({ error: "Unsupported write action." }, 400);
-  if (body.confirm !== true) return json({ error: "Explicit confirmation is required for every repository write." }, 400);
+  if (!["create-branch", "create-file", "update-file"].includes(action)) return json({ error: "Unsupported write action." }, req, 400);
+  if (body.confirm !== true) return json({ error: "Explicit confirmation is required for every repository write." }, req, 400);
   const fullName = (body.repository_full_name ?? "").trim();
   const match = fullName.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
-  if (!match) return json({ error: "Repository must use owner/repository format." }, 400);
+  if (!match) return json({ error: "Repository must use owner/repository format." }, req, 400);
   const branch = (body.branch ?? "").trim();
   const [owner, repo] = match;
   const safePath = (body.path ?? "").trim().replace(/^\/+|\/+$/g, "");
-  if (action !== "create-branch" && (!safePath || safePath.split("/").some(p => p === "." || p === ".."))) {
-    return json({ error: "A valid repository file path is required." }, 400);
+  if (action !== "create-branch" && (!safePath || safePath.split("/").some(p => !p || p === "." || p === ".." || p.startsWith(".git")))) {
+    return json({ error: "A valid repository file path is required." }, req, 400);
+  }
+  if (!/^[A-Za-z0-9._/-]{1,180}$/.test(branch) || branch.includes("..") || branch.startsWith("/") || branch.endsWith("/") || branch.includes("//")) {
+    return json({ error: "Branch name contains unsupported characters or path segments." }, req, 400);
+  }
+  if (action !== "create-branch" && new TextEncoder().encode(body.content ?? "").length > 300000) {
+    return json({ error: "File content exceeds the 300 KB write limit." }, req, 413);
+  }
+  if (action === "create-branch" && (!/^[A-Za-z0-9._/-]{1,180}$/.test(body.base_branch ?? "") || (body.base_branch ?? "").includes(".."))) {
+    return json({ error: "Base branch name is invalid." }, req, 400);
   }
   if (action !== "create-branch" && (!branch || !body.message?.trim() || typeof body.content !== "string")) {
-    return json({ error: "A target branch, commit message and file content are required." }, 400);
+    return json({ error: "A target branch, commit message and file content are required." }, req, 400);
   }
-  if (action === "update-file" && !body.sha) return json({ error: "Current file SHA is required to prevent overwriting newer changes." }, 400);
-  if (action === "create-branch" && (!branch || !body.base_branch?.trim())) return json({ error: "New branch name and base branch are required." }, 400);
-  if (branch === "main" || branch === "master") return json({ error: "Direct writes to main/master are disabled. Create a feature branch first." }, 403);
+  if (action === "update-file" && !body.sha) return json({ error: "Current file SHA is required to prevent overwriting newer changes." }, req, 400);
+  if (action === "create-branch" && (!branch || !body.base_branch?.trim())) return json({ error: "New branch name and base branch are required." }, req, 400);
+  if (branch === "main" || branch === "master") return json({ error: "Direct writes to main/master are disabled. Create a feature branch first." }, req, 403);
 
   let installationId: number | null = null;
   try {
     const { data: installation, error } = await admin.from("backend_hq_github_installations")
       .select("installation_id").eq("owner_id", user.id).maybeSingle();
     if (error) throw error;
-    if (!installation) return json({ error: "Connect a GitHub App installation first." }, 404);
+    if (!installation) return json({ error: "Connect a GitHub App installation first." }, req, 404);
     installationId = Number(installation.installation_id);
     const jwt = await appJwt(appId, privateKey);
     const tokenRes = await fetch("https://api.github.com/app/installations/" + installationId + "/access_tokens", {
@@ -126,12 +144,12 @@ Deno.serve(async req => {
     const token = tokenData.token;
     const installed = await gh("/installation/repositories?per_page=100", token);
     if (!(installed.repositories ?? []).some((r: any) => r.full_name?.toLowerCase() === fullName.toLowerCase())) {
-      return json({ error: "This repository is not included in the connected GitHub App installation." }, 403);
+      return json({ error: "This repository is not included in the connected GitHub App installation." }, req, 403);
     }
     const repoInfo = await gh("/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), token);
     const defaultBranch = repoInfo.default_branch as string;
     if (action !== "create-branch" && branch === defaultBranch) {
-      return json({ error: "Writes to the repository default branch are disabled. Use a separate feature branch." }, 403);
+      return json({ error: "Writes to the repository default branch are disabled. Use a separate feature branch." }, req, 403);
     }
 
     let result: unknown;
@@ -157,7 +175,7 @@ Deno.serve(async req => {
       owner_id: user.id, installation_id: installationId, action: "writer-" + action, outcome: "success",
       details: { repository: fullName, branch, path: safePath || null, commit_sha: commitSha, default_branch_protected: true },
     });
-    return json({ success: true, action, repository: fullName, branch, path: safePath || null, commit_sha: commitSha });
+    return json({ success: true, action, repository: fullName, branch, path: safePath || null, commit_sha: commitSha }, req);
   } catch (error) {
     const message = error instanceof Error ? error.message : "GitHub write operation failed.";
     if (installationId) await admin.from("backend_hq_github_audit").insert({
@@ -165,6 +183,6 @@ Deno.serve(async req => {
       details: { repository: fullName, branch: branch || null, path: safePath || null, error: message },
     });
     console.error("ADEVERSE GitHub writer error:", message);
-    return json({ error: message }, 502);
+    return json({ error: message }, req, 502);
   }
 });
