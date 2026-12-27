@@ -34,8 +34,33 @@ jobs:
           npx cap init "IYCON Template Headquarters" "org.iycon.templateheadquarters" --web-dir dist
           npx cap add android
           npx cap sync android
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Cache Android Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: iycon-android-gradle-${{ runner.os }}-${{ hashFiles('apps/iycon-template-headquarters/package.json') }}
+          restore-keys: |
+            iycon-android-gradle-${{ runner.os }}-
+      - name: Build debug APK with dependency retry
+        shell: bash
+        run: |
+          cd android
+          chmod +x gradlew
+          for attempt in 1 2 3 4; do
+            echo "Android build attempt ${attempt}/4"
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency resolution may be rate-limited. Retrying in ${delay}s..."
+              sleep "$delay"
+            fi
+          done
+          echo "Android build failed after four attempts."
+          exit 1
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
