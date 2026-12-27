@@ -20,3 +20,6 @@ verify_jwt = true
 
 [functions.adeverse-sdo-gateway]
 verify_jwt = true
+
+[functions.adeverse-github]
+verify_jwt = true
