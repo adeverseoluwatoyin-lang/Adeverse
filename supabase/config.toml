@@ -40,3 +40,6 @@ verify_jwt = true
 
 [functions.adeverse-ai-provider-status]
 verify_jwt = true
+
+[functions.adeverse-vercel-diagnostics]
+verify_jwt = true
