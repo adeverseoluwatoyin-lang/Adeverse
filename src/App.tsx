@@ -94,7 +94,8 @@ function App() {
   const [faceUnlockOpen, setFaceUnlockOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
   const [guestLevel, setGuestLevel] = useState('explorer')
-  const [guestExpiry, setGuestExpiry] = useState('7')
+  const [guestExpiryAmount, setGuestExpiryAmount] = useState('7')
+  const [guestExpiryUnit, setGuestExpiryUnit] = useState<'hours' | 'days'>('days')
   const [guestDepartments, setGuestDepartments] = useState<string[]>([])
   const [guestInvitations, setGuestInvitations] = useState<GuestInvitation[]>([])
   const [guestBusy, setGuestBusy] = useState(false)
@@ -158,7 +159,15 @@ function App() {
     event.preventDefault()
     if (!supabase) return
     setGuestBusy(true); setGuestMessage('')
-    const expires = new Date(Date.now() + Number(guestExpiry) * 24 * 60 * 60 * 1000).toISOString()
+    const amount = Number(guestExpiryAmount)
+    const maximum = guestExpiryUnit === 'days' ? 365 : 8760
+    if (!Number.isInteger(amount) || amount < 1 || amount > maximum) {
+      setGuestMessage(`Enter a whole number between 1 and ${maximum} ${guestExpiryUnit}.`)
+      setGuestBusy(false)
+      return
+    }
+    const durationMs = amount * (guestExpiryUnit === 'days' ? 24 * 60 * 60 * 1000 : 60 * 60 * 1000)
+    const expires = new Date(Date.now() + durationMs).toISOString()
     const { error } = await supabase.from('guest_invitations').insert({
       invited_email: guestEmail.trim().toLowerCase(),
       access_level: guestLevel,
@@ -269,7 +278,7 @@ function App() {
         <div className="guest-safety"><ShieldCheck size={17}/><span>Your private gallery, personal AI conversations, academic records, documents, finances and spiritual journal remain private by default.</span></div>
         <form className="guest-form" onSubmit={createGuestInvitation}>
           <label>Guest email<input type="email" required value={guestEmail} onChange={e=>setGuestEmail(e.target.value)} placeholder="friend@example.com"/></label>
-          <div className="guest-form-row"><label>Access level<select value={guestLevel} onChange={e=>setGuestLevel(e.target.value)}><option value="explorer">Explorer</option><option value="visitor">Visitor</option><option value="collaborator">Collaborator</option><option value="special_guest">Special Guest</option></select></label><label>Access duration<select value={guestExpiry} onChange={e=>setGuestExpiry(e.target.value)}><option value="1">1 day</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label></div>
+          <div className="guest-form-row"><label>Access level<select value={guestLevel} onChange={e=>setGuestLevel(e.target.value)}><option value="explorer">Explorer</option><option value="visitor">Visitor</option><option value="collaborator">Collaborator</option><option value="special_guest">Special Guest</option></select></label><label>Access duration<div className="guest-duration-control"><input type="number" min="1" max={guestExpiryUnit==='days'?365:8760} step="1" required value={guestExpiryAmount} onChange={e=>setGuestExpiryAmount(e.target.value)} aria-label="Access duration amount" placeholder="Enter duration"/><select value={guestExpiryUnit} onChange={e=>setGuestExpiryUnit(e.target.value as 'hours'|'days')} aria-label="Access duration unit"><option value="hours">Hours</option><option value="days">Days</option></select></div><small>Enter any whole number: 1–8760 hours or 1–365 days.</small></label></div>
           <fieldset><legend>Spaces being considered for access</legend><div className="guest-space-grid">{guestSpaceOptions.map(space=><label key={space}><input type="checkbox" checked={guestDepartments.includes(space)} onChange={e=>setGuestDepartments(old=>e.target.checked?[...old,space]:old.filter(x=>x!==space))}/>{space}</label>)}</div></fieldset>
           <button className="backend-run" disabled={guestBusy}><UserPlus size={16}/>{guestBusy?'Saving…':'Save invitation draft'}</button>
         </form>
