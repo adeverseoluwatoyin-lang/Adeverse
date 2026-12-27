@@ -180,7 +180,7 @@ function StatusPill({ children, tone = 'pending' }: { children: ReactNode; tone?
 
 function FeatureCard({ icon: Icon, title, description, status = 'Not checked' }: { icon: typeof Server; title: string; description: string; status?: string }) {
   const normalized = status.toLowerCase()
-  const tone = /ready|connected|verified|live|passed|available/.test(normalized) ? 'ready' : /locked|approval|blocked/.test(normalized) ? 'locked' : 'pending'
+  const tone: 'ready' | 'pending' | 'locked' = /ready|connected|verified|live|passed|available/.test(normalized) ? 'ready' : /locked|approval|blocked/.test(normalized) ? 'locked' : 'pending'
   return <article className="hq-feature-card"><div className="hq-feature-icon"><Icon size={19}/></div><div className="hq-feature-copy"><strong>{title}</strong><p>{description}</p><small>{status}</small></div><StatusPill tone={tone}>{status}</StatusPill></article>
 }
 
