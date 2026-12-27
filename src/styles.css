@@ -107,3 +107,21 @@
 .hq-repo-metrics small{font-size:7px;color:var(--muted)}.hq-repo-metrics strong{font-size:10px;overflow-wrap:anywhere}
 .hq-repo-open{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 12px;border:1px solid #36d9e855;border-radius:8px;background:#287bff1a;color:var(--cyan);font-size:9px;font-weight:800;text-decoration:none}
 @media(max-width:650px){.hq-repo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hq-repo-inspection-head{flex-direction:column;align-items:flex-start}}
+
+/* Secure GitHub App connection workspace */
+.hq-github-connect-card{margin:18px 0;padding:20px;border:1px solid var(--line,#dce8e5);border-radius:18px;background:var(--surface,#fff);box-shadow:0 8px 24px rgba(12,45,38,.045)}
+.hq-github-connect-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hq-github-connect-heading h3{margin:5px 0 0;font-size:19px}
+.hq-github-connect-card ol{padding-left:22px;margin:14px 0;color:var(--muted,#61736e);line-height:1.7}
+.hq-github-connect-card li{padding:3px 0}
+.hq-github-connect-card code{padding:2px 5px;border-radius:5px;background:#edf4f1;color:#155b4d;font-size:.88em;overflow-wrap:anywhere}
+.hq-github-help{margin:0 0 14px;color:var(--muted,#61736e);line-height:1.6}
+.hq-github-connected-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.hq-github-connected-actions button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line,#dce8e5);border-radius:10px;padding:10px 13px;background:#f7faf9;color:#174f43;font-weight:650}
+.hq-github-repository-list{margin:22px 0}
+.hq-github-repository-list article{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line,#dce8e5);border-radius:12px;margin:8px 0;background:#fff}
+.hq-github-repository-list article>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.hq-github-repository-list article strong{overflow-wrap:anywhere}
+.hq-github-repository-list article small{color:var(--muted,#61736e)}
+.hq-github-repository-list article a{color:#087f6b;font-weight:700;text-decoration:none}
+@media(max-width:640px){.hq-github-connect-card{padding:15px}.hq-github-connect-heading{align-items:flex-start}.hq-github-connect-heading h3{font-size:17px}.hq-github-repository-list article{align-items:flex-start}.hq-github-connected-actions button{flex:1;justify-content:center}}
