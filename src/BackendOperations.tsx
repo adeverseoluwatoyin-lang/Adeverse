@@ -696,7 +696,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             {auditRows.map(row => <article className="hq-schema-table" key={row.id}><div className="hq-migration-row"><div className="hq-schema-table-icon"><ShieldCheck size={16}/></div><div className="hq-schema-table-name"><strong>{row.action} · {row.outcome}</strong><small>{new Date(row.created_at).toLocaleString()}</small><small>{JSON.stringify(row.details)}</small></div></div></article>)}
           </div>}
 
-          {moduleGuides[section] && <div className="hq-workspace-section">
+          {section !== 'API & Integrations' && moduleGuides[section] && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Server size={19}/><div><strong>{section} workspace</strong><p>{moduleGuides[section]?.purpose}</p></div></div>
             <div className="hq-db-toolbar"><div><strong>Module readiness</strong><small>{moduleGuides[section]?.status}</small></div><StatusPill tone="pending">In development</StatusPill></div>
             <div className="hq-feature-grid">{moduleGuides[section]?.tasks.map((task, index) => <FeatureCard key={task} icon={[Database, Code2, ShieldCheck, History][index % 4]} title={task} description="Planned capability in the ADEVERSE engineering control plane." status="Planned"/>)}</div>
