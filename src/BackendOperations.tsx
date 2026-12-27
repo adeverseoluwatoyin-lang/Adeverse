@@ -113,6 +113,36 @@ function analyseSqlDraft(sql: string) {
   return { statements: statements.length, risk: critical ? 'critical' as const : high ? 'high' as const : moderate ? 'moderate' as const : 'low' as const, findings, statementTypes: types }
 }
 
+function schemaPlanSqlPreview(plan: { operations: Record<string, unknown>[] }) {
+  const identifier = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'
+  return plan.operations.map(operation => {
+    const table = 'public.' + identifier(operation.table)
+    if (operation.type === 'create_table') {
+      const columns = Array.isArray(operation.columns) ? operation.columns as Record<string, unknown>[] : []
+      const definitions = columns.map(column => {
+        let definition = identifier(column.name) + ' ' + String(column.type)
+        if (column.default) definition += ' DEFAULT ' + String(column.default)
+        if (column.nullable === false) definition += ' NOT NULL'
+        if (column.primary_key === true) definition += ' PRIMARY KEY'
+        if (column.unique === true) definition += ' UNIQUE'
+        return '  ' + definition
+      })
+      return 'CREATE TABLE ' + table + ' (\n' + definitions.join(',\n') + '\n);\nALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY;\n-- ADEVERSE applies a founder-only row policy automatically.'
+    }
+    if (operation.type === 'add_column') {
+      let statement = 'ALTER TABLE ' + table + ' ADD COLUMN IF NOT EXISTS ' + identifier(operation.column) + ' ' + String(operation.column_type)
+      if (operation.default) statement += ' DEFAULT ' + String(operation.default)
+      if (operation.nullable === false) statement += ' NOT NULL'
+      return statement + ';'
+    }
+    if (operation.type === 'create_index') {
+      const columns = Array.isArray(operation.columns) ? operation.columns.map(identifier).join(', ') : ''
+      return 'CREATE INDEX IF NOT EXISTS ' + identifier(operation.index_name) + ' ON ' + table + ' (' + columns + ');'
+    }
+    return '-- Unsupported operation: ' + String(operation.type)
+  }).join('\n\n')
+}
+
 function errorMessage(error: unknown) {
   if (error && typeof error === 'object' && 'message' in error) return String(error.message)
   return 'An unexpected error occurred.'
@@ -735,6 +765,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               <p className="hq-sql-plan-summary">{sqlPlan.summary}</p>
               {sqlPlan.warnings?.length > 0 && <ul className="hq-sql-findings">{sqlPlan.warnings.map((warning,index) => <li key={index}>{warning}</li>)}</ul>}
               <div className="hq-sql-plan-operations">{sqlPlan.operations.map((operation,index) => <article key={index}><div><b>Operation {index+1}: {String(operation.type || 'Unknown')}</b><span>{String(operation.table || '')}</span></div><pre>{JSON.stringify(operation,null,2)}</pre></article>)}</div>
+              <details className="hq-sql-preview"><summary>View generated SQL preview</summary><pre>{schemaPlanSqlPreview(sqlPlan)}</pre></details>
               <div className="hq-ai-notice"><LockKeyhole size={17}/>Only CREATE TABLE, ADD COLUMN and CREATE INDEX are executable in public schema. Raw SQL, data changes, DROP/TRUNCATE, functions, triggers, policies, grants and custom types are rejected. Execution is atomic and logged.</div>
               {sqlPlan.operations.length > 0 && <div className="hq-sql-execute-panel">
                 <strong>Explicit production approval</strong>
