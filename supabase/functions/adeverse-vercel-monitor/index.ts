@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   if (accessError || access?.role !== "owner") return json({ error: "Founder authorisation required." }, 403, origin);
 
   try {
-    const params = new URLSearchParams({ projectId, limit: "10" });
+    const params = new URLSearchParams({ projectId, limit: "50" });
     if (teamId) params.set("teamId", teamId);
     const response = await fetch("https://api.vercel.com/v6/deployments?" + params.toString(), {
       headers: { Authorization: "Bearer " + vercelToken, Accept: "application/json" },
