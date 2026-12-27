@@ -55,6 +55,11 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [repoInfo, setRepoInfo] = useState<{ full_name: string; description: string | null; private: boolean; default_branch: string; html_url: string; stargazers_count: number; open_issues_count: number; updated_at: string } | null>(null)
   const [repoBusy, setRepoBusy] = useState(false)
   const [repoError, setRepoError] = useState('')
+  const [githubInstallationId, setGithubInstallationId] = useState('')
+  const [githubBusy, setGithubBusy] = useState(false)
+  const [githubError, setGithubError] = useState('')
+  const [githubConnection, setGithubConnection] = useState<{ installation_id: number; account_login: string; account_type: string } | null>(null)
+  const [githubRepositories, setGithubRepositories] = useState<{ id: number; full_name: string; private: boolean; default_branch: string; html_url: string }[]>([])
   const [notice, setNotice] = useState('')
   const [schemaTables, setSchemaTables] = useState<SchemaTable[]>([])
   const [schemaBusy, setSchemaBusy] = useState(false)
@@ -183,6 +188,45 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     finally { setMigrationBusy(false) }
   }
 
+  async function loadGithubConnection() {
+    if (!supabase || githubBusy) return
+    setGithubBusy(true); setGithubError('')
+    try {
+      const { data, error } = await supabase.from('backend_hq_github_installations')
+        .select('installation_id, account_login, account_type').maybeSingle()
+      if (error) throw error
+      setGithubConnection(data as { installation_id: number; account_login: string; account_type: string } | null)
+      if (data) await runGithubAction('list-repositories')
+    } catch (error) { setGithubError(errorMessage(error)) }
+    finally { setGithubBusy(false) }
+  }
+
+  async function runGithubAction(action: 'link-installation' | 'list-repositories' | 'disconnect', installationId?: number) {
+    if (!supabase || githubBusy) return
+    setGithubBusy(true); setGithubError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('adeverse-github', {
+        body: { action, ...(installationId ? { installation_id: installationId } : {}) },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      if (action === 'disconnect') {
+        setGithubConnection(null); setGithubRepositories([])
+        setNotice('GitHub App connection removed from ADEVERSE. The GitHub App itself remains installed until you uninstall it in GitHub settings.')
+      } else {
+        if (action === 'link-installation') {
+          const { data: linked, error: linkError } = await supabase.from('backend_hq_github_installations')
+            .select('installation_id, account_login, account_type').maybeSingle()
+          if (linkError) throw linkError
+          setGithubConnection(linked as { installation_id: number; account_login: string; account_type: string } | null)
+          setNotice('GitHub App installation verified. Repository access is now available through short-lived server-generated tokens.')
+        }
+        setGithubRepositories(data.repositories ?? [])
+      }
+    } catch (error) { setGithubError(errorMessage(error)) }
+    finally { setGithubBusy(false) }
+  }
+
   const passed = useMemo(() => checks.filter(x => x.state === 'Passed').length, [checks])
   const failed = useMemo(() => checks.filter(x => x.state === 'Failed').length, [checks])
   const warnings = useMemo(() => checks.filter(x => x.state === 'Warning').length, [checks])
@@ -276,14 +320,35 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           </div>}
 
           {section === 'Repository Manager' && <div className="hq-workspace-section">
-            <div className="hq-info-banner"><Github size={19}/><div><strong>Connect a repository to begin</strong><p>Use a GitHub repository reference to prepare a connection. Reading or editing code requires you to authorise ADEVERSE through a secure GitHub App/OAuth flow.</p></div></div>
-            <form className="hq-repo-form" onSubmit={saveRepoDraft}><label htmlFor="hq-repo">GitHub repository</label><div><input id="hq-repo" value={repoInput} onChange={e => setRepoInput(e.target.value)} placeholder="owner/repository or GitHub URL"/><button type="submit"><GitBranch size={15}/> Add reference</button></div></form>
-            {repoDraft && <div className="hq-repo-draft"><Github size={19}/><div><strong>{repoDraft}</strong><p>Repository reference saved in this open workspace.</p></div><StatusPill>Reference added</StatusPill></div>}
-            {repoDraft && <div className="hq-db-toolbar"><div><strong>Public repository inspection</strong><small>Read-only GitHub metadata · no token required for public repositories</small></div><button onClick={inspectPublicRepository} disabled={repoBusy}><RefreshCw size={15} className={repoBusy ? 'backend-spin' : ''}/>{repoBusy ? 'Inspecting…' : 'Inspect repository'}</button></div>}
+            <div className="hq-info-banner"><Github size={19}/><div><strong>Secure GitHub App connection</strong><p>ADEVERSE now has a server-side GitHub App gateway. It verifies the installation, creates short-lived installation tokens on demand and never stores a GitHub access token in the browser or database.</p></div></div>
+            <div className="hq-github-connect-card">
+              <div className="hq-github-connect-heading"><div><span className="eyebrow">STEP 1 · GITHUB APP SETUP</span><h3>Create and install your private GitHub App</h3></div><StatusPill tone="pending">Setup required</StatusPill></div>
+              <ol>
+                <li>Create a GitHub App under your GitHub account settings.</li>
+                <li>Set repository permissions: <b>Contents: Read-only</b>, <b>Metadata: Read-only</b>, and <b>Pull requests: Read-only</b>. Keep all other permissions disabled for this first phase.</li>
+                <li>Choose <b>Only select repositories</b> when installing the app, then install it on the repositories ADEVERSE should manage.</li>
+                <li>Copy the App ID and generate a private key. Add them as Supabase Edge Function secrets named <code>GITHUB_APP_ID</code> and <code>GITHUB_APP_PRIVATE_KEY</code>. Never paste the private key into ADEVERSE's browser UI or GitHub source.</li>
+                <li>Deploy the <code>adeverse-github</code> Edge Function and apply migration <code>202612270003_backend_hq_github_app.sql</code>.</li>
+              </ol>
+              <a className="hq-repo-open" href="https://github.com/settings/apps/new" target="_blank" rel="noreferrer">Create GitHub App <Github size={14}/></a>
+            </div>
+            <div className="hq-github-connect-card">
+              <div className="hq-github-connect-heading"><div><span className="eyebrow">STEP 2 · LINK INSTALLATION</span><h3>Verify your GitHub installation</h3></div>{githubConnection ? <StatusPill tone="ready">Connected</StatusPill> : <StatusPill>Not connected</StatusPill>}</div>
+              <p className="hq-github-help">After installing your GitHub App, open its installation page in GitHub. The installation ID appears in the page URL. Enter that numeric ID below.</p>
+              <form className="hq-repo-form" onSubmit={e => { e.preventDefault(); const id = Number(githubInstallationId.trim()); if (!Number.isSafeInteger(id) || id <= 0) { setGithubError('Enter the numeric installation ID from the GitHub installation URL.'); return } runGithubAction('link-installation', id) }}>
+                <label htmlFor="hq-installation-id">GitHub App installation ID</label><div><input id="hq-installation-id" inputMode="numeric" value={githubInstallationId} onChange={e => setGithubInstallationId(e.target.value)} placeholder="e.g. 12345678"/><button type="submit" disabled={githubBusy}><Github size={15}/>{githubBusy ? 'Verifying…' : 'Verify & connect'}</button></div>
+              </form>
+              <div className="hq-db-toolbar"><div><strong>{githubConnection ? `Connected to ${githubConnection.account_login}` : 'Connection status'}</strong><small>{githubConnection ? `Installation #${githubConnection.installation_id} · ${githubConnection.account_type}` : 'No installation linked to this ADEVERSE account'}</small></div><button onClick={loadGithubConnection} disabled={githubBusy}><RefreshCw size={15} className={githubBusy ? 'backend-spin' : ''}/>{githubBusy ? 'Checking…' : 'Check connection'}</button></div>
+              {githubError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{githubError}</span></div>}
+              {githubConnection && <div className="hq-github-connected-actions"><button onClick={() => runGithubAction('list-repositories')} disabled={githubBusy}><RefreshCw size={15}/> Refresh repositories</button><button onClick={() => { if (window.confirm('Disconnect this GitHub installation from ADEVERSE?')) runGithubAction('disconnect') }} disabled={githubBusy}>Disconnect ADEVERSE</button></div>}
+            </div>
+            {githubRepositories.length > 0 && <div className="hq-github-repository-list"><div className="hq-section-title"><div><h3>Authorised repositories</h3><p>{githubRepositories.length} repository entries returned by GitHub.</p></div><StatusPill tone="ready">Read access verified</StatusPill></div>{githubRepositories.map(repo => <article key={repo.id}><Github size={17}/><div><strong>{repo.full_name}</strong><small>{repo.private ? 'Private' : 'Public'} · Default branch: {repo.default_branch}</small></div><a href={repo.html_url} target="_blank" rel="noreferrer">Open</a></article>)}</div>}
+            <div className="hq-repo-help"><strong>Safety boundary for Phase 1</strong><p>Repository installation verification and repository listing are enabled. Code browsing, file editing, commits, pull requests and deployment operations remain disabled until the next reviewed implementation stage. The GitHub App's repository access is restricted by the repositories you selected during installation.</p></div>
+            {repoDraft && <div className="hq-repo-draft"><Github size={19}/><div><strong>{repoDraft}</strong><p>Public metadata inspection reference retained for this open workspace.</p></div><StatusPill>Reference added</StatusPill></div>}
+            {repoDraft && <div className="hq-db-toolbar"><div><strong>Public repository inspection</strong><small>Read-only metadata · no token required</small></div><button onClick={inspectPublicRepository} disabled={repoBusy}><RefreshCw size={15} className={repoBusy ? 'backend-spin' : ''}/>{repoBusy ? 'Inspecting…' : 'Inspect repository'}</button></div>}
             {repoError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{repoError}</span></div>}
             {repoInfo && <div className="hq-repo-inspection"><div className="hq-repo-inspection-head"><div><strong>{repoInfo.full_name}</strong><p>{repoInfo.description || 'No repository description provided.'}</p></div><StatusPill tone="ready">Public · Read only</StatusPill></div><div className="hq-repo-metrics"><div><small>Default branch</small><strong>{repoInfo.default_branch}</strong></div><div><small>Stars</small><strong>{repoInfo.stargazers_count.toLocaleString()}</strong></div><div><small>Open issues</small><strong>{repoInfo.open_issues_count.toLocaleString()}</strong></div><div><small>Last updated</small><strong>{new Date(repoInfo.updated_at).toLocaleDateString()}</strong></div></div><a href={repoInfo.html_url} target="_blank" rel="noreferrer" className="hq-repo-open">Open on GitHub <Github size={14}/></a></div>}
             {notice && <p className="hq-notice">{notice}</p>}
-            <div className="hq-repo-help"><strong>Current capabilities and next connection stage</strong><p>Now: inspect public repository metadata without credentials. Next: secure GitHub App/OAuth for private repositories, file browsing, branch and commit history, pull-request review and approved code changes. No write access is enabled here.</p></div>
           </div>}
 
           {section === 'AI Backend Engineer' && <div className="hq-workspace-section">
