@@ -60,6 +60,12 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [githubError, setGithubError] = useState('')
   const [githubConnection, setGithubConnection] = useState<{ installation_id: number; account_login: string; account_type: string } | null>(null)
   const [githubRepositories, setGithubRepositories] = useState<{ id: number; full_name: string; private: boolean; default_branch: string; html_url: string }[]>([])
+  const [fileBrowserRepo, setFileBrowserRepo] = useState('')
+  const [fileBrowserPath, setFileBrowserPath] = useState('')
+  const [fileBrowserEntries, setFileBrowserEntries] = useState<{ name: string; path: string; type: string; size: number; sha: string; html_url: string }[]>([])
+  const [fileBrowserBusy, setFileBrowserBusy] = useState(false)
+  const [fileBrowserError, setFileBrowserError] = useState('')
+  const [filePreview, setFilePreview] = useState<{ name: string; path: string; content: string } | null>(null)
   const [notice, setNotice] = useState('')
   const [schemaTables, setSchemaTables] = useState<SchemaTable[]>([])
   const [schemaBusy, setSchemaBusy] = useState(false)
@@ -236,6 +242,46 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     finally { setGithubBusy(false) }
   }
 
+  async function browseRepository(repositoryFullName: string, path = '') {
+    if (!supabase || fileBrowserBusy) return
+    setFileBrowserBusy(true)
+    setFileBrowserError('')
+    setFilePreview(null)
+    try {
+      const { data, error } = await supabase.functions.invoke('adeverse-github', {
+        body: { action: 'list-files', repository_full_name: repositoryFullName, path },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setFileBrowserRepo(repositoryFullName)
+      setFileBrowserPath(path)
+      setFileBrowserEntries(data?.entries ?? [])
+    } catch (error) {
+      setFileBrowserError(errorMessage(error))
+      setFileBrowserEntries([])
+    } finally {
+      setFileBrowserBusy(false)
+    }
+  }
+
+  async function previewRepositoryFile(path: string) {
+    if (!supabase || !fileBrowserRepo || fileBrowserBusy) return
+    setFileBrowserBusy(true)
+    setFileBrowserError('')
+    try {
+      const { data, error } = await supabase.functions.invoke('adeverse-github', {
+        body: { action: 'read-file', repository_full_name: fileBrowserRepo, path },
+      })
+      if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      setFilePreview({ name: data.name, path: data.path, content: data.content })
+    } catch (error) {
+      setFileBrowserError(errorMessage(error))
+    } finally {
+      setFileBrowserBusy(false)
+    }
+  }
+
   const passed = useMemo(() => checks.filter(x => x.state === 'Passed').length, [checks])
   const failed = useMemo(() => checks.filter(x => x.state === 'Failed').length, [checks])
   const warnings = useMemo(() => checks.filter(x => x.state === 'Warning').length, [checks])
@@ -351,8 +397,17 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               {githubError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{githubError}</span></div>}
               {githubConnection && <div className="hq-github-connected-actions"><button onClick={() => runGithubAction('list-repositories')} disabled={githubBusy}><RefreshCw size={15}/> Refresh repositories</button><button onClick={() => { if (window.confirm('Disconnect this GitHub installation from ADEVERSE?')) runGithubAction('disconnect') }} disabled={githubBusy}>Disconnect ADEVERSE</button></div>}
             </div>
-            {githubRepositories.length > 0 && <div className="hq-github-repository-list"><div className="hq-section-title"><div><h3>Authorised repositories</h3><p>{githubRepositories.length} repository entries returned by GitHub.</p></div><StatusPill tone="ready">Read access verified</StatusPill></div>{githubRepositories.map(repo => <article key={repo.id}><Github size={17}/><div><strong>{repo.full_name}</strong><small>{repo.private ? 'Private' : 'Public'} · Default branch: {repo.default_branch}</small></div><a href={repo.html_url} target="_blank" rel="noreferrer">Open</a></article>)}</div>}
-            <div className="hq-repo-help"><strong>Safety boundary for Phase 1</strong><p>Repository installation verification and repository listing are enabled. Code browsing, file editing, commits, pull requests and deployment operations remain disabled until the next reviewed implementation stage. The GitHub App's repository access is restricted by the repositories you selected during installation.</p></div>
+            {githubRepositories.length > 0 && <div className="hq-github-repository-list"><div className="hq-section-title"><div><h3>Authorised repositories</h3><p>{githubRepositories.length} repository entries returned by GitHub.</p></div><StatusPill tone="ready">Read access verified</StatusPill></div>{githubRepositories.map(repo => <article key={repo.id}><Github size={17}/><div><strong>{repo.full_name}</strong><small>{repo.private ? 'Private' : 'Public'} · Default branch: {repo.default_branch}</small></div><button className="hq-github-browse-button" onClick={() => browseRepository(repo.full_name)} disabled={fileBrowserBusy}>{fileBrowserBusy && fileBrowserRepo === repo.full_name ? 'Loading…' : 'Browse files'}</button><a href={repo.html_url} target="_blank" rel="noreferrer">Open</a></article>)}</div>}
+            {fileBrowserRepo && <section className="hq-github-file-browser">
+              <div className="hq-section-title"><div><h3>Repository file explorer</h3><p>{fileBrowserRepo} · Read-only access</p></div><StatusPill tone="ready">Read only</StatusPill></div>
+              <div className="hq-github-pathbar"><span>{fileBrowserPath ? `/${fileBrowserPath}` : '/'}</span><button onClick={() => browseRepository(fileBrowserRepo, fileBrowserPath.includes('/') ? fileBrowserPath.slice(0, fileBrowserPath.lastIndexOf('/')) : '')} disabled={!fileBrowserPath || fileBrowserBusy}>Up one level</button><button onClick={() => browseRepository(fileBrowserRepo, fileBrowserPath)} disabled={fileBrowserBusy}>Refresh</button></div>
+              {fileBrowserError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{fileBrowserError}</span></div>}
+              {fileBrowserBusy && <p className="hq-github-browser-loading">Loading repository contents…</p>}
+              <div className="hq-github-file-list">{fileBrowserEntries.map(entry => <button key={entry.path} onClick={() => entry.type === 'dir' ? browseRepository(fileBrowserRepo, entry.path) : previewRepositoryFile(entry.path)} disabled={fileBrowserBusy}><span>{entry.type === 'dir' ? '📁' : '📄'}</span><strong>{entry.name}</strong><small>{entry.type === 'dir' ? 'Folder' : `${entry.size.toLocaleString()} bytes`}</small></button>)}</div>
+              {filePreview && <div className="hq-github-file-preview"><div><strong>{filePreview.name}</strong><small>{filePreview.path}</small><button onClick={() => setFilePreview(null)}>Close preview</button></div><pre>{filePreview.content}</pre></div>}
+              {!fileBrowserBusy && !fileBrowserError && fileBrowserEntries.length === 0 && <p className="hq-github-browser-loading">This folder is empty.</p>}
+            </section>}
+            <div className="hq-repo-help"><strong>Safety boundary for Phase 2</strong><p>Repository listing, folder browsing and text-file preview are enabled through short-lived server-generated installation tokens. This workspace is read-only at this stage: editing files, creating branches, commits, pull requests and deployment changes remain disabled until their approval and audit workflows are implemented.</p></div>
             {repoDraft && <div className="hq-repo-draft"><Github size={19}/><div><strong>{repoDraft}</strong><p>Public metadata inspection reference retained for this open workspace.</p></div><StatusPill>Reference added</StatusPill></div>}
             {repoDraft && <div className="hq-db-toolbar"><div><strong>Public repository inspection</strong><small>Read-only metadata · no token required</small></div><button onClick={inspectPublicRepository} disabled={repoBusy}><RefreshCw size={15} className={repoBusy ? 'backend-spin' : ''}/>{repoBusy ? 'Inspecting…' : 'Inspect repository'}</button></div>}
             {repoError && <div className="hq-db-error"><AlertTriangle size={16}/><span>{repoError}</span></div>}
