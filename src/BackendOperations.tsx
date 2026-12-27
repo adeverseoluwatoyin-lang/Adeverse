@@ -16,17 +16,75 @@ type MigrationRecord = { migration_id: string; file_name: string; checksum: stri
 type AuditRecord = { id: string; action: string; outcome: 'success' | 'denied' | 'failed'; details: Record<string, unknown>; created_at: string }
 type SecurityTable = { schema: string; table_name: string; rls_enabled: boolean; force_rls: boolean; policies: { name: string; command: string; permissive: string; roles: string[]; using: string | null; with_check: string | null }[] }
 type VercelDeployment = { id: string; name: string; url: string | null; state: string; target: string | null; created_at: string | null; meta: { commit_sha: string | null; commit_message: string | null; branch: string | null } }
-type Section = 'Overview' | 'Database Explorer' | 'Migration Centre' | 'Repository Manager' | 'AI Backend Engineer' | 'Integrations' | 'Security & Logs'
+type Section = 'Overview' | 'Database Explorer' | 'Migration Centre' | 'SQL Command Centre' | 'Repository Manager' | 'Code Studio' | 'AI Backend Engineer' | 'API & Integrations' | 'Edge Functions' | 'Deployment Centre' | 'Security & Logs' | 'Backup & Recovery' | 'System Logs' | 'Settings'
 
 const sections: { name: Section; icon: typeof Server; caption: string }[] = [
   { name: 'Overview', icon: Activity, caption: 'System health and workspace status' },
   { name: 'Database Explorer', icon: Database, caption: 'Tables, schema and safe inspection' },
   { name: 'Migration Centre', icon: History, caption: 'Review and manage database changes' },
+  { name: 'SQL Command Centre', icon: TerminalSquare, caption: 'Prepare, review and govern SQL operations' },
   { name: 'Repository Manager', icon: Github, caption: 'Connect and manage code repositories' },
+  { name: 'Code Studio', icon: Code2, caption: 'Inspect and edit authorised project files' },
   { name: 'AI Backend Engineer', icon: Bot, caption: 'Investigate errors and plan repairs' },
-  { name: 'Integrations', icon: Network, caption: 'Supabase, GitHub and Vercel connections' },
-  { name: 'Security & Logs', icon: ShieldCheck, caption: 'Permissions, audit trail and recovery' },
+  { name: 'API & Integrations', icon: Network, caption: 'Manage Supabase, GitHub and external services' },
+  { name: 'Edge Functions', icon: Zap, caption: 'Inspect and manage server-side functions' },
+  { name: 'Deployment Centre', icon: Rocket, caption: 'Monitor builds and production releases' },
+  { name: 'Security & Logs', icon: ShieldCheck, caption: 'Permissions and security controls' },
+  { name: 'Backup & Recovery', icon: Boxes, caption: 'Plan verified backups and recovery points' },
+  { name: 'System Logs', icon: Activity, caption: 'Review diagnostics and operational events' },
+  { name: 'Settings', icon: KeyRound, caption: 'Configure the engineering workspace safely' },
 ]
+
+const moduleGuides: Partial<Record<Section, { purpose: string; status: string; tasks: string[]; guardrail: string }>> = {
+  'SQL Command Centre': {
+    purpose: 'A governed workspace for drafting SQL, reviewing its impact and preparing an approval record before any database write.',
+    status: 'Execution locked · secure SQL gateway not connected',
+    tasks: ['SQL editor with syntax-aware drafting', 'Read-only query preview and explain plans', 'Destructive statement detection and impact summary', 'Founder confirmation, execution receipt and audit trail'],
+    guardrail: 'No SQL is executed from this module yet. Production writes, schema changes and destructive statements remain disabled until a server-side allowlisted gateway and approval workflow are implemented.'
+  },
+  'Code Studio': {
+    purpose: 'A focused code workspace for authorised repositories, with branch-aware editing and a review-first workflow.',
+    status: 'Foundation available · repository connection required',
+    tasks: ['Browse files and inspect source', 'Edit files on isolated feature branches', 'Review diffs and commit history', 'Prepare pull requests without changing the protected default branch'],
+    guardrail: 'The repository editor already supports controlled feature-branch writes when its Edge Function and GitHub App permissions are deployed. Protected default branches remain read-only.'
+  },
+  'API & Integrations': {
+    purpose: 'A central register of external services, connection health and the capabilities each integration grants to ADEVERSE.',
+    status: 'Supabase configured · GitHub and Vercel setup-dependent',
+    tasks: ['Connection inventory and capability scopes', 'Server-side secret requirements and rotation notes', 'Provider health and last successful sync', 'Disconnect and access-revocation procedures'],
+    guardrail: 'Credentials must stay in Supabase Edge Function secrets or another server-side vault. The browser must never receive service-role keys or provider private keys.'
+  },
+  'Edge Functions': {
+    purpose: 'A control surface for server-side functions that power secure integrations and privileged operations.',
+    status: 'Inventory and deployment controls pending',
+    tasks: ['List deployed functions and configuration', 'Inspect function source from connected repositories', 'Track function versions and deployment timestamps', 'Review invocation errors and runtime health'],
+    guardrail: 'Function deployment, secret changes and privileged invocation must be authenticated, scoped and audited. No function is deployed or changed by this placeholder module.'
+  },
+  'Deployment Centre': {
+    purpose: 'A release cockpit for build status, preview deployments, production releases and rollback planning.',
+    status: 'Vercel monitor implemented · protected credentials required',
+    tasks: ['Recent deployment history and build state', 'Commit, branch and environment correlation', 'Production readiness checklist', 'Rollback planning and deployment audit records'],
+    guardrail: 'A deployment is not considered live merely because GitHub has a new commit. Vercel build success and production promotion must be confirmed separately.'
+  },
+  'Backup & Recovery': {
+    purpose: 'A recovery-readiness workspace for backup inventory, restore points and documented recovery procedures.',
+    status: 'Provider connection and recovery verification pending',
+    tasks: ['Backup provider and schedule inventory', 'Last successful backup and retention window', 'Restore-point verification records', 'Recovery runbook and approval history'],
+    guardrail: 'ADEVERSE must not claim a backup exists until the provider confirms it, and must not run a restore without an explicit approval and a verified recovery plan.'
+  },
+  'System Logs': {
+    purpose: 'A consolidated view of diagnostic runs, security events and integration activity.',
+    status: 'Diagnostic history and GitHub audit sources available',
+    tasks: ['Recent system diagnostic runs', 'Security and repository audit events', 'Function and deployment error summaries', 'Filter by time, project, severity and operation'],
+    guardrail: 'Logs should exclude passwords, access tokens, private keys and unnecessary personal data. This view will only show sources that are actually connected.'
+  },
+  'Settings': {
+    purpose: 'Workspace-level configuration for connected projects, operational defaults and administrative safeguards.',
+    status: 'Configuration controls pending',
+    tasks: ['Connected project registry and default project', 'Role and approval policy settings', 'Notification and diagnostic preferences', 'Integration access review and session controls'],
+    guardrail: 'Sensitive settings require re-authentication and server-side authorisation. Secret values are never displayed after saving.'
+  }
+}
 
 function errorMessage(error: unknown) {
   if (error && typeof error === 'object' && 'message' in error) return String(error.message)
@@ -424,7 +482,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           {section === 'Overview' && <>
             <div className="hq-hero"><div className="hq-hero-copy"><span><Zap size={13}/> YOUR PRIVATE ENGINEERING COMMAND CENTRE</span><h2>Build. Inspect. Repair.<br/><em>Stay in control.</em></h2><p>One secure workspace for ADEVERSE databases, migrations, repositories, integrations and deployment operations.</p><button onClick={runDiagnostics} disabled={busy}><RefreshCw size={15} className={busy ? 'backend-spin' : ''}/>{busy ? 'Checking systems…' : 'Run system diagnostics'}</button></div><div className="hq-orbit"><div className="hq-orbit-ring ring-one"/><div className="hq-orbit-ring ring-two"/><div className="hq-orbit-core"><Server size={36}/></div><span className="orbit-node node-a"><Database size={16}/></span><span className="orbit-node node-b"><Github size={16}/></span><span className="orbit-node node-c"><Rocket size={16}/></span></div></div>
             <div className="hq-stat-grid"><div><span>Database connection</span><strong>{hasSupabaseConfig ? 'Configured' : 'Pending'}</strong><small>Supabase project settings</small></div><div><span>Repository links</span><strong>{repoDraft ? '1 draft' : '0 connected'}</strong><small>GitHub authorisation needed</small></div><div><span>Deployment provider</span><strong>Not linked</strong><small>Vercel integration pending</small></div><div><span>Privileged operations</span><strong>Locked</strong><small>Secure server gateway required</small></div></div>
-            <div className="hq-section-title"><div><h3>Workspace modules</h3><p>Seven dedicated areas. Each module will be activated against a verified backend connection.</p></div></div>
+            <div className="hq-section-title"><div><h3>Workspace modules</h3><p>Fourteen dedicated areas. Connected capabilities are distinguished from planned or locked operations.</p></div></div>
             <div className="hq-feature-grid">
               <FeatureCard icon={Database} title="Database Explorer" description="Inspect schemas, tables, columns, indexes and relationships." status="Foundation ready"/>
               <FeatureCard icon={History} title="Migration Centre" description="Review migration files, track applied changes and prepare safe rollbacks."/>
@@ -533,6 +591,13 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           </div><div className="hq-code-preview"><div><span>SECURITY RULE</span><StatusPill tone="ready">Enforced design principle</StatusPill></div><p>Integration tokens and service-role credentials must be stored server-side. Never paste them into chat, browser code or public GitHub files.</p></div></div>}
 
           {section === 'Security & Logs' && <div className="hq-workspace-section"><div className="hq-info-banner"><ShieldCheck size={19}/><div><strong>Security-first operating model</strong><p>Every privileged action must be checked on the server, scoped to the founder account and written to an audit log.</p></div></div><div className="hq-feature-grid"><FeatureCard icon={KeyRound} title="Credential Vault" description="Encrypted provider credentials with restricted access."/><FeatureCard icon={History} title="Audit Log" description="Founder-scoped GitHub integration activity, including successful and failed operations." status="Live audit source"/><FeatureCard icon={ShieldCheck} title="Access Policies" description="Owner checks, least-privilege permissions and RLS review."/><FeatureCard icon={RefreshCw} title="Backup & Recovery" description="Backup verification and recovery checkpoints."/></div><div className="hq-panel-heading"><div><h3>Security audit trail</h3><p>Latest 100 recorded GitHub integration events. Secrets and access tokens are never displayed.</p></div><button className="hq-button-secondary" onClick={loadAuditLog} disabled={auditBusy}><RefreshCw size={15}/>{auditBusy ? 'Loading…' : 'Refresh log'}</button></div>{auditError && <p className="hq-error">{auditError}</p>}{auditRows.length > 0 ? <div className="hq-audit-list">{auditRows.map(row => <article className="hq-audit-row" key={row.id}><div className={`hq-audit-dot ${row.outcome}`}/><div className="hq-audit-main"><strong>{row.action.replaceAll('-', ' ')}</strong><small>{new Date(row.created_at).toLocaleString()}</small>{Object.keys(row.details ?? {}).length > 0 && <p>{Object.entries(row.details).map(([key,value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`).join(' · ')}</p>}</div><StatusPill tone={row.outcome === 'success' ? 'ready' : row.outcome === 'failed' ? 'locked' : 'pending'}>{row.outcome}</StatusPill></article>)}</div> : !auditBusy && <p className="hq-empty">No audit entries loaded. Select Refresh log to retrieve the latest activity.</p>}{auditLoadedAt && <small className="hq-muted">Updated {auditLoadedAt}</small>}<div className="hq-panel-heading"><div><h3>Database access-policy inspection</h3><p>Read-only review of Row Level Security status and policy definitions across public tables.</p></div><button className="hq-button-secondary" onClick={inspectSecurityPolicies} disabled={securityBusy}><ShieldCheck size={15}/>{securityBusy ? 'Inspecting…' : 'Inspect RLS policies'}</button></div>{securityError && <p className="hq-error">{securityError}</p>}{securityTables.length > 0 && <div className="hq-security-list">{securityTables.map(table => <article className="hq-security-row" key={`${table.schema}.${table.table_name}`}><div className="hq-security-head"><strong>{table.table_name}</strong><div><StatusPill tone={table.rls_enabled ? 'ready' : 'locked'}>{table.rls_enabled ? 'RLS enabled' : 'RLS disabled'}</StatusPill>{table.force_rls && <StatusPill tone="ready">Forced</StatusPill>}</div></div><small>{table.policies.length} {table.policies.length === 1 ? 'policy' : 'policies'}</small>{table.policies.map(policy => <div className="hq-policy-row" key={policy.name}><strong>{policy.name}</strong><span>{policy.command} · {policy.permissive} · {policy.roles.join(', ')}</span>{(policy.using || policy.with_check) && <code>{[policy.using ? `USING: ${policy.using}` : '', policy.with_check ? `CHECK: ${policy.with_check}` : ''].filter(Boolean).join(' | ')}</code>}</div>)}</article>)}</div>}{securityLoadedAt && <small className="hq-muted">Security metadata inspected {securityLoadedAt}</small>}<div className="hq-ai-notice"><LockKeyhole size={17}/> This inspector reports policy metadata only. It does not edit policies or expose application records. Destructive SQL and production changes remain approval-gated.</div></div>}
+
+          {moduleGuides[section] && <div className="hq-workspace-section">
+            <div className="hq-info-banner"><Server size={19}/><div><strong>{section} workspace</strong><p>{moduleGuides[section]?.purpose}</p></div></div>
+            <div className="hq-db-toolbar"><div><strong>Module readiness</strong><small>{moduleGuides[section]?.status}</small></div><StatusPill tone="pending">In development</StatusPill></div>
+            <div className="hq-feature-grid">{moduleGuides[section]?.tasks.map((task, index) => <FeatureCard key={task} icon={[Database, Code2, ShieldCheck, History][index % 4]} title={task} description="Planned capability in the ADEVERSE engineering control plane." status="Planned"/>)}</div>
+            <div className="hq-ai-notice"><LockKeyhole size={17}/>{moduleGuides[section]?.guardrail}</div>
+          </div>}
 
           {checks.length > 0 && <div className="backend-results hq-diagnostics"><div className="backend-results-heading"><h3>Latest diagnostic results</h3><div className="backend-summary"><span className="summary-good">{passed} passed</span><span className="summary-alert">{failed} failed</span><span>{warnings} warnings</span></div></div>{checks.map(item => <div className="backend-result" key={item.label}><div className="backend-result-main"><div className={`backend-status-icon status-${item.state.toLowerCase()}`}><StatusIcon state={item.state}/></div><div><strong>{item.label}</strong><p>{item.detail}</p>{item.duration !== undefined && <small>{item.duration} ms response time</small>}</div></div><span className={`result-${item.state.toLowerCase()}`}>{item.state}</span></div>)}{lastRun && <p className="backend-last-run"><Activity size={13}/> Last checked: {lastRun}</p>}</div>}
           <footer className="hq-footer"><LockKeyhole size={14}/> Private founder workspace · No unrestricted SQL · No secrets in the browser <span>PHASE 01 FOUNDATION</span></footer>
