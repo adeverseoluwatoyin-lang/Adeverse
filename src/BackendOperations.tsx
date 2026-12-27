@@ -986,7 +986,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
             <div className="hq-notice">Important: registering a migration records your confirmation; it does not run SQL, validate the database schema or guarantee a rollback is safe.</div>
           </div>}
 
-          {section === 'Repository Manager' && <div className="hq-workspace-section">
+          {(section === 'Repository Manager' || section === 'Code Studio') && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Github size={19}/><div><strong>Secure GitHub App connection</strong><p>ADEVERSE now has a server-side GitHub App gateway. It verifies the installation, creates short-lived installation tokens on demand and never stores a GitHub access token in the browser or database.</p></div></div>
             <div className="hq-github-connect-card">
               <div className="hq-github-connect-heading"><div><span className="eyebrow">STEP 1 · GITHUB APP SETUP</span><h3>Create and install your private GitHub App</h3></div><StatusPill tone="pending">Setup required</StatusPill></div>
