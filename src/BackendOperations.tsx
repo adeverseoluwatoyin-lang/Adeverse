@@ -132,8 +132,8 @@ function schemaPlanSqlPreview(plan: { operations: Record<string, unknown>[] }) {
         'ALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY;\n' +
         'REVOKE ALL ON TABLE ' + table + ' FROM anon, authenticated;\n' +
         'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE ' + table + ' TO authenticated;\n' +
-        'CREATE POLICY adeverse_owner_all ON ' + table + ' FOR ALL TO authenticated\\n' +
-        '  USING (EXISTS (SELECT 1 FROM public.app_access a WHERE a.user_id = auth.uid() AND a.role = \'owner\'))\\n' +
+        'CREATE POLICY adeverse_owner_all ON ' + table + ' FOR ALL TO authenticated\n' +
+        '  USING (EXISTS (SELECT 1 FROM public.app_access a WHERE a.user_id = auth.uid() AND a.role = \'owner\'))\n' +
         '  WITH CHECK (EXISTS (SELECT 1 FROM public.app_access a WHERE a.user_id = auth.uid() AND a.role = \'owner\'));'
     }
     if (operation.type === 'add_column') {
