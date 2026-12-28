@@ -383,3 +383,8 @@
 .ent-ludo-message{padding:11px;border-radius:10px;background:var(--surface);font-size:11px;line-height:1.6;color:var(--text)}
 @keyframes ludoPulse{from{filter:brightness(.9)}to{filter:brightness(1.35)}}
 @media(max-width:420px){.ent-ludo-status{flex-wrap:wrap}.ent-ludo-player{padding:8px}.ent-ludo-player button{padding:7px 2px}}
+
+.ent-ludo-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.ent-ludo-modes button{padding:10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-size:10px;font-weight:800}
+.ent-ludo-modes button.active{background:#1769e8;border-color:#1769e8;color:#fff;box-shadow:0 4px 14px #1769e833}
+@media(max-width:360px){.ent-ludo-modes{grid-template-columns:1fr}}
