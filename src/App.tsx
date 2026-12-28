@@ -22,6 +22,7 @@ import VirtualRelationshipCentre from './VirtualRelationshipCentre'
 import OrientationControl from './OrientationControl'
 import FaceUnlockManager from './FaceUnlockManager'
 import SoftwareDevelopmentOffice from './SoftwareDevelopmentOffice'
+import EntertainmentComplex from './EntertainmentComplex'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
   Box, BrainCircuit, CalendarDays, Camera, CheckCircle2, ChevronDown,
@@ -52,7 +53,7 @@ const departments: Department[] = [
   { name: 'Learning Academy', group: 'TECH & RESEARCH', description: 'Build knowledge through guided lessons, practice and revision.', icon: BookOpen, status: 'Planned', tone: 'indigo' },
   { name: 'Tiling Simulator & Virtual Tiling Career', group: 'REAL-WORLD SKILLS', description: 'Practise tile layouts, calculate materials, learn professional methods and manage tiling projects.', icon: Layers3, status: 'Foundation', tone: 'orange' },
   { name: 'Observation & Investigation', group: 'REAL-WORLD SKILLS', description: 'Record observations, examine evidence and sharpen analytical thinking.', icon: Search, status: 'Planned', tone: 'gold' },
-  { name: 'Entertainment Complex', group: 'LIFE & EXPERIENCES', description: 'A place for games, puzzles, recreation and playful discovery.', icon: Gamepad2, status: 'Planned', tone: 'violet' },
+  { name: 'Entertainment Complex', group: 'LIFE & EXPERIENCES', description: 'Explore games, enjoy music and videos, create game concepts and discover recreation experiences.', icon: Gamepad2, status: 'Foundation', tone: 'violet' },
   { name: 'Virtual Relationship & Human Interaction Centre', group: 'LIFE & EXPERIENCES', description: 'Explore fictional AI friendships, relationships and society simulations grounded in behavioural research.', icon: BrainCircuit, status: 'Foundation', tone: 'rose' },
   { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Foundation', tone: 'gold' },
   { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned', tone: 'emerald' },
@@ -91,6 +92,7 @@ function App() {
   const [memoriesOpen, setMemoriesOpen] = useState(false)
   const [universeOpen, setUniverseOpen] = useState(false)
   const [relationshipOpen, setRelationshipOpen] = useState(false)
+  const [entertainmentOpen, setEntertainmentOpen] = useState(false)
   const [guestOpen, setGuestOpen] = useState(false)
   const [faceUnlockOpen, setFaceUnlockOpen] = useState(false)
   const [guestEmail, setGuestEmail] = useState('')
@@ -129,7 +131,7 @@ function App() {
       setAsCreationsOpen(false); setVideoStudioOpen(false); setPhotoStudioOpen(false); setMusicStudioOpen(false)
       setAcademicOpen(false); setGpaOpen(false); setIslamicOpen(false); setMedicineOpen(false); setScienceOpen(false)
       setSoftwareOfficeOpen(false); setAiOpen(false); setGalleryOpen(false); setMemoriesOpen(false)
-      setUniverseOpen(false); setRelationshipOpen(false); setGuestOpen(false); setFaceUnlockOpen(false)
+      setUniverseOpen(false); setRelationshipOpen(false); setEntertainmentOpen(false); setGuestOpen(false); setFaceUnlockOpen(false)
     }
     const openRestoredWorkspace = () => {
       if (active === 'Backend Operations & System Control Centre') setBackendOpen(true)
@@ -150,6 +152,7 @@ function App() {
       else if (active === 'Personal Gallery') setGalleryOpen(true)
       else if (active === 'Personal Memories & Life History') setMemoriesOpen(true)
       else if (active === 'Virtual Relationship & Human Interaction Centre') setRelationshipOpen(true)
+      else if (active === 'Entertainment Complex') setEntertainmentOpen(true)
       else if (active === 'Guest Network') setGuestOpen(true)
     }
     // A sentinel entry gives the app one Back-button step before the browser can leave it.
@@ -192,6 +195,7 @@ function App() {
     if (name === 'Personal Gallery') { setGalleryOpen(true); setNotice(''); return }
     if (name === 'Personal Memories & Life History') { setMemoriesOpen(true); setNotice(''); return }
     if (name === 'Virtual Relationship & Human Interaction Centre') { setRelationshipOpen(true); setNotice(''); return }
+    if (name === 'Entertainment Complex') { setEntertainmentOpen(true); setNotice(''); return }
     if (name === 'Guest Network') { setGuestOpen(true); setNotice(''); void loadGuestInvitations(); return }
     setNotice(name === 'Personal Executive Office'
       ? 'The Executive Office foundation is being prepared. Its tools will be activated in a later build phase.'
@@ -364,6 +368,7 @@ function App() {
       {faceUnlockOpen && <FaceUnlockManager onClose={() => setFaceUnlockOpen(false)} />}
       {universeOpen && <VirtualUniverse onClose={() => {setUniverseOpen(false);setActive('Overview')}} />}
       {relationshipOpen && <VirtualRelationshipCentre onClose={() => setRelationshipOpen(false)} />}
+      {entertainmentOpen && <EntertainmentComplex onClose={() => { setEntertainmentOpen(false); setActive('Overview') }} />}
       {backendOpen && <BackendOperations onClose={() => setBackendOpen(false)} />}
       {executiveOpen && <ExecutiveOffice onClose={() => setExecutiveOpen(false)} />}
       {documentsOpen && <DocumentHeadquarters onClose={() => setDocumentsOpen(false)} />}
