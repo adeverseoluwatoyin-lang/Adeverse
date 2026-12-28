@@ -10,3 +10,6 @@
 .template-list-view .template-card h3,.template-list-view .template-card p{margin:0}
 .template-list-view .template-card .action-row{margin:0;justify-content:flex-end}
 @media(max-width:720px){.sidebar-scrim{display:block;position:fixed;inset:0;background:#07182b88;border:0;z-index:4}.sidebar{z-index:6}.template-list-view .template-card{display:flex;align-items:stretch}.template-list-view .template-card .action-row{justify-content:flex-start}}
+
+.install-control{position:relative}.install-help{position:absolute;right:0;top:48px;width:min(320px,85vw);padding:17px;background:white;border:1px solid #dce4ee;border-radius:12px;box-shadow:0 15px 40px #102f5c30;z-index:40;color:#28435f}.install-help b{font:800 14px Manrope}.install-help p{font-size:11px;line-height:1.55;color:#61758c}.document-preview{border-top:5px solid #075b43}.document-preview .doc-org{color:#075b43;letter-spacing:1px}.document-preview .doc-motto{color:#98763b;border-bottom:2px solid #e6b83f;padding-bottom:12px}.document-preview footer{color:#075b43;border-top:2px solid #e6b83f;padding-top:13px}
+@media(max-width:720px){.top-actions{gap:5px}.install-control .btn{padding:8px;font-size:10px}.top-actions .btn.light:not(.install-control .btn){display:none}}
