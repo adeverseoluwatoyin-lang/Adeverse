@@ -42,7 +42,33 @@ export default function AcademicTemplateCentre({onBack}:{onBack:()=>void}){
  const [owner,setOwner]=useState<string|null>(null)
  const [u25Logo,setU25Logo]=useState(()=>localStorage.getItem('adeverse-u25-logo')||'')
  const [abuLogo,setAbuLogo]=useState(()=>localStorage.getItem('adeverse-abu-logo')||'')
- const uploadBrandLogo=(which:'u25'|'abu')=>(event:ChangeEvent<HTMLInputElement>)=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){setMessage('Please choose an image file.');return}if(file.size>2*1024*1024){setMessage('Please use a logo image smaller than 2 MB.');event.target.value='';return}const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||'');if(which==='u25'){setU25Logo(value);localStorage.setItem('adeverse-u25-logo',value)}else{setAbuLogo(value);localStorage.setItem('adeverse-abu-logo',value)}setMessage('Logo saved. It will appear in the document header/logo position, not in the signature area.')};reader.readAsDataURL(file)}
+ const uploadBrandLogo=(which:'u25'|'abu')=>(event:ChangeEvent<HTMLInputElement>)=>{
+  const input=event.target,file=input.files?.[0];if(!file)return;
+  if(!file.type.startsWith('image/')){setMessage('Please choose a valid image file.');input.value='';return}
+  const reader=new FileReader();
+  reader.onerror=()=>{setMessage('The logo could not be read. Please try another image.');input.value=''};
+  reader.onload=()=>{
+   const image=new Image();
+   image.onerror=()=>{setMessage('This image format could not be opened. Try PNG or JPG.');input.value=''};
+   image.onload=()=>{
+    try{
+     const scale=Math.min(1,900/Math.max(image.naturalWidth,image.naturalHeight));
+     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+     const context=canvas.getContext('2d');if(!context)throw new Error('Image processor unavailable');
+     context.drawImage(image,0,0,canvas.width,canvas.height);
+     const value=canvas.toDataURL('image/png');
+     const key=which==='u25'?'adeverse-u25-logo':'adeverse-abu-logo';
+     localStorage.setItem(key,value);
+     if(which==='u25')setU25Logo(value);else setAbuLogo(value);
+     window.dispatchEvent(new CustomEvent('adeverse-academic-branding-change',{detail:{[which]:value}}));
+     setMessage(which==='u25'?'Academic Team logo saved and applied to the document header.':'ABU logo saved and applied to the document header.');
+    }catch(error){setMessage(error instanceof Error&&error.name==='QuotaExceededError'?'Browser storage is full. Remove an older large logo or use a smaller PNG.':'Could not save this logo. Please try a smaller PNG or JPG.')}
+    input.value='';
+   };
+   image.src=String(reader.result||'');
+  };
+  reader.readAsDataURL(file);
+ }
  useEffect(()=>{if(u25Logo)localStorage.setItem('adeverse-u25-logo',u25Logo);else localStorage.removeItem('adeverse-u25-logo')},[u25Logo])
  useEffect(()=>{if(abuLogo)localStorage.setItem('adeverse-abu-logo',abuLogo);else localStorage.removeItem('adeverse-abu-logo')},[abuLogo])
  useEffect(()=>{let live=true;const load=async()=>{const local=localStorage.getItem('adeverse-academic-template-centre');if(local){try{if(live)setData({...emptyData,...JSON.parse(local)})}catch{}}if(!database){if(live)setMessage('Local device storage only — sign-in/cloud connection unavailable.');return}const client=database;const {data:user,error:userError}=await client.auth.getUser();if(userError||!user.user){if(live)setMessage('Local device storage only — sign in to synchronise.');return}if(live)setOwner(user.user.id);const {data:rows,error}=await client.from('academic_office_records').select('record_data').eq('record_type','template_centre').maybeSingle();if(error){if(live)setMessage('Cloud sync requires the Template Centre database migration. Local records remain available.');return}if(rows?.record_data&&live){const cloud=rows.record_data as Partial<Record<Bucket,RecordItem[]>>;setData({...emptyData,...cloud})}if(live)setMessage('Records loaded. Changes save locally and synchronise to your private cloud workspace.')} ;void load();return()=>{live=false}},[])
