@@ -240,3 +240,9 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Spoken reactions cover Pattern Rush, Tic-Tac-Toe, Number Sprint feedback, Grammar Quest feedback, and Neon Lane Dash run endings.
 - This first release uses local text-to-speech; it requires no API key and sends no gameplay data to a voice provider.
 - Online multiplayer voice chat and cloud/AI-generated live commentary remain separate future milestones. Browser speech support and available voices vary by device.
+### Arcade voice reactions — second release
+- Connected the optional game commentator to Pong Arena, Breakout Blitz and Ludo Kingdom.
+- Pong speaks at match start, player scoring moments and missed-ball endings.
+- Breakout speaks on brick hits, lost lives, game over and full-board clears.
+- Ludo announces dice rolls, new matches and computer-opponent victories.
+- Commentary remains opt-in and uses the device/browser speech engine. This is not yet online player-to-player voice chat or a networked AI commentator.
