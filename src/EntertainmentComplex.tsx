@@ -33,6 +33,9 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [section, setSection] = useState('home')
   const [gameVoiceEnabled, setGameVoiceEnabled] = useState(() => { try { return localStorage.getItem('adeverse-game-voice') === 'on' } catch { return false } })
   const [gameVoiceStatus, setGameVoiceStatus] = useState('Voice commentary is off.')
+  const [commentatorStyle, setCommentatorStyle] = useState<'hype' | 'coach' | 'calm'>(() => { try { return (localStorage.getItem('adeverse-commentator-style') as 'hype' | 'coach' | 'calm') || 'hype' } catch { return 'hype' } })
+  const speechQueue = useRef<string[]>([])
+  const speechBusy = useRef(false)
   const [categoryQuery, setCategoryQuery] = useState('')
   const [media, setMedia] = useState<MediaItem[]>([])
   const [activeMedia, setActiveMedia] = useState<MediaItem | null>(null)
@@ -128,21 +131,37 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   useEffect(() => { mediaRef.current = media }, [media])
   function speakGameLine(line: string) {
     if (!gameVoiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(line)
-    utterance.rate = 1.02; utterance.pitch = 1.04; utterance.volume = 0.9
-    const preferred = window.speechSynthesis.getVoices().find(voice => /^en(-|_)/i.test(voice.lang))
-    if (preferred) utterance.voice = preferred
-    utterance.onstart = () => setGameVoiceStatus('Commentator is speaking…')
-    utterance.onend = () => setGameVoiceStatus('Voice commentator is ready.')
-    utterance.onerror = () => setGameVoiceStatus('Voice playback is unavailable in this browser.')
-    window.speechSynthesis.speak(utterance)
+    const cleanLine = line.trim()
+    if (!cleanLine || speechQueue.current.includes(cleanLine)) return
+    speechQueue.current.push(cleanLine)
+    if (speechQueue.current.length > 6) speechQueue.current.shift()
+    if (speechBusy.current) return
+    const speakNext = () => {
+      const nextLine = speechQueue.current.shift()
+      if (!nextLine || !gameVoiceEnabled) { speechBusy.current = false; setGameVoiceStatus('Voice commentator is ready.'); return }
+      speechBusy.current = true
+      const utterance = new SpeechSynthesisUtterance(nextLine)
+      const styles = {
+        hype: { rate: 1.12, pitch: 1.22, volume: 1, label: 'Hype commentator' },
+        coach: { rate: 1.02, pitch: 1.04, volume: 0.92, label: 'Classic coach' },
+        calm: { rate: 0.9, pitch: 0.92, volume: 0.82, label: 'Calm strategist' },
+      }
+      const style = styles[commentatorStyle]
+      utterance.rate = style.rate; utterance.pitch = style.pitch; utterance.volume = style.volume
+      const preferred = window.speechSynthesis.getVoices().find(voice => /^en(-|_)/i.test(voice.lang))
+      if (preferred) utterance.voice = preferred
+      utterance.onstart = () => setGameVoiceStatus(style.label + ' is speaking…')
+      utterance.onend = () => { speechBusy.current = false; if (speechQueue.current.length) speakNext(); else setGameVoiceStatus('Voice commentator is ready.') }
+      utterance.onerror = () => { speechBusy.current = false; setGameVoiceStatus('Voice playback is unavailable in this browser.'); if (speechQueue.current.length) speakNext() }
+      window.speechSynthesis.speak(utterance)
+    }
+    speakNext()
   }
   function toggleGameVoice() {
     setGameVoiceEnabled(enabled => {
       const next = !enabled
       try { localStorage.setItem('adeverse-game-voice', next ? 'on' : 'off') } catch {}
-      if (!next && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+      if (!next && 'speechSynthesis' in window) { speechQueue.current = []; speechBusy.current = false; window.speechSynthesis.cancel() }
       return next
     })
   }
@@ -151,7 +170,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     if (!('speechSynthesis' in window)) { setGameVoiceStatus('This browser does not support spoken commentary.'); return }
     setGameVoiceStatus('Voice commentator is ready.')
     speakGameLine('Game commentator online. Let us play!')
-    return () => window.speechSynthesis.cancel()
+    return () => { speechQueue.current = []; speechBusy.current = false; window.speechSynthesis.cancel() }
   }, [gameVoiceEnabled])
   useEffect(() => {
     if (gameStatus === 'showing') speakGameLine('Watch the sequence carefully. Memorise the pattern.')
@@ -442,7 +461,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
           <div className="ent-game-voice" role="region" aria-label="Game voice commentator">
             <div><span className="ent-voice-pulse">●</span><strong>Game Voice Commentator</strong><small>{gameVoiceStatus} · Spoken game tips and reactions</small></div>
             <button type="button" className={gameVoiceEnabled ? 'active' : ''} onClick={toggleGameVoice}>{gameVoiceEnabled ? '🔊 Voice on' : '🔇 Turn voice on'}</button>
-            {gameVoiceEnabled && <button type="button" className="ent-voice-test" onClick={() => speakGameLine('Welcome to the ADEVERSE game arena. I will cheer you on and react as you play.')}>Test voice</button>}
+            {gameVoiceEnabled && <><label className="ent-voice-style">Style <select value={commentatorStyle} onChange={event => { const value = event.target.value as 'hype' | 'coach' | 'calm'; setCommentatorStyle(value); try { localStorage.setItem('adeverse-commentator-style', value) } catch {} }}><option value="hype">Hype commentator</option><option value="coach">Classic coach</option><option value="calm">Calm strategist</option></select></label><button type="button" className="ent-voice-test" onClick={() => speakGameLine('Welcome to the ADEVERSE game arena. I will cheer you on and react as you play.')}>Test voice</button></>}
           </div>
           {section==='home' && <>
             <div className="ent-hero"><div className="ent-hero-copy"><span className="ent-kicker">YOUR WORLD OF PLAY</span><h1>Make room for<br/><em>the fun stuff.</em></h1><p>Discover games, enjoy your music and videos, and bring your own game ideas to life.</p><button onClick={()=>openSection('games')}>Explore the Game Library <ArrowLeft size={15}/></button></div><div className="ent-hero-art"><div className="ent-orbit ent-orbit-one"/><div className="ent-orbit ent-orbit-two"/><div className="ent-orbit-core"><Gamepad2 size={55}/></div><span className="ent-float ent-float-a"><Music2/></span><span className="ent-float ent-float-b"><Video/></span><span className="ent-float ent-float-c"><Trophy/></span></div></div>
