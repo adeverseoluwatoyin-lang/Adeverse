@@ -696,7 +696,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       if (!data?.plan || !Array.isArray(data.plan.operations)) throw new Error('The AI writer returned an invalid schema plan.')
       setSqlPlan(data.plan)
       setSqlAiProvider([data.provider, data.model].filter(Boolean).join(' · ') || 'AI provider')
-    } catch (error) { setSqlAiError(errorMessage(error)) }
+    } catch (error) { setSqlAiError(await integrationErrorMessage(error)) }
     finally { setSqlAiBusy(false) }
   }
 
