@@ -397,3 +397,4 @@
 .ent-game-voice button{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-size:10px;font-weight:800}
 .ent-game-voice button.active{background:#1769e8;border-color:#1769e8;color:#fff}.ent-game-voice button.ent-voice-test{background:transparent}
 @media(max-width:480px){.ent-game-voice{align-items:flex-start}.ent-game-voice>div{width:100%}.ent-game-voice button{flex:1}}
+.ent-voice-style{display:flex;align-items:center;gap:7px;color:var(--text-muted,#9aa7b5);font-size:12px;font-weight:700}.ent-voice-style select{max-width:150px;padding:8px 10px;border:1px solid var(--border,#dce4e8);border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit}.ent-game-voice{flex-wrap:wrap}.ent-game-voice>div{min-width:180px;flex:1}
