@@ -296,3 +296,18 @@
 .ent-scramble-letters{display:flex;justify-content:center;align-items:center;letter-spacing:.38em;font-size:clamp(1.5rem,4vw,2.3rem);font-weight:900;padding:18px 12px;margin:14px 0;border:1px dashed var(--ent-accent,#d8a84e);border-radius:16px;background:linear-gradient(135deg,rgba(216,168,78,.13),rgba(255,255,255,.04));color:var(--ent-text,#f4ead7)}
 .ent-spelling-game .ent-number-form,.ent-scramble-game .ent-number-form{margin-top:14px}
 .ent-spelling-game .ent-grammar-feedback,.ent-scramble-game .ent-grammar-feedback{min-height:38px;margin-top:12px}
+
+
+/* Snake Classic arcade board */
+.ent-snake-game .ent-snake-hud{display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,.06);font-size:.72rem;letter-spacing:.09em}
+.ent-snake-hud strong{font-size:1.15rem;margin-left:6px}
+.ent-snake-board{width:min(100%,330px);aspect-ratio:1;margin:12px auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;padding:7px;border-radius:15px;background:#101c25;border:1px solid rgba(255,255,255,.14);touch-action:manipulation}
+.ent-snake-board span{min-width:0;border-radius:4px;background:rgba(255,255,255,.045)}
+.ent-snake-board .snake-head{background:#f5d36b;box-shadow:0 0 10px rgba(245,211,107,.65)}
+.ent-snake-board .snake-tail{background:#36bd91}
+.ent-snake-board .snake-food{background:#ff657b;border-radius:50%;box-shadow:0 0 10px rgba(255,101,123,.7)}
+.ent-snake-controls{display:flex;flex-direction:column;align-items:center;gap:7px;margin:12px 0}
+.ent-snake-controls>div{display:flex;gap:7px}
+.ent-snake-controls button{width:48px;height:42px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.09);color:inherit;font-size:1.1rem;font-weight:800}
+.ent-snake-controls button:disabled{opacity:.45}
+.ent-snake-game>.ent-primary{width:100%;margin:4px 0 8px}
