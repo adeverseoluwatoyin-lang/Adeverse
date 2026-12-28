@@ -39,6 +39,18 @@ function encodeBase64Url(value: Uint8Array) {
   return btoa(String.fromCharCode(...value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
+async function findUserByEmail(admin: ReturnType<typeof createClient>, email: string) {
+  // Supabase Auth listUsers is paginated; do not silently ignore accounts after page one.
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const match = data.users.find((candidate) => (candidate.email ?? "").toLowerCase() === email);
+    if (match) return match;
+    if (data.users.length < 1000) return null;
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(origin) });
@@ -60,9 +72,9 @@ Deno.serve(async (req) => {
   if (body.action === "authentication-options") {
     const email = (body.email ?? "").trim().toLowerCase();
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: genericLoginError }, origin, 400);
-    const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (usersError) return json({ error: "Authentication service is temporarily unavailable." }, origin, 503);
-    const user = usersData.users.find((candidate) => (candidate.email ?? "").toLowerCase() === email);
+    let user;
+    try { user = await findUserByEmail(admin, email); }
+    catch { return json({ error: "Authentication service is temporarily unavailable." }, origin, 503); }
     if (!user) return json({ error: genericLoginError }, origin, 400);
     const { data: credentials, error: credentialError } = await admin.from("adeverse_face_credentials")
       .select("credential_id, transports").eq("owner_id", user.id);
