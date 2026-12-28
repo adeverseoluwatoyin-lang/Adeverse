@@ -292,6 +292,6 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 ### Academic Director Office — shared document logo branding
 - Added a visible shared branding uploader inside the Academic Template Centre for the U25 Microbiology and Ahmadu Bello University logos.
 - The uploader reuses the same device-persisted logo settings as the Academic Document Studio, so a logo uploaded in either place is available to both.
-- Added the uploaded U25 and ABU marks to the signature blocks of generated academic plans, calendars and meeting agendas, as well as the formal-letter signature area.
+- Added the uploaded U25 and ABU marks to the signature blocks of generated academic plans, calendars and meeting agendas, as well as the formal-letter signature area. The tutorial timetable preview also carries the shared logo marks and director designation in its sign-off block.
 - Logo uploads accept image files up to 2 MB each. The logo settings are device-local (localStorage); cross-device cloud logo synchronisation is not claimed in this release.
 - Existing letterhead/logo placement remains intact. PDF and PNG exports use the shared branding values when generated.
