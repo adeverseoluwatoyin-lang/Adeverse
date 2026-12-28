@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 type Ball = { x:number; y:number; vx:number; vy:number }
 
 export default function ArcadeExpansion({ onSpeak }: { onSpeak?: (line: string) => void }){
-  const [pongOn,setPongOn]=useState(false),[pongScore,setPongScore]=useState(0),[pongPlayer,setPongPlayer]=useState(50),[pongCpu,setPongCpu]=useState(50)
+  const [pongOn,setPongOn]=useState(false),[pongScore,setPongScore]=useState(0),[pongPlayer,setPongPlayer]=useState(50)
   const pong=useRef<Ball>({x:50,y:50,vx:1.05,vy:.72}), player=useRef(50), cpu=useRef(50), pongRunning=useRef(false)
   const [pongBall,setPongBall]=useState({x:50,y:50}),[pongCpuView,setPongCpuView]=useState(50)
   function startPong(){onSpeak?.('Pong Arena is starting. Keep your eye on the ball!');pong.current={x:50,y:50,vx:Math.random()>.5?1.05:-1.05,vy:Math.random()>.5?.72:-.72};setPongScore(0);setPongOn(true);pongRunning.current=true}
