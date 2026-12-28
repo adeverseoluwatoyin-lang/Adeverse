@@ -57,6 +57,7 @@ const departments: Department[] = [
   { name: 'Personal Memories & Life History', group: 'PERSONAL & ACADEMIC', description: 'Privately preserve important people, relationships, conversations and defining life experiences.', icon: FolderHeart, status: 'Foundation', tone: 'gold' },
   { name: 'Progress & Improvement Centre', group: 'PERSONAL & ACADEMIC', description: 'Review goals, habits, skills, milestones and monthly personal development reports.', icon: Activity, status: 'Planned', tone: 'emerald' },
   { name: 'Document & Template Headquarters', group: 'PERSONAL & ACADEMIC', description: 'Create and manage reusable letters, reports, proposals, presentations and official documents.', icon: FileText, status: 'Foundation', tone: 'silver' },
+  { name: 'IYCON Template Headquarters', group: 'COMMUNITY & ORGANISATION', description: 'Create, customise, share and download IYCON official templates, documents, posters, invitations and public directories.', icon: FileText, status: 'Foundation', tone: 'emerald' },
   { name: 'Guest Network', group: 'FOUNDER CONTROL', description: 'Invite people into selected parts of ADEVERSE while keeping your private spaces protected.', icon: Users, status: 'Foundation', tone: 'cyan' },
 ]
 
@@ -172,6 +173,7 @@ function App() {
   const openDepartment = (name: string) => {
     try { window.history.replaceState({ adeverse: true, workspace: name }, '', window.location.href) } catch { /* history may be unavailable */ }
     setActive(name)
+    if (name === 'IYCON Template Headquarters') { window.location.assign('/iycon-template-headquarters'); return }
     if (name === 'Backend Operations & System Control Centre') { setBackendOpen(true); setNotice(''); return }
     if (name === 'Personal Executive Office') { setExecutiveOpen(true); setNotice(''); return }
     if (name === 'Academic Director’s Office') { setAcademicOpen(true); setNotice(''); return }
