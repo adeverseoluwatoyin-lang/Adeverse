@@ -116,6 +116,8 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [checkersTurn,setCheckersTurn]=useState<'R'|'B'>('R')
   const [checkersSelected,setCheckersSelected]=useState<number|null>(null)
   const [checkersWinner,setCheckersWinner]=useState<string|null>(null)
+  const [checkersMode,setCheckersMode]=useState<'local'|'computer'>('local')
+  const [checkersDifficulty,setCheckersDifficulty]=useState<'easy'|'medium'|'hard'>('medium')
   const [gameFilter,setGameFilter]=useState('All')
   const [favourites,setFavourites]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-game-favourites')||'[]')}catch{return []}})
   const [brainResults,setBrainResults]=useState<Record<string,{score:number;max:number;completedAt:string}>>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-brain-results')||'{}')}catch{return {}}})
@@ -216,7 +218,55 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const certifiedGames=Object.entries(brainResults).filter(([name,result])=>['Pattern Rush','Number Sprint','Grammar Quest','Word Bakery','Spelling Showdown','Word Scramble','Memory Match','Snake Classic'].includes(name)&&result.max>0&&result.score/result.max>=0.7)
   function toggleFavourite(name:string){setFavourites(old=>{const next=old.includes(name)?old.filter(item=>item!==name):[...old,name];localStorage.setItem('adeverse-game-favourites',JSON.stringify(next));return next})}
   function resetCheckers(){setCheckersBoard(Array.from({length:64},(_,i)=>{const row=Math.floor(i/8),col=i%8;return (row+col)%2===1&&row<3?'B':(row+col)%2===1&&row>4?'R':''}));setCheckersTurn('R');setCheckersSelected(null);setCheckersWinner(null)}
-  function moveChecker(target:number){if(checkersWinner)return;const piece=checkersBoard[target];if(checkersSelected===null){if(piece&&piece[0]===checkersTurn)setCheckersSelected(target);return}if(piece&&piece[0]===checkersTurn){setCheckersSelected(target);return}const from=checkersSelected,fr=Math.floor(from/8),fc=from%8,tr=Math.floor(target/8),tc=target%8,dr=tr-fr,dc=tc-fc,token=checkersBoard[from],king=token.endsWith('K'),forward=checkersTurn==='R'?-1:1;if(piece||Math.abs(dc)!==Math.abs(dr)||!(Math.abs(dr)===1||Math.abs(dr)===2)||(!king&&Math.sign(dr)!==forward))return;const next=[...checkersBoard];if(Math.abs(dr)===2){const mid=((fr+tr)/2)*8+(fc+tc)/2;if(!next[mid]||next[mid][0]===checkersTurn)return;next[mid]=''}next[target]=(!king&&((checkersTurn==='R'&&tr===0)||(checkersTurn==='B'&&tr===7)))?checkersTurn+'K':token;next[from]='';setCheckersBoard(next);setCheckersSelected(null);const opponent=checkersTurn==='R'?'B':'R';if(!next.some(value=>value&&value[0]===opponent)){setCheckersWinner(checkersTurn==='R'?'Red':'Black');recordBrainResult('Checkers',1,1)};else setCheckersTurn(opponent)}
+  function getCheckerMoves(board:string[],side:'R'|'B'){
+    const moves:{from:number;to:number;capture:boolean;promotes:boolean;board:string[]}[]=[]
+    board.forEach((token,from)=>{if(!token||token[0]!==side)return;const row=Math.floor(from/8),col=from%8,king=token.endsWith('K'),forward=side==='R'?-1:1
+      for(const dr of (king?[-1,1]:[forward]))for(const dc of [-1,1]){
+        const r=row+dr,c=col+dc;if(r<0||r>7||c<0||c>7)continue;const to=r*8+c
+        if(!board[to]){const next=[...board];next[to]=(!king&&((side==='R'&&r===0)||(side==='B'&&r===7)))?side+'K':token;next[from]='';moves.push({from,to,capture:false,promotes:next[to].endsWith('K')&&!king,board:next})}
+        else if(board[to][0]!==side){const jr=row+dr*2,jc=col+dc*2;if(jr<0||jr>7||jc<0||jc>7)continue;const jump=jr*8+jc;if(board[jump])continue;const next=[...board];next[jump]=(!king&&((side==='R'&&jr===0)||(side==='B'&&jr===7)))?side+'K':token;next[from]='';next[to]='';moves.push({from,to:jump,capture:true,promotes:next[jump].endsWith('K')&&!king,board:next})}
+      }
+    })
+    return moves
+  }
+  function applyCheckerMove(from:number,target:number){
+    const piece=checkersBoard[from],fr=Math.floor(from/8),fc=from%8,tr=Math.floor(target/8),tc=target%8,dr=tr-fr,dc=tc-fc,king=piece.endsWith('K'),forward=checkersTurn==='R'?-1:1
+    if(!piece||checkersBoard[target]||Math.abs(dc)!==Math.abs(dr)||!(Math.abs(dr)===1||Math.abs(dr)===2)||(!king&&Math.sign(dr)!==forward))return
+    const next=[...checkersBoard]
+    if(Math.abs(dr)===2){const mid=((fr+tr)/2)*8+(fc+tc)/2;if(!next[mid]||next[mid][0]===checkersTurn)return;next[mid]=''}
+    next[target]=(!king&&((checkersTurn==='R'&&tr===0)||(checkersTurn==='B'&&tr===7)))?checkersTurn+'K':piece;next[from]='';setCheckersBoard(next);setCheckersSelected(null)
+    const opponent=checkersTurn==='R'?'B':'R'
+    if(!next.some(value=>value&&value[0]===opponent)){setCheckersWinner(checkersTurn==='R'?'Red':'Black');speakGameLine((checkersTurn==='R'?'Red':'Black')+' wins the Checkers match!')}
+    else {setCheckersTurn(opponent);speakGameLine(checkersTurn==='R'?'Red moves.':'Black moves.')}
+  }
+  function moveChecker(target:number){
+    if(checkersWinner||(checkersMode==='computer'&&checkersTurn==='B'))return
+    const piece=checkersBoard[target]
+    if(checkersSelected===null){if(piece&&piece[0]===checkersTurn)setCheckersSelected(target);return}
+    if(piece&&piece[0]===checkersTurn){setCheckersSelected(target);return}
+    applyCheckerMove(checkersSelected,target)
+  }
+  function chooseCheckerMove(board:string[]){
+    const moves=getCheckerMoves(board,'B');if(!moves.length)return null
+    if(checkersDifficulty==='easy')return moves[Math.floor(Math.random()*moves.length)]
+    const captures=moves.filter(move=>move.capture),pool=captures.length?captures:moves
+    if(checkersDifficulty==='medium')return pool[Math.floor(Math.random()*pool.length)]
+    return [...pool].sort((a,b)=>{
+      const score=(m:typeof pool[number])=>(m.capture?12:0)+(m.promotes?10:0)-Math.abs((m.to%8)-3.5)*0.2+Math.floor(m.to/8)*0.35
+      return score(b)-score(a)
+    })[0]
+  }
+  useEffect(()=>{
+    if(checkersMode!=='computer'||checkersTurn!=='B'||checkersWinner)return
+    const timer=window.setTimeout(()=>{
+      const move=chooseCheckerMove(checkersBoard)
+      if(!move){setCheckersWinner('Red');speakGameLine('The computer has no legal moves. Red wins!');return}
+      setCheckersBoard(move.board);setCheckersSelected(null)
+      if(!move.board.some(value=>value&&value[0]==='R')){setCheckersWinner('Black');speakGameLine('Computer wins the Checkers match!')}
+      else {setCheckersTurn('R');speakGameLine(move.capture?'Computer captures a piece. Your turn!':move.promotes?'Computer crowns a king. Your turn!':'Computer has moved. Your turn!')}
+    },550)
+    return()=>window.clearTimeout(timer)
+  },[checkersMode,checkersTurn,checkersBoard,checkersWinner,checkersDifficulty])
   const audioItems = media.filter(item => item.type === 'audio')
   const videoItems = media.filter(item => item.type === 'video')
 
@@ -585,7 +635,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
             </div>
             <div className="ent-section-title"><div><span>CLASSIC COMPETITION</span><h2>Strategy & sports challenges</h2></div><small>STRATEGY & SPORTS</small></div>
             <div className="ent-expanded-games">
-              <article className="ent-quick-game ent-checkers-game"><div className="ent-quick-game-top"><span className="ent-quick-icon">♟</span><span>BOARD STRATEGY · 2 PLAYERS</span></div><h3>Checkers</h3><details className="ent-how-to"><summary>How to play</summary><p>Red moves first. Tap one of your pieces, then tap a legal diagonal square. Jump over an opponent to capture it. Reach the far edge to become a king. Remove all opposing pieces to win. This version supports basic captures; forced and chained captures are not yet enforced.</p></details><p>Move diagonally, capture opposing pieces and crown kings. Local two-player match.</p><div className="ent-connect-status">{checkersWinner ? checkersWinner+' wins!' : (checkersTurn==='R'?'Red':'Black')+' player turn'}</div><div className="ent-checkers-board">{checkersBoard.map((piece,index)=><button key={index} className={((Math.floor(index/8)+index%8)%2?'dark':'light')+(checkersSelected===index?' selected':'')} onClick={()=>moveChecker(index)} disabled={!!checkersWinner}>{piece?<span className={'checker-piece '+(piece[0]==='R'?'red':'black')}>{piece.endsWith('K')?'♛':''}</span>:null}</button>)}</div><button className="ent-primary" onClick={resetCheckers}>New match</button></article>
+              <article className="ent-quick-game ent-checkers-game"><div className="ent-quick-game-top"><span className="ent-quick-icon">♟</span><span>BOARD STRATEGY · LOCAL OR CPU</span></div><h3>Checkers</h3><div className="ent-ai-controls"><label>Mode <select value={checkersMode} onChange={event=>{setCheckersMode(event.target.value as 'local'|'computer');resetCheckers()}}><option value="local">2 players</option><option value="computer">Play vs computer</option></select></label>{checkersMode==='computer'&&<label>Difficulty <select value={checkersDifficulty} onChange={event=>setCheckersDifficulty(event.target.value as 'easy'|'medium'|'hard')}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>}</div><details className="ent-how-to"><summary>How to play</summary><p>Choose two-player mode or play solo against the computer. Red moves first. Tap a Red piece, then a legal diagonal square. Jump over an opponent to capture it; reach the far edge to become a king. In CPU mode, you control Red and the computer controls Black. Easy chooses a random move; Medium prefers captures; Hard prioritises captures, king promotion and positional progress. This simplified version does not yet enforce mandatory or chained captures.</p></details><p>Capture opposing pieces, protect your pieces and crown kings. {checkersMode==='computer'?'You play Red against the computer.':'Local two-player match.'}</p><div className="ent-connect-status">{checkersWinner ? checkersWinner+' wins!' : checkersMode==='computer'&&checkersTurn==='B'?'Computer is thinking…':checkersMode==='computer'?'Your turn (Red)':(checkersTurn==='R'?'Red':'Black')+' player turn'}</div><div className="ent-checkers-board">{checkersBoard.map((piece,index)=><button key={index} className={((Math.floor(index/8)+index%8)%2?'dark':'light')+(checkersSelected===index?' selected':'')} onClick={()=>moveChecker(index)} disabled={!!checkersWinner||(checkersMode==='computer'&&checkersTurn==='B')}>{piece?<span className={'checker-piece '+(piece[0]==='R'?'red':'black')}>{piece.endsWith('K')?'♛':''}</span>:null}</button>)}</div><button className="ent-primary" onClick={resetCheckers}>New match</button></article>
               <article className="ent-quick-game ent-connect-game"><div className="ent-quick-game-top"><span className="ent-quick-icon">🔴</span><span>BOARD STRATEGY · LOCAL OR CPU</span></div><h3>Connect Four</h3><div className="ent-ai-controls"><label>Mode <select value={connectMode} onChange={event=>{setConnectMode(event.target.value as 'local'|'computer');resetConnectFour()}}><option value="local">2 players</option><option value="computer">Play vs computer</option></select></label>{connectMode==='computer'&&<label>Difficulty <select value={connectDifficulty} onChange={event=>setConnectDifficulty(event.target.value as 'easy'|'medium'|'hard')}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>}</div><details className="ent-how-to"><summary>How to play</summary><p>Choose local two-player mode or play against the computer. Tap a column arrow to drop a disc. Connect four horizontally, vertically or diagonally.</p></details><p>Drop discs into the columns. Connect four horizontally, vertically or diagonally before your opponent.</p><div className="ent-connect-status">{connectWinner?(connectWinner==='draw'?'Board full — draw!':`${connectWinner==='R'?'Red':'Yellow'} wins!`):connectMode==='computer'&&connectTurn==='Y'?'Computer is thinking…':connectMode==='computer'?'Your turn (Red)':`${connectTurn==='R'?'Red':'Yellow'} player's turn`}</div><div className="ent-connect-board">{Array.from({length:7},(_,col)=><button key={col} className="ent-connect-drop" onClick={()=>dropConnectDisc(col)} disabled={!!connectWinner||(connectMode==='computer'&&connectTurn==='Y')||connectBoard[col]!==''&&connectBoard[col+7]!==''&&connectBoard[col+14]!==''&&connectBoard[col+21]!==''&&connectBoard[col+28]!==''&&connectBoard[col+35]!==''}>↓</button>)}{connectBoard.map((disc,index)=><span key={index} className={`ent-connect-cell ${disc==='R'?'red':disc==='Y'?'yellow':''}`}/>)}</div><button className="ent-primary" onClick={resetConnectFour}>New match</button></article>
               <article className="ent-quick-game ent-penalty-game"><div className="ent-quick-game-top"><span className="ent-quick-icon">⚽</span><span>SPORTS · PENALTY SHOOTOUT</span></div><h3>Penalty Shootout</h3><details className="ent-how-to"><summary>How to play</summary><p>Choose LEFT, CENTRE or RIGHT to aim, then tap TAKE THE SHOT. The goalkeeper chooses a direction too. Score as many goals as possible across five attempts.</p></details><p>Choose a corner and take five shots. The goalkeeper will try to read your direction.</p><div className="ent-penalty-score"><span>GOALS <strong>{penaltyScore}</strong></span><span>SAVES <strong>{penaltySaves}</strong></span><span>SHOT <strong>{Math.min(penaltyRound+1,5)}/5</strong></span></div>{penaltyDone?<div className="ent-game-complete"><strong>Shootout complete!</strong><span>You scored {penaltyScore} of 5 penalties.</span><button onClick={resetPenalty}>Play again</button></div>:<><div className="ent-penalty-goal">{['LEFT','CENTRE','RIGHT'].map((spot,index)=><button key={spot} className={`${penaltyAim===index?'aimed':''} ${penaltyKeeper===index?'keeper':''}`} onClick={()=>setPenaltyAim(index)} disabled={penaltyKeeper!==null}>{penaltyKeeper===index?'🧤':penaltyKeeper!==null&&penaltyAim===index?'⚽':'◎'}<small>{spot}</small></button>)}</div><button className="ent-primary" onClick={takePenalty} disabled={penaltyKeeper!==null}>{penaltyKeeper===null?'TAKE THE SHOT':'SHOT TAKEN'}</button><small className="ent-action-hint">{penaltyKeeper===null?'Aim left, centre or right, then shoot.':'The goalkeeper made a move!'}</small></>}</article>
             </div>
