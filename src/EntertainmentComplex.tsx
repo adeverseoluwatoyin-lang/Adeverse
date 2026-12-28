@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import {
   ArrowLeft, AudioLines, BookOpen, Clapperboard, Compass, Gamepad2, Headphones,
   Music2, Plus, Search, Sparkles, Trophy, Upload, Video, X, Play, Pause,
@@ -40,10 +40,12 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [projectGenre, setProjectGenre] = useState('Adventure')
   const [projectFormat, setProjectFormat] = useState<'2D' | '3D'>('3D')
   const [message, setMessage] = useState('')
+  const mediaRef = useRef<MediaItem[]>([])
   const audioRef = useRef<HTMLAudioElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
 
-  useEffect(() => () => media.forEach(item => URL.revokeObjectURL(item.url)), [])
+  useEffect(() => { mediaRef.current = media }, [media])
+  useEffect(() => () => mediaRef.current.forEach(item => URL.revokeObjectURL(item.url)), [])
   useEffect(() => { try { localStorage.setItem('adeverse-game-projects', JSON.stringify(projects)) } catch { setMessage('Project list could not be saved on this device.') } }, [projects])
 
   const filteredCategories = useMemo(() => categories.filter(item => item.toLowerCase().includes(categoryQuery.toLowerCase())), [categoryQuery])
@@ -68,7 +70,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     if (activeMedia?.id === id) setActiveMedia(null)
   }
 
-  function createProject(event: React.FormEvent) {
+  function createProject(event: FormEvent) {
     event.preventDefault()
     const name = projectName.trim()
     if (!name) return
