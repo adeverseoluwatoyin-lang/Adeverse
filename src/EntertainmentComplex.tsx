@@ -49,6 +49,13 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [ticBoard, setTicBoard] = useState<Array<'X' | 'O' | ''>>(['','','','','','','','',''])
   const [ticTurn, setTicTurn] = useState<'X' | 'O'>('X')
   const [ticResult, setTicResult] = useState<'X' | 'O' | 'draw' | null>(null)
+  const [mathA, setMathA] = useState(8)
+  const [mathB, setMathB] = useState(7)
+  const [mathAnswer, setMathAnswer] = useState('')
+  const [mathScore, setMathScore] = useState(0)
+  const [mathRound, setMathRound] = useState(0)
+  const [mathActive, setMathActive] = useState(false)
+  const [mathFeedback, setMathFeedback] = useState('Ready when you are.')
   const gameTimer = useRef<number | null>(null)
   const mediaRef = useRef<MediaItem[]>([])
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -121,6 +128,32 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     setTicTurn('X')
     setTicResult(null)
   }
+  function startNumberSprint() {
+    setMathScore(0)
+    setMathRound(1)
+    setMathA(Math.floor(Math.random() * 12) + 2)
+    setMathB(Math.floor(Math.random() * 9) + 2)
+    setMathAnswer('')
+    setMathFeedback('Solve 10 questions. Every correct answer earns one point.')
+    setMathActive(true)
+  }
+  function submitNumberSprint(event: FormEvent) {
+    event.preventDefault()
+    if (!mathActive || mathAnswer.trim() === '') return
+    const correct = Number(mathAnswer) === mathA * mathB
+    const score = mathScore + (correct ? 1 : 0)
+    setMathScore(score)
+    if (mathRound >= 10) {
+      setMathActive(false)
+      setMathFeedback(`Challenge complete — ${score}/10 correct answers.`)
+    } else {
+      setMathRound(round => round + 1)
+      setMathA(Math.floor(Math.random() * 12) + 2)
+      setMathB(Math.floor(Math.random() * 9) + 2)
+      setMathFeedback(correct ? 'Correct! Keep the momentum.' : `Not quite — the answer was ${mathA * mathB}. Next one!`)
+    }
+    setMathAnswer('')
+  }
   function startPatternGame() {
     setGameSequence([Math.floor(Math.random() * 16)]); setGameInput([]); setGameLevel(1); setGameStatus('showing')
   }
@@ -165,6 +198,13 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
               <h3>Tic-Tac-Toe</h3><p>A classic strategy duel. Take turns, line up three marks and claim the board.</p>
               <div className="ent-tic-board">{ticBoard.map((mark,index)=><button key={index} onClick={()=>playTicTacToe(index)} disabled={!!mark || !!ticResult} aria-label={`Square ${index+1}: ${mark || 'empty'}`}>{mark}</button>)}</div>
               <div className="ent-quick-game-footer"><strong>{ticResult ? ticResult==='draw' ? 'It is a draw!' : `${ticResult} wins the round!` : `Player ${ticTurn} — your turn`}</strong><button onClick={resetTicTacToe}>New round</button></div>
+            </article>
+            <article className="ent-quick-game ent-number-game">
+              <div className="ent-quick-game-top"><span className="ent-quick-icon">×</span><span>ARITHMETIC · SOLO CHALLENGE</span></div>
+              <h3>Number Sprint</h3><p>Ten multiplication questions. Work through them and see how sharp your mental maths is.</p>
+              <div className="ent-number-question"><span>QUESTION {mathActive ? mathRound : mathRound || 0} / 10</span><strong>{mathActive ? `${mathA} × ${mathB}` : 'Ready?'}</strong><small>Score: {mathScore}/10</small></div>
+              <form className="ent-number-form" onSubmit={submitNumberSprint}><input aria-label="Your answer" type="number" inputMode="numeric" value={mathAnswer} onChange={e=>setMathAnswer(e.target.value)} placeholder="Your answer" disabled={!mathActive} /><button className="ent-primary" type="submit" disabled={!mathActive || !mathAnswer.trim()}>Submit</button><button type="button" onClick={startNumberSprint}> {mathActive ? 'Restart' : 'Start'} </button></form>
+              <div className="ent-quick-game-footer"><strong>{mathFeedback}</strong></div>
             </article></div>
             <div className="ent-section-title"><div><span>27 GENRES</span><h2>Explore the library</h2></div><small>{filteredCategories.length} CATEGORIES</small></div><div className="ent-category-grid">{filteredCategories.map((name,index)=><article className="ent-category-card" key={name}><span className="ent-category-number">{String(index+1).padStart(2,'0')}</span><div className="ent-category-icon"><Gamepad2 size={19}/></div><strong>{name}</strong><small>Category · Library space</small><span className="ent-coming">MORE TITLES IN DEVELOPMENT</span></article>)}</div>{filteredCategories.length===0&&<p className="ent-empty">No categories match that search.</p>}</>}
           {section==='creator' && <><div className="ent-page-heading"><span>MAKE YOUR OWN EXPERIENCE</span><h1>Game Creator Studio</h1><p>Start a game concept, organise its genre and choose a 2D or 3D direction. Native scene editing and builds will run through Unity tooling.</p></div><div className="ent-creator-layout"><form className="ent-create-form" onSubmit={createProject}><div className="ent-form-title"><FolderPlus size={20}/><strong>New game project</strong></div><label>Project name<input required value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="e.g. Kingdoms of Iwo"/></label><label>Primary genre<select value={projectGenre} onChange={e=>setProjectGenre(e.target.value)}>{categories.map(item=><option key={item}>{item}</option>)}</select></label><div className="ent-format-choice"><button type="button" className={projectFormat==='2D'?'chosen':''} onClick={()=>setProjectFormat('2D')}>2D Project</button><button type="button" className={projectFormat==='3D'?'chosen':''} onClick={()=>setProjectFormat('3D')}>3D Project</button></div><button className="ent-primary" type="submit"><Plus size={16}/>Create project workspace</button><small>Projects are currently saved in this browser on this device.</small></form><div className="ent-creator-roadmap"><h3>Creator toolchain</h3>{['Game concept & design brief','World and level planning','Character and NPC design','Gameplay rules and progression','Visual scripting & C# planning','Audio, animation and effects','Testing, versioning and publishing'].map((item,index)=><div key={item}><span>{String(index+1).padStart(2,'0')}</span>{item}<small>PLANNED</small></div>)}<p>Unity integration is a separate implementation milestone. This workspace does not claim to edit Unity scenes or compile game builds yet.</p></div></div><div className="ent-section-title"><div><span>YOUR WORK</span><h2>Game projects</h2></div><small>{projects.length} PROJECTS</small></div>{projects.length===0?<p className="ent-empty">Your game projects will appear here after you create one.</p>:<div className="ent-project-grid">{projects.map(project=><article key={project.id} className="ent-project-card"><span>{project.format}</span><strong>{project.name}</strong><small>{project.genre} · Created {new Date(project.createdAt).toLocaleDateString()}</small><button onClick={()=>setMessage('Project details and Unity file synchronisation are part of the next Creator Studio milestone.')}>Open project</button></article>)}</div>}</>}
