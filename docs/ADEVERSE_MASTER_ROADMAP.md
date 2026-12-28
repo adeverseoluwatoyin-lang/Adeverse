@@ -287,3 +287,11 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Removed the unused reduction callback parameter by replacing the misleading global decisive-match count with a per-player three-win Hat-Trick requirement.
 - Tightened Perfect Campaign so it is awarded only when a participant completes every round-robin fixture with wins and no draws or losses.
 - These corrections address TypeScript no-unused diagnostics and align competition badges with their descriptions. Production deployment remains subject to the Vercel build result.
+
+
+### Academic Director Office — shared document logo branding
+- Added a visible shared branding uploader inside the Academic Template Centre for the U25 Microbiology and Ahmadu Bello University logos.
+- The uploader reuses the same device-persisted logo settings as the Academic Document Studio, so a logo uploaded in either place is available to both.
+- Added the uploaded U25 and ABU marks to the signature blocks of generated academic plans, calendars and meeting agendas, as well as the formal-letter signature area.
+- Logo uploads accept image files up to 2 MB each. The logo settings are device-local (localStorage); cross-device cloud logo synchronisation is not claimed in this release.
+- Existing letterhead/logo placement remains intact. PDF and PNG exports use the shared branding values when generated.
