@@ -255,3 +255,9 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 ### Game Voice Commentator — wider game coverage
 - Added spoken feedback for Word Bakery discoveries and invalid words, Spelling Showdown answers, Word Scramble attempts and completion, Snake Classic food collection and run endings, Memory Match successes/missed pairs, and Penalty Shootout goals/saves/final results.
 - All reactions use the player's selected commentator personality and the bounded speech queue. Voice remains optional and device-local.
+
+### Strategy game computer opponents — first release
+- Tic-Tac-Toe now supports local two-player matches or a solo match against the computer. Easy uses a casual move, Medium prioritises immediate wins and blocks, and Hard uses minimax search for optimal play.
+- Connect Four now supports local two-player matches or a solo match against the computer. Easy makes a casual legal move, Medium takes an immediate winning move when available, and Hard also blocks immediate player wins while preferring central columns.
+- Both games include mode and difficulty controls, turn-state feedback, reset handling and spoken match reactions when the voice commentator is enabled.
+- These are local browser opponents; no online multiplayer or remote matchmaking is implied. Checkers remains local two-player and is a separate future AI milestone.
