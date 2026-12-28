@@ -18,7 +18,8 @@
     "vite": "^6.0.5",
     "html2canvas": "^1.4.1",
     "jspdf": "^2.5.2",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "@supabase/supabase-js": "^2.49.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
