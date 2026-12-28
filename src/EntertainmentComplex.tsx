@@ -88,6 +88,11 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [snakeScore,setSnakeScore]=useState(0)
   const [snakeActive,setSnakeActive]=useState(false)
   const [snakeOver,setSnakeOver]=useState(false)
+  const memorySymbols = ['🚀','🌙','🎮','🎧','⚽','🧩','🔥','🌍']
+  const [memoryCards,setMemoryCards]=useState(()=>memorySymbols.flatMap((symbol,pair)=>[{id:pair*2,pair,symbol},{id:pair*2+1,pair,symbol}]).sort(()=>Math.random()-.5))
+  const [memoryFlips,setMemoryFlips]=useState<number[]>([])
+  const [memoryMatched,setMemoryMatched]=useState<number[]>([])
+  const [memoryMoves,setMemoryMoves]=useState(0)
   const [actionLane, setActionLane] = useState(1)
   const [actionHazard, setActionHazard] = useState(0)
   const [actionScore, setActionScore] = useState(0)
@@ -258,6 +263,27 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     return ()=>window.clearTimeout(timer)
   },[snakeActive,snakeBody,snakeDirection,snakeFood])
 
+  function flipMemoryCard(id:number) {
+    if(memoryFlips.length===2 || memoryFlips.includes(id) || memoryMatched.includes(id)) return
+    const next=[...memoryFlips,id]
+    setMemoryFlips(next)
+    if(next.length===2) setMemoryMoves(moves=>moves+1)
+  }
+  function resetMemoryGame() {
+    setMemoryCards(memorySymbols.flatMap((symbol,pair)=>[{id:pair*2,pair,symbol},{id:pair*2+1,pair,symbol}]).sort(()=>Math.random()-.5))
+    setMemoryFlips([]);setMemoryMatched([]);setMemoryMoves(0)
+  }
+  useEffect(()=>{
+    if(memoryFlips.length!==2) return
+    const first=memoryCards.find(card=>card.id===memoryFlips[0])
+    const second=memoryCards.find(card=>card.id===memoryFlips[1])
+    const matched=!!first && !!second && first.pair===second.pair
+    const timer=window.setTimeout(()=>{
+      if(matched) setMemoryMatched(old=>[...old,...memoryFlips])
+      setMemoryFlips([])
+    },matched?450:850)
+    return ()=>window.clearTimeout(timer)
+  },[memoryFlips,memoryCards])
   function startActionDash() {
     setActionLane(1); actionLaneRef.current = 1
     setActionHazard(Math.floor(Math.random() * 3))
@@ -377,6 +403,14 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
                 <form className="ent-number-form" onSubmit={event=>{event.preventDefault();submitScramble()}}><input value={scrambleAnswer} onChange={event=>setScrambleAnswer(event.target.value.toUpperCase().replace(/[^A-Z]/g,''))} placeholder="Your word..." aria-label="Scrambled word answer"/><button className="ent-primary" type="submit">Submit</button><button type="button" onClick={resetScrambleGame}>Reset</button></form><div className="ent-grammar-feedback">{scrambleFeedback}</div>
               </article>
             </div>
+              <article className="ent-quick-game ent-memory-game">
+                <div className="ent-quick-game-top"><span className="ent-quick-icon">🧠</span><span>MEMORY · CONCENTRATION</span></div>
+                <h3>Memory Match</h3><p>Turn over two tiles at a time, remember their positions and find all eight matching pairs.</p>
+                <div className="ent-memory-hud"><span>MOVES <strong>{memoryMoves}</strong></span><span>PAIRS <strong>{memoryMatched.length/2}/8</strong></span></div>
+                <div className="ent-memory-grid">{memoryCards.map(card=>{const revealed=memoryFlips.includes(card.id)||memoryMatched.includes(card.id);return <button key={card.id} className={revealed?'revealed':''} onClick={()=>flipMemoryCard(card.id)} disabled={revealed||memoryFlips.length===2} aria-label={revealed?card.symbol:'Hidden memory tile'}>{revealed?card.symbol:'?'}</button>})}</div>
+                {memoryMatched.length===16?<div className="ent-grammar-feedback"><strong>All pairs found!</strong> You completed the board in {memoryMoves} moves.</div>:<small className="ent-action-hint">Find every pair using as few moves as possible.</small>}
+                <button className="ent-primary" onClick={resetMemoryGame}>Shuffle &amp; restart</button>
+              </article>
               <article className="ent-quick-game ent-snake-game">
                 <div className="ent-quick-game-top"><span className="ent-quick-icon">🐍</span><span>ARCADE CLASSIC · SURVIVAL</span></div>
                 <h3>Snake Classic</h3><p>Guide the snake, collect glowing food and avoid the walls and your own tail. Each snack makes you longer.</p>
