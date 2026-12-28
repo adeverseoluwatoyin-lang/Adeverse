@@ -251,3 +251,7 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - The selected style is saved on the current device and restored on return.
 - Added a short speech queue so rapid gameplay events no longer cancel each other immediately; the queue is capped to keep callouts timely, and disabling voice clears pending speech.
 - The commentator remains device/browser text-to-speech. Voice availability and pronunciation depend on installed browser voices; this update does not add online voice chat or cloud AI speech.
+
+### Game Voice Commentator — wider game coverage
+- Added spoken feedback for Word Bakery discoveries and invalid words, Spelling Showdown answers, Word Scramble attempts and completion, Snake Classic food collection and run endings, Memory Match successes/missed pairs, and Penalty Shootout goals/saves/final results.
+- All reactions use the player's selected commentator personality and the bounded speech queue. Voice remains optional and device-local.
