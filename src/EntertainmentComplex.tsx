@@ -143,7 +143,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   useEffect(() => { try { localStorage.setItem('adeverse-game-projects', JSON.stringify(projects)) } catch { setMessage('Project list could not be saved on this device.') } }, [projects])
 
   const filteredCategories = useMemo(() => categories.filter(item => item.toLowerCase().includes(categoryQuery.toLowerCase())), [categoryQuery])
-  const playableGames = ['Pattern Rush','Tic-Tac-Toe','Number Sprint','Grammar Quest','Word Bakery','Neon Lane Dash','Spelling Showdown','Word Scramble','Snake Classic','Memory Match','Connect Four','Penalty Shootout','Checkers','Pong Arena','Breakout Blitz']
+  const playableGames = ['Pattern Rush','Tic-Tac-Toe','Number Sprint','Grammar Quest','Word Bakery','Neon Lane Dash','Spelling Showdown','Word Scramble','Snake Classic','Memory Match','Connect Four','Penalty Shootout','Checkers','Pong Arena','Breakout Blitz','Ludo Kingdom']
   const visibleGames = playableGames.filter(name=>(gameFilter==='All'||(gameFilter==='Favourites'&&favourites.includes(name)))&&name.toLowerCase().includes(categoryQuery.toLowerCase()))
   function recordBrainResult(name:string,score:number,max:number){const result={score,max,completedAt:new Date().toISOString()};setBrainResults(old=>{const previous=old[name];const next={...old,[name]:!previous||score/max>=previous.score/previous.max?result:previous};localStorage.setItem('adeverse-brain-results',JSON.stringify(next));return next})}
   const certifiedGames=Object.entries(brainResults).filter(([name,result])=>['Pattern Rush','Number Sprint','Grammar Quest','Word Bakery','Spelling Showdown','Word Scramble','Memory Match','Snake Classic'].includes(name)&&result.max>0&&result.score/result.max>=0.7)
