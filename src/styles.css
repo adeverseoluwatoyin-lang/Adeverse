@@ -321,3 +321,19 @@
 .ent-memory-grid button.revealed{background:rgba(39,184,121,.16);border-color:#36bd91;color:var(--text)}
 .ent-memory-grid button:disabled{cursor:default;opacity:1}
 .ent-memory-game>.ent-primary{width:100%;margin-top:12px}
+
+/* Connect Four and Penalty Shootout */
+.ent-connect-status{margin:12px 0;text-align:center;font-size:11px;font-weight:800;color:var(--muted)}
+.ent-connect-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:9px;border-radius:14px;background:#164b91;margin:12px 0}
+.ent-connect-drop{grid-row:1;padding:5px 0;border:0;border-radius:7px;background:#2368b5;color:#fff;font-weight:900}
+.ent-connect-cell{aspect-ratio:1;border-radius:50%;background:#0b2448;box-shadow:inset 0 2px 5px #07182f}
+.ent-connect-cell.red{background:#f05252;box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+.ent-connect-cell.yellow{background:#f5cb4d;box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+.ent-connect-game>.ent-primary,.ent-penalty-game>.ent-primary{width:100%;margin-top:10px}
+.ent-penalty-score{display:flex;justify-content:space-between;gap:6px;margin:14px 0;padding:11px;border-radius:10px;background:rgba(255,255,255,.06);font-size:9px;color:var(--muted)}
+.ent-penalty-score strong{display:block;color:var(--text);font-size:18px;margin-top:4px}
+.ent-penalty-goal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;padding:15px 10px 10px;border:5px solid rgba(255,255,255,.55);border-bottom:0;border-radius:14px 14px 0 0;background:linear-gradient(180deg,rgba(39,184,121,.18),rgba(39,184,121,.04));min-height:125px}
+.ent-penalty-goal button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed rgba(255,255,255,.25);border-radius:9px;background:rgba(255,255,255,.05);color:var(--text);font-size:24px}
+.ent-penalty-goal button.aimed{border:2px solid #e6bd52;background:rgba(230,189,82,.16)}
+.ent-penalty-goal button.keeper{background:rgba(240,82,82,.2);border-color:#f05252}
+.ent-penalty-goal small{font-size:8px;letter-spacing:.1em}
