@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Award, Download, FileText, Plus, Search, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
+import { printElement } from './lib/printDocument'
 const database = supabase
 
 type RecordItem = { id:string; [key:string]:string }
@@ -45,7 +46,7 @@ export default function AcademicTemplateCentre({onBack}:{onBack:()=>void}){
  const edit=(item:RecordItem)=>{setDraft(Object.fromEntries(fields[bucket].map(f=>[f.key,item[f.key]||''])));setEditing(item.id);window.scrollTo({top:0,behavior:'smooth'})}
  const remove=(id:string)=>{if(!window.confirm('Delete this record permanently from the Template Centre?'))return;setData(old=>({...old,[bucket]:old[bucket].filter(x=>x.id!==id)}))}
  const exportRecords=()=>{const blob=new Blob([JSON.stringify({section:categories[bucket],exportedAt:new Date().toISOString(),records:data[bucket]},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='U25-'+bucket+'-records.json';a.click();URL.revokeObjectURL(a.href)}
- const print=()=>window.print()
+ const print=()=>{void printElement(document.querySelector('.academic-command') as HTMLElement|null,'Academic Template Centre Register').catch(e=>window.alert(e.message))}
  return <div className="academic-overlay" role="dialog" aria-modal="true" aria-label="Academic Template Centre"><div className="academic-workspace academic-command">
  <header className="academic-top"><button className="academic-back" onClick={onBack}><ArrowLeft size={17}/> Back to Academic Office</button><div className="academic-brand"><Award size={22}/><div><strong>ACADEMIC TEMPLATE CENTRE</strong><small>U25 MICROBIOLOGY · ACADEMIC TEAM</small></div></div><button className="academic-close" onClick={onBack}><X size={18}/></button></header>
  <div className="academic-intro"><span>ACADEMIC ADMINISTRATION SYSTEM</span><h1>Document. Recognise. <em>Remember.</em></h1><p>Reusable academic templates, official registers, programme planning and a lasting record of student achievement.</p></div>
