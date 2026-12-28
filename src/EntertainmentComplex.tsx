@@ -93,6 +93,15 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [memoryFlips,setMemoryFlips]=useState<number[]>([])
   const [memoryMatched,setMemoryMatched]=useState<number[]>([])
   const [memoryMoves,setMemoryMoves]=useState(0)
+  const [connectBoard,setConnectBoard]=useState<Array<'R'|'Y'|''>>(Array(42).fill(''))
+  const [connectTurn,setConnectTurn]=useState<'R'|'Y'>('R')
+  const [connectWinner,setConnectWinner]=useState<'R'|'Y'|'draw'|null>(null)
+  const [penaltyRound,setPenaltyRound]=useState(0)
+  const [penaltyScore,setPenaltyScore]=useState(0)
+  const [penaltySaves,setPenaltySaves]=useState(0)
+  const [penaltyAim,setPenaltyAim]=useState(1)
+  const [penaltyKeeper,setPenaltyKeeper]=useState<number|null>(null)
+  const [penaltyDone,setPenaltyDone]=useState(false)
   const [actionLane, setActionLane] = useState(1)
   const [actionHazard, setActionHazard] = useState(0)
   const [actionScore, setActionScore] = useState(0)
@@ -284,6 +293,38 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     },matched?450:850)
     return ()=>window.clearTimeout(timer)
   },[memoryFlips,memoryCards])
+  function dropConnectDisc(column:number) {
+    if(connectWinner) return
+    const next=[...connectBoard]
+    let row=-1
+    for(let r=5;r>=0;r--) if(!next[r*7+column]) {row=r;break}
+    if(row<0) return
+    next[row*7+column]=connectTurn
+    const directions=[[0,1],[1,0],[1,1],[1,-1]]
+    const hasFour=directions.some(([dr,dc])=>{
+      let count=1
+      for(const sign of [-1,1]){let r=row+dr*sign,col=column+dc*sign;while(r>=0&&r<6&&col>=0&&col<7&&next[r*7+col]===connectTurn){count++;r+=dr*sign;col+=dc*sign}}
+      return count>=4
+    })
+    setConnectBoard(next)
+    if(hasFour) setConnectWinner(connectTurn)
+    else if(next.every(Boolean)) setConnectWinner('draw')
+    else setConnectTurn(connectTurn==='R'?'Y':'R')
+  }
+  function resetConnectFour(){setConnectBoard(Array(42).fill(''));setConnectTurn('R');setConnectWinner(null)}
+  function takePenalty(){
+    if(penaltyDone||penaltyKeeper!==null) return
+    const keeper=Math.floor(Math.random()*3)
+    setPenaltyKeeper(keeper)
+    if(keeper===penaltyAim) setPenaltySaves(value=>value+1)
+    else setPenaltyScore(value=>value+1)
+    window.setTimeout(()=>{
+      setPenaltyKeeper(null)
+      setPenaltyRound(round=>{if(round>=4){setPenaltyDone(true);return round+1}return round+1})
+      setPenaltyAim(Math.floor(Math.random()*3))
+    },900)
+  }
+  function resetPenalty(){setPenaltyRound(0);setPenaltyScore(0);setPenaltySaves(0);setPenaltyAim(1);setPenaltyKeeper(null);setPenaltyDone(false)}
   function startActionDash() {
     setActionLane(1); actionLaneRef.current = 1
     setActionHazard(Math.floor(Math.random() * 3))
@@ -386,6 +427,11 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
                 <div className="ent-action-controls"><button onClick={()=>moveActionLane(Math.max(0,actionLane-1))} disabled={!actionActive}>← Left</button><button onClick={startActionDash}>{actionOver?'Run again':'Start run'}</button><button onClick={()=>moveActionLane(Math.min(2,actionLane+1))} disabled={!actionActive}>Right →</button></div>
                 <small className="ent-action-hint">{actionOver?'You hit a hazard. Try changing lanes sooner.':actionActive?'Use the lane buttons or tap a lane to dodge.':'Tap Start run, then dodge the warning tiles.'}</small>
               </article>
+            </div>
+            <div className="ent-section-title"><div><span>CLASSIC COMPETITION</span><h2>Strategy & sports challenges</h2></div><small>2 PLAYABLE GAMES</small></div>
+            <div className="ent-expanded-games">
+              <article className="ent-quick-game ent-connect-game"><div className="ent-quick-game-top"><span className="ent-quick-icon">🔴</span><span>BOARD STRATEGY · 2 PLAYERS</span></div><h3>Connect Four</h3><p>Drop discs into the columns. Connect four horizontally, vertically or diagonally before your opponent.</p><div className="ent-connect-status">{connectWinner?(connectWinner==='draw'?'Board full — draw!':`${connectWinner==='R'?'Red':'Yellow'} wins!`):`${connectTurn==='R'?'Red':'Yellow'} player's turn`}</div><div className="ent-connect-board">{Array.from({length:7},(_,col)=><button key={col} className="ent-connect-drop" onClick={()=>dropConnectDisc(col)} disabled={!!connectWinner||connectBoard[col]!==''&&connectBoard[col+7]!==''&&connectBoard[col+14]!==''&&connectBoard[col+21]!==''&&connectBoard[col+28]!==''&&connectBoard[col+35]!==''}>↓</button>)}{connectBoard.map((disc,index)=><span key={index} className={`ent-connect-cell ${disc==='R'?'red':disc==='Y'?'yellow':''}`}/>)}</div><button className="ent-primary" onClick={resetConnectFour}>New match</button></article>
+              <article className="ent-quick-game ent-penalty-game"><div className="ent-quick-game-top"><span className="ent-quick-icon">⚽</span><span>SPORTS · PENALTY SHOOTOUT</span></div><h3>Penalty Shootout</h3><p>Choose a corner and take five shots. The goalkeeper will try to read your direction.</p><div className="ent-penalty-score"><span>GOALS <strong>{penaltyScore}</strong></span><span>SAVES <strong>{penaltySaves}</strong></span><span>SHOT <strong>{Math.min(penaltyRound+1,5)}/5</strong></span></div>{penaltyDone?<div className="ent-game-complete"><strong>Shootout complete!</strong><span>You scored {penaltyScore} of 5 penalties.</span><button onClick={resetPenalty}>Play again</button></div>:<><div className="ent-penalty-goal">{['LEFT','CENTRE','RIGHT'].map((spot,index)=><button key={spot} className={`${penaltyAim===index?'aimed':''} ${penaltyKeeper===index?'keeper':''}`} onClick={()=>setPenaltyAim(index)} disabled={penaltyKeeper!==null}>{penaltyKeeper===index?'🧤':penaltyKeeper!==null&&penaltyAim===index?'⚽':'◎'}<small>{spot}</small></button>)}</div><button className="ent-primary" onClick={takePenalty} disabled={penaltyKeeper!==null}>{penaltyKeeper===null?'TAKE THE SHOT':'SHOT TAKEN'}</button><small className="ent-action-hint">{penaltyKeeper===null?'Aim left, centre or right, then shoot.':'The goalkeeper made a move!'}</small></>}</article>
             </div>
             <div className="ent-section-title"><div><span>WORD, SPELLING & VOCABULARY CHALLENGES</span><h2>Train your language skills</h2></div><small>2 MORE GAMES</small></div>
             <div className="ent-expanded-games">
