@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Activity, ClipboardCheck, RotateCcw, ShieldCheck } from 'lucide-react'
+import { printElement } from './lib/printDocument'
 
 type CaseKey = 'routine' | 'respiratory' | 'cardiovascular'
 const cases: Record<CaseKey,{title:string;description:string;vitals:[string,string][];focus:string[]}> = {
@@ -42,7 +43,7 @@ export default function MedicalExaminationSimulator(){
    {prompts.map((p,i)=><label key={p}>{p}<textarea rows={2} value={history[i]||''} onChange={e=>setHistory(v=>({...v,[i]:e.target.value}))} placeholder="Practice note — do not enter real patient information"/></label>)}
    <label>Objective learning observations<textarea rows={3} value={summary} onChange={e=>setSummary(e.target.value)} placeholder="Record fictional observations, what you would document, and what needs supervisor review."/></label>
    <div className="m3d-exam-observation-options"><b>Learning checkpoints</b>{['Consent and dignity maintained','Hand hygiene completed','Findings described objectively','Limitations acknowledged','Supervisor review identified'].map(x=><label key={x}><input type="checkbox" checked={observations.includes(x)} onChange={()=>setObservations(v=>v.includes(x)?v.filter(a=>a!==x):[...v,x])}/>{x}</label>)}</div>
-   <div className="m3d-exam-completion"><div><ClipboardCheck size={20}/><span>{completion?'Checklist complete — review your notes before finishing.':`${steps.length-done.length} checklist steps remaining`}</span></div><button onClick={()=>window.print()}><Activity size={14}/> Print study summary</button></div>
+   <div className="m3d-exam-completion"><div><ClipboardCheck size={20}/><span>{completion?'Checklist complete — review your notes before finishing.':`${steps.length-done.length} checklist steps remaining`}</span></div><button onClick={()=>void printElement(document.querySelector('.m3d-exam-simulator') as HTMLElement|null,'Medical Examination Study Summary').catch(e=>window.alert(e.message))><Activity size={14}/> Print study summary</button></div>
   </div>
   <div className="m3d-disclaimer"><ShieldCheck size={16}/> Education only. This simulator does not diagnose, prescribe or authorise independent clinical practice. Real examination requires qualified supervision, consent, appropriate equipment and local clinical protocols. Never enter identifiable patient information.</div>
  </section>
