@@ -3,7 +3,7 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import CreativeStudio from './CreativeStudio';
 import InstallButton from './InstallButton';
-import './creative.css';
+
 import { supabase } from './lib/supabase';
 type Person={id:string,name:string,role:string,unit:string,bio:string,image:string,tenure:string,kind:'Executive'|'Member'};
 type Doc={id:string,title:string,category:string,template:string,body:string,date:string,status:string,logo1:string,logo2:string};
