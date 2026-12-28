@@ -3,7 +3,7 @@ import html2canvas from 'html2canvas'
 export type AcademicDocumentKind = 'plan'|'calendar'|'agenda'
 export type AcademicDocumentRecord = Record<string,string> & { id?:string }
 
-const esc=(value:string)=>String(value||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]||c))
+const esc=(value:string)=>String(value||'').replace(/[&<>"]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':'&quot;')
 const lines=(value:string)=>String(value||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)
 const section=(title:string,value:string,guide:string)=>'<section class="doc-section"><h2>'+title+'</h2>'+(value?'<p>'+esc(value).replace(/\n/g,'<br>')+'</p>':'<p class="placeholder">'+guide+'</p>')+'</section>'
 const list=(title:string,value:string,guide:string)=>{const items=lines(value);return '<section class="doc-section"><h2>'+title+'</h2>'+(items.length?'<ol>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'<p class="placeholder">'+guide+'</p>')+'</section>'}
