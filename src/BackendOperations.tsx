@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   Activity, AlertTriangle, Bot, Boxes, CheckCircle2, Clock3,
@@ -284,6 +284,70 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     catch { return { owner:'Founder', backupProvider:'Not connected', frequency:'To be configured', retention:'To be configured', lastVerified:'', notes:'' } }
   })
   const [recoverySaved, setRecoverySaved] = useState(false)
+  const [recoveryCloudBusy, setRecoveryCloudBusy] = useState(false)
+  const [recoveryCloudStatus, setRecoveryCloudStatus] = useState('')
+  const [recoveryCloudError, setRecoveryCloudError] = useState('')
+  useEffect(() => {
+    let active = true
+    async function loadRecoveryRunbook() {
+      if (!supabase) return
+      try {
+        const { data: authData, error: authError } = await supabase.auth.getUser()
+        if (authError) throw authError
+        const user = authData.user
+        if (!user) { if (active) setRecoveryCloudStatus('Sign in to sync this runbook to your private ADEVERSE cloud record.'); return }
+        const { data, error } = await supabase.from('adeverse_backup_recovery').select('*').eq('owner_id', user.id).maybeSingle()
+        if (error) throw error
+        if (data && active) {
+          const cloudPlan = {
+            owner: data.responsible_owner || 'Founder',
+            backupProvider: data.backup_provider || 'Not connected',
+            frequency: data.backup_frequency || 'To be configured',
+            retention: data.retention_window || 'To be configured',
+            lastVerified: data.last_verified_date || '',
+            notes: data.recovery_notes || ''
+          }
+          setRecoveryPlan(cloudPlan)
+          localStorage.setItem('adeverse-backend-recovery-plan', JSON.stringify(cloudPlan))
+          setRecoveryCloudStatus('Private cloud runbook loaded.')
+        } else if (active) setRecoveryCloudStatus('No cloud runbook saved yet. Save to sync this device’s record.')
+      } catch (error) {
+        if (active) setRecoveryCloudError(errorMessage(error) + ' Apply migration 202612280001_adeverse_backup_recovery.sql if the table is missing.')
+      }
+    }
+    void loadRecoveryRunbook()
+    return () => { active = false }
+  }, [])
+  async function saveRecoveryRunbook() {
+    localStorage.setItem('adeverse-backend-recovery-plan', JSON.stringify(recoveryPlan))
+    setRecoverySaved(true)
+    setRecoveryCloudError('')
+    if (!supabase) { setRecoveryCloudStatus('Saved on this device only; Supabase is not configured.'); return }
+    setRecoveryCloudBusy(true)
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser()
+      if (authError) throw authError
+      const user = authData.user
+      if (!user) throw new Error('Sign in before syncing the recovery runbook.')
+      const { error } = await supabase.from('adeverse_backup_recovery').upsert({
+        owner_id: user.id,
+        responsible_owner: recoveryPlan.owner.trim() || 'Founder',
+        backup_provider: recoveryPlan.backupProvider.trim() || 'Not connected',
+        backup_frequency: recoveryPlan.frequency.trim() || 'To be configured',
+        retention_window: recoveryPlan.retention.trim() || 'To be configured',
+        last_verified_date: recoveryPlan.lastVerified || null,
+        recovery_notes: recoveryPlan.notes,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'owner_id' })
+      if (error) throw error
+      setRecoveryCloudStatus('Private cloud runbook synced. This is documentation only, not a backup receipt.')
+    } catch (error) {
+      setRecoveryCloudError(errorMessage(error))
+      setRecoveryCloudStatus('Saved locally; cloud sync did not complete.')
+    } finally {
+      setRecoveryCloudBusy(false)
+    }
+  }
   const [workspacePreferences, setWorkspacePreferences] = useState(() => {
     try { return JSON.parse(localStorage.getItem('adeverse-backend-preferences') || '{"defaultRepository":"adeverseoluwatoyin-lang/Adeverse","diagnosticsOnOpen":false,"confirmBeforeExternalActions":true,"showTechnicalDetails":true}') as { defaultRepository:string; diagnosticsOnOpen:boolean; confirmBeforeExternalActions:boolean; showTechnicalDetails:boolean } }
     catch { return { defaultRepository:'adeverseoluwatoyin-lang/Adeverse', diagnosticsOnOpen:false, confirmBeforeExternalActions:true, showTechnicalDetails:true } }
@@ -1150,8 +1214,10 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
                 <label>Last independently verified restore / backup date<input type="date" value={recoveryPlan.lastVerified} onChange={e=>setRecoveryPlan(old=>({...old,lastVerified:e.target.value}))}/></label>
                 <label className="span-all">Recovery notes<textarea rows={4} value={recoveryPlan.notes} onChange={e=>setRecoveryPlan(old=>({...old,notes:e.target.value}))} placeholder="Provider confirmation reference, restore-test outcome, recovery owner and next review date. No secrets."/></label>
               </div>
-              <button className="hq-button-primary" onClick={()=>{localStorage.setItem('adeverse-backend-recovery-plan',JSON.stringify(recoveryPlan));setRecoverySaved(true)}}><Save size={15}/> Save recovery runbook</button>
-              {recoverySaved && <small className="hq-success">Runbook saved on this device. It is not a backup receipt.</small>}
+              <button className="hq-button-primary" onClick={saveRecoveryRunbook} disabled={recoveryCloudBusy}><Save size={15}/>{recoveryCloudBusy ? 'Syncing runbook…' : 'Save recovery runbook'}</button>
+              {recoverySaved && <small className="hq-success">Runbook saved locally. It is not a backup receipt.</small>}
+              {recoveryCloudStatus && <small className="hq-muted">{recoveryCloudStatus}</small>}
+              {recoveryCloudError && <div className="hq-db-error"><AlertTriangle size={15}/><span>{recoveryCloudError}</span></div>}
             </section>
             <div className="hq-ai-notice"><LockKeyhole size={17}/> Never mark a backup as successful from this form. Confirm it in the provider dashboard and test restoration separately. Restore operations remain outside this workspace until a verified, approval-gated integration exists.</div>
           </div>}
