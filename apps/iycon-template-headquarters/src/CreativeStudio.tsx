@@ -47,9 +47,9 @@ export default function CreativeStudio({kind,onSaved}:Props){
   };
   const drawText=()=>{
    ctx.textAlign='center';ctx.fillStyle=accent;ctx.font='bold '+Math.round(w*.025)+'px Arial';ctx.fillText('IYCON • IWO COMMUNITY (UK & GLOBAL)',w/2,h*.18);
-   ctx.fillStyle='#fff';ctx.font='bold '+Math.round(w*.065)+'px Georgia';wrap(title,w/2,h*(photo?.66:.39),w*.78,Math.round(w*.078));
-   ctx.fillStyle='#f1e6d0';ctx.font=Math.round(w*.032)+'px Arial';wrap(subtitle,w/2,h*(photo?.76:.51),w*.76,Math.round(w*.045));
-   ctx.fillStyle='#fff';ctx.font='bold '+Math.round(w*.034)+'px Arial';wrap(event,w/2,h*(photo?.84:.66),w*.8,Math.round(w*.05));
+   ctx.fillStyle='#fff';ctx.font='bold '+Math.round(w*.065)+'px Georgia';wrap(title,w/2,h*(photo ? .66 : .39),w*.78,Math.round(w*.078));
+   ctx.fillStyle='#f1e6d0';ctx.font=Math.round(w*.032)+'px Arial';wrap(subtitle,w/2,h*(photo ? .76 : .51),w*.76,Math.round(w*.045));
+   ctx.fillStyle='#fff';ctx.font='bold '+Math.round(w*.034)+'px Arial';wrap(event,w/2,h*(photo ? .84 : .66),w*.8,Math.round(w*.05));
    ctx.font=Math.round(w*.029)+'px Arial';ctx.fillStyle='#f4d99c';
    const info=[date,venue,details].filter(Boolean);let y=h*.88;info.forEach(line=>{wrap(line,w/2,y,w*.8,Math.round(w*.042));y+=Math.round(w*.055)});
    ctx.fillStyle=accent;ctx.font='bold '+Math.round(w*.021)+'px Arial';ctx.fillText('ONE COMMUNITY. ONE VISION. ONE ORGANISED FUTURE.',w/2,h*.96);
