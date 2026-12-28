@@ -36,7 +36,7 @@ jobs:
       - name: Generate branded PNG and Android launcher icons
         run: |
           mkdir -p resources
-          node --input-type=module -e "import sharp from 'sharp'; await sharp('public/iycon-icon.svg').resize(1024,1024).png().toFile('resources/icon.png');"
+          node --input-type=module -e "import sharp from 'sharp'; await Promise.all([sharp('public/iycon-icon.svg').resize(1024,1024).png().toFile('resources/icon.png'),sharp('public/iycon-icon.svg').resize(512,512).png().toFile('public/iycon-icon.png')]);"
           npx capacitor-assets generate --android
       - name: Sync branded Android app assets
         run: npx cap sync android
