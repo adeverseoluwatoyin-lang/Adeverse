@@ -82,6 +82,12 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [scrambleAnswer,setScrambleAnswer]=useState('')
   const [scrambleScore,setScrambleScore]=useState(0)
   const [scrambleFeedback,setScrambleFeedback]=useState('Rearrange the letters to reveal the word.')
+  const [snakeBody,setSnakeBody]=useState([{x:5,y:6},{x:4,y:6},{x:3,y:6}])
+  const [snakeFood,setSnakeFood]=useState({x:8,y:6})
+  const [snakeDirection,setSnakeDirection]=useState({x:1,y:0})
+  const [snakeScore,setSnakeScore]=useState(0)
+  const [snakeActive,setSnakeActive]=useState(false)
+  const [snakeOver,setSnakeOver]=useState(false)
   const [actionLane, setActionLane] = useState(1)
   const [actionHazard, setActionHazard] = useState(0)
   const [actionScore, setActionScore] = useState(0)
@@ -223,6 +229,36 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     else setScrambleFeedback(`Puzzle set complete — ${score}/${scrambleRounds.length}!`)
   }
   function resetScrambleGame(){setScrambleIndex(0);setScrambleAnswer('');setScrambleScore(0);setScrambleFeedback('Rearrange the letters to reveal the word.')}
+  function startSnakeGame() {
+    setSnakeBody([{x:5,y:6},{x:4,y:6},{x:3,y:6}]);setSnakeFood({x:8,y:6})
+    setSnakeDirection({x:1,y:0});setSnakeScore(0);setSnakeOver(false);setSnakeActive(true)
+  }
+  function steerSnake(x:number,y:number) {
+    if (x===-snakeDirection.x && y===-snakeDirection.y) return
+    setSnakeDirection({x,y})
+  }
+  useEffect(() => {
+    if(!snakeActive) return
+    const timer=window.setInterval(()=>{
+      setSnakeBody(current=>{
+        const head={x:current[0].x+snakeDirection.x,y:current[0].y+snakeDirection.y}
+        const eating=head.x===snakeFood.x && head.y===snakeFood.y
+        const bodyToCheck=eating?current:current.slice(0,-1)
+        if(head.x<0||head.x>=12||head.y<0||head.y>=12||bodyToCheck.some(part=>part.x===head.x&&part.y===head.y)){
+          setSnakeActive(false);setSnakeOver(true);return current
+        }
+        const next=[head,...current]
+        if(eating){
+          setSnakeScore(score=>score+1)
+          let food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
+          while(next.some(part=>part.x===food.x&&part.y===food.y)) food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
+          setSnakeFood(food)
+        } else next.pop()
+        return next
+      })
+    },180)
+    return ()=>window.clearInterval(timer)
+  },[snakeActive,snakeDirection,snakeFood])
   function startActionDash() {
     setActionLane(1); actionLaneRef.current = 1
     setActionHazard(Math.floor(Math.random() * 3))
@@ -342,6 +378,15 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
                 <form className="ent-number-form" onSubmit={event=>{event.preventDefault();submitScramble()}}><input value={scrambleAnswer} onChange={event=>setScrambleAnswer(event.target.value.toUpperCase().replace(/[^A-Z]/g,''))} placeholder="Your word..." aria-label="Scrambled word answer"/><button className="ent-primary" type="submit">Submit</button><button type="button" onClick={resetScrambleGame}>Reset</button></form><div className="ent-grammar-feedback">{scrambleFeedback}</div>
               </article>
             </div>
+              <article className="ent-quick-game ent-snake-game">
+                <div className="ent-quick-game-top"><span className="ent-quick-icon">🐍</span><span>ARCADE CLASSIC · SURVIVAL</span></div>
+                <h3>Snake Classic</h3><p>Guide the snake, collect glowing food and avoid the walls and your own tail. Each snack makes you longer.</p>
+                <div className="ent-snake-hud"><span>SCORE <strong>{snakeScore}</strong></span><span>{snakeOver?'GAME OVER':snakeActive?'IN MOTION':'READY'}</span></div>
+                <div className="ent-snake-board" role="img" aria-label="Snake game board">{Array.from({length:144},(_,i)=>{const x=i%12,y=Math.floor(i/12);const part=snakeBody.findIndex(cell=>cell.x===x&&cell.y===y);return <span key={i} className={part===0?'snake-head':part>0?'snake-tail':snakeFood.x===x&&snakeFood.y===y?'snake-food':''}/>})}</div>
+                <div className="ent-snake-controls"><button onClick={()=>steerSnake(0,-1)} disabled={!snakeActive}>↑</button><div><button onClick={()=>steerSnake(-1,0)} disabled={!snakeActive}>←</button><button onClick={()=>steerSnake(0,1)} disabled={!snakeActive}>↓</button><button onClick={()=>steerSnake(1,0)} disabled={!snakeActive}>→</button></div></div>
+                <button className="ent-primary" onClick={startSnakeGame}>{snakeOver?'Play again':snakeActive?'Restart game':'Start Snake'}</button>
+                <small className="ent-action-hint">Use the directional controls. Avoid reversing directly into your tail.</small>
+              </article>
             <div className="ent-section-title"><div><span>27 GENRES</span><h2>Explore the library</h2></div><small>{filteredCategories.length} CATEGORIES</small></div><div className="ent-category-grid">{filteredCategories.map((name,index)=><article className="ent-category-card" key={name}><span className="ent-category-number">{String(index+1).padStart(2,'0')}</span><div className="ent-category-icon"><Gamepad2 size={19}/></div><strong>{name}</strong><small>Category · Library space</small><span className="ent-coming">MORE TITLES IN DEVELOPMENT</span></article>)}</div>{filteredCategories.length===0&&<p className="ent-empty">No categories match that search.</p>}</>}
           {section==='creator' && <><div className="ent-page-heading"><span>MAKE YOUR OWN EXPERIENCE</span><h1>Game Creator Studio</h1><p>Start a game concept, organise its genre and choose a 2D or 3D direction. Native scene editing and builds will run through Unity tooling.</p></div><div className="ent-creator-layout"><form className="ent-create-form" onSubmit={createProject}><div className="ent-form-title"><FolderPlus size={20}/><strong>New game project</strong></div><label>Project name<input required value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="e.g. Kingdoms of Iwo"/></label><label>Primary genre<select value={projectGenre} onChange={e=>setProjectGenre(e.target.value)}>{categories.map(item=><option key={item}>{item}</option>)}</select></label><div className="ent-format-choice"><button type="button" className={projectFormat==='2D'?'chosen':''} onClick={()=>setProjectFormat('2D')}>2D Project</button><button type="button" className={projectFormat==='3D'?'chosen':''} onClick={()=>setProjectFormat('3D')}>3D Project</button></div><button className="ent-primary" type="submit"><Plus size={16}/>Create project workspace</button><small>Projects are currently saved in this browser on this device.</small></form><div className="ent-creator-roadmap"><h3>Creator toolchain</h3>{['Game concept & design brief','World and level planning','Character and NPC design','Gameplay rules and progression','Visual scripting & C# planning','Audio, animation and effects','Testing, versioning and publishing'].map((item,index)=><div key={item}><span>{String(index+1).padStart(2,'0')}</span>{item}<small>PLANNED</small></div>)}<p>Unity integration is a separate implementation milestone. This workspace does not claim to edit Unity scenes or compile game builds yet.</p></div></div><div className="ent-section-title"><div><span>YOUR WORK</span><h2>Game projects</h2></div><small>{projects.length} PROJECTS</small></div>{projects.length===0?<p className="ent-empty">Your game projects will appear here after you create one.</p>:<div className="ent-project-grid">{projects.map(project=><article key={project.id} className="ent-project-card"><span>{project.format}</span><strong>{project.name}</strong><small>{project.genre} · Created {new Date(project.createdAt).toLocaleDateString()}</small><button onClick={()=>setMessage('Project details and Unity file synchronisation are part of the next Creator Studio milestone.')}>Open project</button></article>)}</div>}</>}
           {(section==='music'||section==='video') && <><div className="ent-page-heading"><span>YOUR PERSONAL MEDIA LIBRARY</span><h1>{section==='music'?'Music Centre':'Video Centre'}</h1><p>{section==='music'?'Listen to your music and soundtracks while exploring supported gameplay experiences.':'Keep gameplay recordings, trailers, tutorials and entertainment videos together.'}</p></div><div className="ent-media-toolbar"><label className="ent-upload"><Upload size={16}/>Add {section==='music'?'music':'videos'}<input hidden type="file" accept={section==='music'?'audio/*':'video/*'} multiple onChange={event=>addMedia(event,section==='music'?'audio':'video')}/></label><span>Local playback · This browser session</span></div><div className="ent-media-layout"><div className="ent-media-list"><h3>{section==='music'?'Your tracks':'Your videos'}</h3>{(section==='music'?audioItems:videoItems).length===0?<div className="ent-empty">No {section==='music'?'music':'videos'} added yet. Use the button above to choose files from your device.</div>:(section==='music'?audioItems:videoItems).map(item=><div className={activeMedia?.id===item.id?'ent-media-row active':'ent-media-row'} key={item.id}><button className="ent-media-select" onClick={()=>setActiveMedia(item)}>{section==='music'?<Music2 size={17}/>:<Video size={17}/>}<span><strong>{item.name}</strong><small>{(item.size/1024/1024).toFixed(1)} MB</small></span></button><button className="ent-media-remove" onClick={()=>removeMedia(item.id)} aria-label="Remove media"><X size={15}/></button></div>)}</div><div className="ent-player-card">{activeMedia?.type===(section==='music'?'audio':'video')?<><div className="ent-player-art">{section==='music'?<AudioLines size={48}/>:<MonitorPlay size={48}/>}</div><strong>{activeMedia.name}</strong>{section==='music'?<audio ref={audioRef} key={activeMedia.id} src={activeMedia.url} controls autoPlay/>:<video ref={videoRef} key={activeMedia.id} src={activeMedia.url} controls playsInline/>}<small>Playback is local to this device. Background playback during a separate game depends on the game/browser audio behaviour.</small></>:<div className="ent-player-empty"><Volume2 size={35}/><strong>Select a {section==='music'?'track':'video'}</strong><span>Your player will appear here.</span></div>}</div></div></>}
