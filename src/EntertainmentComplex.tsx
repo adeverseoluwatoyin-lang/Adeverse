@@ -56,6 +56,28 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [mathRound, setMathRound] = useState(0)
   const [mathActive, setMathActive] = useState(false)
   const [mathFeedback, setMathFeedback] = useState('Ready when you are.')
+  const grammarQuestions = [
+    { prompt: 'Choose the grammatically correct sentence.', options: ['She go to school every day.','She goes to school every day.','She going to school every day.'], answer: 1, note: 'With “she”, the simple present verb takes -s: goes.' },
+    { prompt: 'Choose the correct word: “The students _____ studying.”', options: ['is','am','are'], answer: 2, note: '“Students” is plural, so use “are”.' },
+    { prompt: 'Which word is an adjective?', options: ['Beautiful','Quickly','Run'], answer: 0, note: 'An adjective describes a noun. Beautiful describes appearance.' },
+    { prompt: 'Choose the correct punctuation.', options: ['Where are you.','Where are you?','Where are you,'], answer: 1, note: 'A direct question ends with a question mark.' },
+    { prompt: 'Complete: “I have lived here _____ 2020.”', options: ['for','since','during'], answer: 1, note: 'Use “since” with a starting point in time.' }
+  ]
+  const [grammarIndex, setGrammarIndex] = useState(0)
+  const [grammarScore, setGrammarScore] = useState(0)
+  const [grammarChoice, setGrammarChoice] = useState<number | null>(null)
+  const [grammarDone, setGrammarDone] = useState(false)
+  const [bakeryLetters] = useState(['P','L','A','N','E','T'])
+  const [bakeryWord, setBakeryWord] = useState('')
+  const [bakeryFound, setBakeryFound] = useState<string[]>([])
+  const bakeryWords = ['PLAN','PLANE','PLANET','PANEL','PLANT','LATE','LEAN','LANE','NEAT','TALE','TAPE','PEN','PAN','PET','TEN','NET','ANT','TAN','NAP']
+  const [actionLane, setActionLane] = useState(1)
+  const [actionHazard, setActionHazard] = useState(0)
+  const [actionScore, setActionScore] = useState(0)
+  const [actionActive, setActionActive] = useState(false)
+  const [actionOver, setActionOver] = useState(false)
+  const actionLaneRef = useRef(1)
+  const actionTimer = useRef<number | null>(null)
   const gameTimer = useRef<number | null>(null)
   const mediaRef = useRef<MediaItem[]>([])
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -154,6 +176,45 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     }
     setMathAnswer('')
   }
+  function chooseGrammarAnswer(index: number) {
+    if (grammarChoice !== null || grammarDone) return
+    setGrammarChoice(index)
+    if (index === grammarQuestions[grammarIndex].answer) setGrammarScore(score => score + 1)
+  }
+  function nextGrammarQuestion() {
+    if (grammarIndex >= grammarQuestions.length - 1) setGrammarDone(true)
+    else { setGrammarIndex(index => index + 1); setGrammarChoice(null) }
+  }
+  function resetGrammarGame() {
+    setGrammarIndex(0); setGrammarScore(0); setGrammarChoice(null); setGrammarDone(false)
+  }
+  function submitBakeryWord() {
+    const word = bakeryWord.toUpperCase().trim()
+    if (word.length < 3 || bakeryFound.includes(word)) return
+    if (bakeryWords.includes(word)) setBakeryFound(found => [...found, word])
+    setBakeryWord('')
+  }
+  function startActionDash() {
+    setActionLane(1); actionLaneRef.current = 1
+    setActionHazard(Math.floor(Math.random() * 3))
+    setActionScore(0); setActionOver(false); setActionActive(true)
+  }
+  function moveActionLane(lane: number) {
+    if (!actionActive) return
+    actionLaneRef.current = lane
+    setActionLane(lane)
+  }
+  useEffect(() => {
+    if (!actionActive) return
+    actionTimer.current = window.setInterval(() => {
+      const nextHazard = Math.floor(Math.random() * 3)
+      setActionHazard(nextHazard)
+      if (nextHazard === actionLaneRef.current) {
+        setActionActive(false); setActionOver(true)
+      } else setActionScore(score => score + 1)
+    }, 850)
+    return () => { if (actionTimer.current) window.clearInterval(actionTimer.current) }
+  }, [actionActive])
   function startPatternGame() {
     setGameSequence([Math.floor(Math.random() * 16)]); setGameInput([]); setGameLevel(1); setGameStatus('showing')
   }
@@ -206,6 +267,36 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
               <form className="ent-number-form" onSubmit={submitNumberSprint}><input aria-label="Your answer" type="number" inputMode="numeric" value={mathAnswer} onChange={e=>setMathAnswer(e.target.value)} placeholder="Your answer" disabled={!mathActive} /><button className="ent-primary" type="submit" disabled={!mathActive || !mathAnswer.trim()}>Submit</button><button type="button" onClick={startNumberSprint}> {mathActive ? 'Restart' : 'Start'} </button></form>
               <div className="ent-quick-game-footer"><strong>{mathFeedback}</strong></div>
             </article></div>
+            <div className="ent-section-title"><div><span>LEARN · CREATE · REACT</span><h2>New game worlds</h2></div><small>3 NEW EXPERIENCES</small></div>
+            <div className="ent-expanded-games">
+              <article className="ent-quick-game ent-grammar-game">
+                <div className="ent-quick-game-top"><span className="ent-quick-icon">Aa</span><span>LANGUAGE · LEARNING GAME</span></div>
+                <h3>Grammar Quest</h3><p>Build stronger English through quick grammar missions, sentence choices and instant explanations.</p>
+                {grammarDone ? <div className="ent-game-complete"><strong>Mission complete!</strong><span>Your score: {grammarScore}/{grammarQuestions.length}</span><button onClick={resetGrammarGame}>Play again</button></div> : <>
+                  <div className="ent-grammar-progress">MISSION {grammarIndex+1} OF {grammarQuestions.length} · SCORE {grammarScore}</div>
+                  <strong className="ent-grammar-prompt">{grammarQuestions[grammarIndex].prompt}</strong>
+                  <div className="ent-grammar-options">{grammarQuestions[grammarIndex].options.map((option,index)=><button key={option} className={grammarChoice===index ? (index===grammarQuestions[grammarIndex].answer?'correct':'incorrect') : ''} disabled={grammarChoice!==null} onClick={()=>chooseGrammarAnswer(index)}>{option}</button>)}</div>
+                  {grammarChoice!==null && <div className="ent-grammar-feedback"><strong>{grammarChoice===grammarQuestions[grammarIndex].answer?'Correct!':'Not quite.'}</strong> {grammarQuestions[grammarIndex].note}<button onClick={nextGrammarQuestion}>{grammarIndex===grammarQuestions.length-1?'See results':'Next question'}</button></div>}
+                </>}
+              </article>
+              <article className="ent-quick-game ent-bakery-game">
+                <div className="ent-quick-game-top"><span className="ent-quick-icon">🍪</span><span>WORD PUZZLE · WORD BAKERY</span></div>
+                <h3>Word Bakery</h3><p>Connect the letter tiles to bake hidden words. Find as many words as you can from the six letters.</p>
+                <div className="ent-bakery-counter"><strong>{bakeryFound.length}</strong><span>WORDS BAKED</span><small>{bakeryWords.length} possible words</small></div>
+                <div className="ent-bakery-letters">{bakeryLetters.map((letter,index)=><button key={index} onClick={()=>setBakeryWord(word=>word+letter)}>{letter}</button>)}</div>
+                <div className="ent-bakery-entry"><input value={bakeryWord} onChange={e=>setBakeryWord(e.target.value.toUpperCase().replace(/[^A-Z]/g,''))} onKeyDown={e=>{if(e.key==='Enter')submitBakeryWord()}} placeholder="Type a word..." aria-label="Word Bakery answer"/><button onClick={submitBakeryWord}>Bake word</button><button onClick={()=>setBakeryWord('')}>Clear</button></div>
+                <div className="ent-bakery-found">{bakeryFound.length ? bakeryFound.map(word=><span key={word}>{word}</span>) : 'Your baked words will appear here.'}</div>
+                <small className="ent-bakery-hint">Hint: use each available letter no more than once per word. {bakeryFound.includes('PLANET')?'You found the full word!':''}</small>
+              </article>
+              <article className="ent-quick-game ent-action-game">
+                <div className="ent-quick-game-top"><span className="ent-quick-icon">⚡</span><span>ARCADE ACTION · REFLEX</span></div>
+                <h3>Neon Lane Dash</h3><p>Dodge incoming hazards by switching lanes. Survive as long as possible and chase your high score.</p>
+                <div className="ent-action-hud"><span>SCORE <strong>{actionScore}</strong></span><span>{actionOver?'CRASHED':actionActive?'RUNNING':'READY'}</span></div>
+                <div className="ent-action-track">{[0,1,2].map(lane=><button key={lane} className={`ent-action-lane ${actionLane===lane?'player':''} ${actionHazard===lane && actionActive?'hazard':''}`} onClick={()=>moveActionLane(lane)} aria-label={`Move to lane ${lane+1}`}>{actionHazard===lane && actionActive?'▲':actionLane===lane?'◆':''}</button>)}</div>
+                <div className="ent-action-controls"><button onClick={()=>moveActionLane(Math.max(0,actionLane-1))} disabled={!actionActive}>← Left</button><button onClick={startActionDash}>{actionOver?'Run again':'Start run'}</button><button onClick={()=>moveActionLane(Math.min(2,actionLane+1))} disabled={!actionActive}>Right →</button></div>
+                <small className="ent-action-hint">{actionOver?'You hit a hazard. Try changing lanes sooner.':actionActive?'Use the lane buttons or tap a lane to dodge.':'Tap Start run, then dodge the warning tiles.'}</small>
+              </article>
+            </div>
             <div className="ent-section-title"><div><span>27 GENRES</span><h2>Explore the library</h2></div><small>{filteredCategories.length} CATEGORIES</small></div><div className="ent-category-grid">{filteredCategories.map((name,index)=><article className="ent-category-card" key={name}><span className="ent-category-number">{String(index+1).padStart(2,'0')}</span><div className="ent-category-icon"><Gamepad2 size={19}/></div><strong>{name}</strong><small>Category · Library space</small><span className="ent-coming">MORE TITLES IN DEVELOPMENT</span></article>)}</div>{filteredCategories.length===0&&<p className="ent-empty">No categories match that search.</p>}</>}
           {section==='creator' && <><div className="ent-page-heading"><span>MAKE YOUR OWN EXPERIENCE</span><h1>Game Creator Studio</h1><p>Start a game concept, organise its genre and choose a 2D or 3D direction. Native scene editing and builds will run through Unity tooling.</p></div><div className="ent-creator-layout"><form className="ent-create-form" onSubmit={createProject}><div className="ent-form-title"><FolderPlus size={20}/><strong>New game project</strong></div><label>Project name<input required value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="e.g. Kingdoms of Iwo"/></label><label>Primary genre<select value={projectGenre} onChange={e=>setProjectGenre(e.target.value)}>{categories.map(item=><option key={item}>{item}</option>)}</select></label><div className="ent-format-choice"><button type="button" className={projectFormat==='2D'?'chosen':''} onClick={()=>setProjectFormat('2D')}>2D Project</button><button type="button" className={projectFormat==='3D'?'chosen':''} onClick={()=>setProjectFormat('3D')}>3D Project</button></div><button className="ent-primary" type="submit"><Plus size={16}/>Create project workspace</button><small>Projects are currently saved in this browser on this device.</small></form><div className="ent-creator-roadmap"><h3>Creator toolchain</h3>{['Game concept & design brief','World and level planning','Character and NPC design','Gameplay rules and progression','Visual scripting & C# planning','Audio, animation and effects','Testing, versioning and publishing'].map((item,index)=><div key={item}><span>{String(index+1).padStart(2,'0')}</span>{item}<small>PLANNED</small></div>)}<p>Unity integration is a separate implementation milestone. This workspace does not claim to edit Unity scenes or compile game builds yet.</p></div></div><div className="ent-section-title"><div><span>YOUR WORK</span><h2>Game projects</h2></div><small>{projects.length} PROJECTS</small></div>{projects.length===0?<p className="ent-empty">Your game projects will appear here after you create one.</p>:<div className="ent-project-grid">{projects.map(project=><article key={project.id} className="ent-project-card"><span>{project.format}</span><strong>{project.name}</strong><small>{project.genre} · Created {new Date(project.createdAt).toLocaleDateString()}</small><button onClick={()=>setMessage('Project details and Unity file synchronisation are part of the next Creator Studio milestone.')}>Open project</button></article>)}</div>}</>}
           {(section==='music'||section==='video') && <><div className="ent-page-heading"><span>YOUR PERSONAL MEDIA LIBRARY</span><h1>{section==='music'?'Music Centre':'Video Centre'}</h1><p>{section==='music'?'Listen to your music and soundtracks while exploring supported gameplay experiences.':'Keep gameplay recordings, trailers, tutorials and entertainment videos together.'}</p></div><div className="ent-media-toolbar"><label className="ent-upload"><Upload size={16}/>Add {section==='music'?'music':'videos'}<input hidden type="file" accept={section==='music'?'audio/*':'video/*'} multiple onChange={event=>addMedia(event,section==='music'?'audio':'video')}/></label><span>Local playback · This browser session</span></div><div className="ent-media-layout"><div className="ent-media-list"><h3>{section==='music'?'Your tracks':'Your videos'}</h3>{(section==='music'?audioItems:videoItems).length===0?<div className="ent-empty">No {section==='music'?'music':'videos'} added yet. Use the button above to choose files from your device.</div>:(section==='music'?audioItems:videoItems).map(item=><div className={activeMedia?.id===item.id?'ent-media-row active':'ent-media-row'} key={item.id}><button className="ent-media-select" onClick={()=>setActiveMedia(item)}>{section==='music'?<Music2 size={17}/>:<Video size={17}/>}<span><strong>{item.name}</strong><small>{(item.size/1024/1024).toFixed(1)} MB</small></span></button><button className="ent-media-remove" onClick={()=>removeMedia(item.id)} aria-label="Remove media"><X size={15}/></button></div>)}</div><div className="ent-player-card">{activeMedia?.type===(section==='music'?'audio':'video')?<><div className="ent-player-art">{section==='music'?<AudioLines size={48}/>:<MonitorPlay size={48}/>}</div><strong>{activeMedia.name}</strong>{section==='music'?<audio ref={audioRef} key={activeMedia.id} src={activeMedia.url} controls autoPlay/>:<video ref={videoRef} key={activeMedia.id} src={activeMedia.url} controls playsInline/>}<small>Playback is local to this device. Background playback during a separate game depends on the game/browser audio behaviour.</small></>:<div className="ent-player-empty"><Volume2 size={35}/><strong>Select a {section==='music'?'track':'video'}</strong><span>Your player will appear here.</span></div>}</div></div></>}
