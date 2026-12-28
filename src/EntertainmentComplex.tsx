@@ -302,13 +302,13 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   function submitBakeryWord() {
     const word = bakeryWord.toUpperCase().trim()
     if (word.length < 3 || bakeryFound.includes(word)) return
-    if (bakeryWords.includes(word)) { const next=[...bakeryFound,word]; setBakeryFound(next); if(next.length===bakeryWords.length)recordBrainResult('Word Bakery',bakeryWords.length,bakeryWords.length) }
+    if (bakeryWords.includes(word)) { const next=[...bakeryFound,word]; setBakeryFound(next); speakGameLine('Nice find! You discovered ' + word + '.'); if(next.length===bakeryWords.length){recordBrainResult('Word Bakery',bakeryWords.length,bakeryWords.length);speakGameLine('All words found. Brilliant vocabulary work!')} } else speakGameLine('That word is not on the list. Try another combination.')
     setBakeryWord('')
   }
   function submitSpellingRound() {
     if (!spellingAnswer.trim() || spellingDone) return
     const correct=spellingAnswer.trim().toUpperCase()===spellingRounds[spellingIndex].word
-    if(correct) setSpellingScore(score=>score+1)
+    if(correct) { setSpellingScore(score=>score+1); speakGameLine('Correct spelling. Excellent work!') } else speakGameLine('Not quite. The correct spelling is ' + spellingRounds[spellingIndex].word + '.')
     setSpellingFeedback(correct?'Correct spelling!':`Correct answer: ${spellingRounds[spellingIndex].word}`)
     if(spellingIndex===spellingRounds.length-1) { setSpellingDone(true); recordBrainResult('Spelling Showdown',spellingScore+(correct?1:0),spellingRounds.length) }
     else setSpellingIndex(index=>index+1)
@@ -317,10 +317,11 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   function resetSpellingGame() { setSpellingIndex(0);setSpellingAnswer('');setSpellingScore(0);setSpellingDone(false);setSpellingFeedback('Read the clue and spell the word.') }
   function submitScramble() {
     const correct=scrambleAnswer.trim().toUpperCase()===scrambleRounds[scrambleIndex].word
-    if(!correct){setScrambleFeedback('Not quite. Rearrange the letters and try again.');return}
+    if(!correct){setScrambleFeedback('Not quite. Rearrange the letters and try again.');speakGameLine('Not quite. Give those letters another look.');return}
+    speakGameLine('Word solved! Great thinking.');
     const score=scrambleScore+1;setScrambleScore(score);setScrambleFeedback('Correct! Great word solving.')
     if(scrambleIndex<scrambleRounds.length-1){setScrambleIndex(index=>index+1);setScrambleAnswer('')}
-    else { setScrambleFeedback(`Puzzle set complete — ${score}/${scrambleRounds.length}!`); recordBrainResult('Word Scramble',score,scrambleRounds.length) }
+    else { setScrambleFeedback(`Puzzle set complete — ${score}/${scrambleRounds.length}!`); recordBrainResult('Word Scramble',score,scrambleRounds.length); speakGameLine('Puzzle set complete. You solved all five words!') }
   }
   function resetScrambleGame(){setScrambleIndex(0);setScrambleAnswer('');setScrambleScore(0);setScrambleFeedback('Rearrange the letters to reveal the word.')}
   function startSnakeGame() {
@@ -338,10 +339,11 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
       const eating=head.x===snakeFood.x && head.y===snakeFood.y
       const bodyToCheck=eating?snakeBody:snakeBody.slice(0,-1)
       if(head.x<0||head.x>=12||head.y<0||head.y>=12||bodyToCheck.some(part=>part.x===head.x&&part.y===head.y)){
-        recordBrainResult('Snake Classic',snakeScore,10); setSnakeActive(false);setSnakeOver(true);return
+        recordBrainResult('Snake Classic',snakeScore,10); speakGameLine('Snake run over. You collected ' + snakeScore + ' food items.'); setSnakeActive(false);setSnakeOver(true);return
       }
       const next=[head,...snakeBody]
       if(eating){
+        speakGameLine('Food collected! Keep growing.');
         setSnakeScore(score=>score+1)
         let food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
         while(next.some(part=>part.x===food.x&&part.y===food.y)) food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
@@ -369,7 +371,8 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     const second=memoryCards.find(card=>card.id===memoryFlips[1])
     const matched=!!first && !!second && first.pair===second.pair
     const timer=window.setTimeout(()=>{
-      if(matched) setMemoryMatched(old=>[...old,...memoryFlips])
+      if(matched) { setMemoryMatched(old=>[...old,...memoryFlips]); speakGameLine('Match found! Your memory is on fire.') }
+      else speakGameLine('No match this time. Remember those positions.');
       setMemoryFlips([])
     },matched?450:850)
     return ()=>window.clearTimeout(timer)
@@ -397,11 +400,11 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     if(penaltyDone||penaltyKeeper!==null) return
     const keeper=Math.floor(Math.random()*3)
     setPenaltyKeeper(keeper)
-    if(keeper===penaltyAim) setPenaltySaves(value=>value+1)
-    else setPenaltyScore(value=>value+1)
+    if(keeper===penaltyAim) { setPenaltySaves(value=>value+1); speakGameLine('Saved by the keeper! What a stop.') }
+    else { setPenaltyScore(value=>value+1); speakGameLine('Goal! What a finish.') }
     window.setTimeout(()=>{
       setPenaltyKeeper(null)
-      setPenaltyRound(round=>{if(round>=4){setPenaltyDone(true);return round+1}return round+1})
+      setPenaltyRound(round=>{if(round>=4){setPenaltyDone(true);speakGameLine('Shootout complete. Final score: ' + penaltyScore + ' goals and ' + penaltySaves + ' saves.');return round+1}return round+1})
       setPenaltyAim(Math.floor(Math.random()*3))
     },900)
   }
