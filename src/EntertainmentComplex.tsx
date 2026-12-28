@@ -71,6 +71,17 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [bakeryWord, setBakeryWord] = useState('')
   const [bakeryFound, setBakeryFound] = useState<string[]>([])
   const bakeryWords = ['PLAN','PLANE','PLANET','PANEL','PLANT','LATE','LEAN','LANE','NEAT','TALE','TAPE','PEN','PAN','PET','TEN','NET','ANT','TAN','NAP']
+  const spellingRounds = [{word:'NECESSARY',clue:'Required or essential; not optional.'},{word:'ENVIRONMENT',clue:'The natural world and surroundings.'},{word:'MICROSCOPE',clue:'An instrument used to view tiny objects.'},{word:'DISCIPLINE',clue:'Training that builds self-control and consistency.'},{word:'KNOWLEDGE',clue:'Facts, information and skills gained through learning.'}]
+  const [spellingIndex,setSpellingIndex]=useState(0)
+  const [spellingAnswer,setSpellingAnswer]=useState('')
+  const [spellingScore,setSpellingScore]=useState(0)
+  const [spellingFeedback,setSpellingFeedback]=useState('Read the clue and spell the word.')
+  const [spellingDone,setSpellingDone]=useState(false)
+  const scrambleRounds=[{word:'PLANET',clue:'A celestial body orbiting a star.'},{word:'GARDEN',clue:'A place where flowers and vegetables grow.'},{word:'BRIDGE',clue:'A structure built to cross an obstacle.'},{word:'STREAM',clue:'A small, flowing body of water.'},{word:'SILENT',clue:'Making little or no sound.'}]
+  const [scrambleIndex,setScrambleIndex]=useState(0)
+  const [scrambleAnswer,setScrambleAnswer]=useState('')
+  const [scrambleScore,setScrambleScore]=useState(0)
+  const [scrambleFeedback,setScrambleFeedback]=useState('Rearrange the letters to reveal the word.')
   const [actionLane, setActionLane] = useState(1)
   const [actionHazard, setActionHazard] = useState(0)
   const [actionScore, setActionScore] = useState(0)
@@ -194,6 +205,24 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     if (bakeryWords.includes(word)) setBakeryFound(found => [...found, word])
     setBakeryWord('')
   }
+  function submitSpellingRound() {
+    if (!spellingAnswer.trim() || spellingDone) return
+    const correct=spellingAnswer.trim().toUpperCase()===spellingRounds[spellingIndex].word
+    if(correct) setSpellingScore(score=>score+1)
+    setSpellingFeedback(correct?'Correct spelling!':`Correct answer: ${spellingRounds[spellingIndex].word}`)
+    if(spellingIndex===spellingRounds.length-1) setSpellingDone(true)
+    else setSpellingIndex(index=>index+1)
+    setSpellingAnswer('')
+  }
+  function resetSpellingGame() { setSpellingIndex(0);setSpellingAnswer('');setSpellingScore(0);setSpellingDone(false);setSpellingFeedback('Read the clue and spell the word.') }
+  function submitScramble() {
+    const correct=scrambleAnswer.trim().toUpperCase()===scrambleRounds[scrambleIndex].word
+    if(!correct){setScrambleFeedback('Not quite. Rearrange the letters and try again.');return}
+    const score=scrambleScore+1;setScrambleScore(score);setScrambleFeedback('Correct! Great word solving.')
+    if(scrambleIndex<scrambleRounds.length-1){setScrambleIndex(index=>index+1);setScrambleAnswer('')}
+    else setScrambleFeedback(`Puzzle set complete — ${score}/${scrambleRounds.length}!`)
+  }
+  function resetScrambleGame(){setScrambleIndex(0);setScrambleAnswer('');setScrambleScore(0);setScrambleFeedback('Rearrange the letters to reveal the word.')}
   function startActionDash() {
     setActionLane(1); actionLaneRef.current = 1
     setActionHazard(Math.floor(Math.random() * 3))
@@ -295,6 +324,22 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
                 <div className="ent-action-track">{[0,1,2].map(lane=><button key={lane} className={`ent-action-lane ${actionLane===lane?'player':''} ${actionHazard===lane && actionActive?'hazard':''}`} onClick={()=>moveActionLane(lane)} aria-label={`Move to lane ${lane+1}`}>{actionHazard===lane && actionActive?'▲':actionLane===lane?'◆':''}</button>)}</div>
                 <div className="ent-action-controls"><button onClick={()=>moveActionLane(Math.max(0,actionLane-1))} disabled={!actionActive}>← Left</button><button onClick={startActionDash}>{actionOver?'Run again':'Start run'}</button><button onClick={()=>moveActionLane(Math.min(2,actionLane+1))} disabled={!actionActive}>Right →</button></div>
                 <small className="ent-action-hint">{actionOver?'You hit a hazard. Try changing lanes sooner.':actionActive?'Use the lane buttons or tap a lane to dodge.':'Tap Start run, then dodge the warning tiles.'}</small>
+              </article>
+            </div>
+            <div className="ent-section-title"><div><span>WORD & SPELLING CHALLENGES</span><h2>Train your language skills</h2></div><small>2 MORE GAMES</small></div>
+            <div className="ent-expanded-games">
+              <article className="ent-quick-game">
+                <div className="ent-quick-game-top"><span className="ent-quick-icon">✍️</span><span>EDUCATION · SPELLING</span></div><h3>Spelling Showdown</h3><p>Five spelling rounds. Read the clue and enter the correctly spelled word.</p>
+                {spellingDone?<div className="ent-game-complete"><strong>Challenge complete!</strong><span>Final score: {spellingScore}/{spellingRounds.length}</span><button onClick={resetSpellingGame}>Play again</button></div>:<>
+                  <div className="ent-grammar-progress">ROUND {spellingIndex+1} OF {spellingRounds.length} · SCORE {spellingScore}</div><strong className="ent-grammar-prompt">{spellingRounds[spellingIndex].clue}</strong>
+                  <form className="ent-number-form" onSubmit={event=>{event.preventDefault();submitSpellingRound()}}><input value={spellingAnswer} onChange={event=>setSpellingAnswer(event.target.value)} placeholder="Spell the word..." aria-label="Spelling answer"/><button className="ent-primary" type="submit">Check</button></form><div className="ent-grammar-feedback">{spellingFeedback}</div>
+                </>}
+              </article>
+              <article className="ent-quick-game">
+                <div className="ent-quick-game-top"><span className="ent-quick-icon">🔤</span><span>WORD PUZZLE · BRAIN TRAINING</span></div><h3>Word Scramble</h3><p>Rearrange the mixed-up letters and uncover the word that matches the clue.</p>
+                <div className="ent-scramble-letters">{scrambleRounds[scrambleIndex].word.split('').reverse().join('')}</div><div className="ent-grammar-progress">PUZZLE {scrambleIndex+1} OF {scrambleRounds.length} · SCORE {scrambleScore}</div>
+                <strong className="ent-grammar-prompt">{scrambleRounds[scrambleIndex].clue}</strong>
+                <form className="ent-number-form" onSubmit={event=>{event.preventDefault();submitScramble()}}><input value={scrambleAnswer} onChange={event=>setScrambleAnswer(event.target.value.toUpperCase().replace(/[^A-Z]/g,''))} placeholder="Your word..." aria-label="Scrambled word answer"/><button className="ent-primary" type="submit">Submit</button><button type="button" onClick={resetScrambleGame}>Reset</button></form><div className="ent-grammar-feedback">{scrambleFeedback}</div>
               </article>
             </div>
             <div className="ent-section-title"><div><span>27 GENRES</span><h2>Explore the library</h2></div><small>{filteredCategories.length} CATEGORIES</small></div><div className="ent-category-grid">{filteredCategories.map((name,index)=><article className="ent-category-card" key={name}><span className="ent-category-number">{String(index+1).padStart(2,'0')}</span><div className="ent-category-icon"><Gamepad2 size={19}/></div><strong>{name}</strong><small>Category · Library space</small><span className="ent-coming">MORE TITLES IN DEVELOPMENT</span></article>)}</div>{filteredCategories.length===0&&<p className="ent-empty">No categories match that search.</p>}</>}
