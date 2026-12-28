@@ -36,11 +36,16 @@ function configuredProviders(): ProviderConfig[] {
   return providers;
 }
 
+let providerTurn = 0;
+
 async function generateWithAdeverseProviders(messages: { role: "system" | "user" | "assistant"; content: string }[]) {
   const providers = configuredProviders();
   if (!providers.length) throw new Error("No ADEVERSE AI provider is configured. Check GROQ_API_KEY and OPENROUTER_API_KEY in Supabase Edge Function secrets.");
   const failures: string[] = [];
-  for (const provider of providers) {
+  const mode = (Deno.env.get("ADEVERSE_AI_ROUTING_MODE") ?? "round_robin").toLowerCase();
+  const orderedProviders = mode === "priority" || providers.length < 2 ? providers : providers.map((_, index) => providers[(providerTurn + index) % providers.length]);
+  if (mode !== "priority" && providers.length > 1) providerTurn = (providerTurn + 1) % providers.length;
+  for (const provider of orderedProviders) {
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json", Authorization: "Bearer " + provider.key };
       if (provider.name === "openrouter") {
