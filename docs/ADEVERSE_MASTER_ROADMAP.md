@@ -129,7 +129,7 @@ Subjects: Mathematics, Physics, Chemistry, Biology, Economics, Geography, Histor
 Nature, scientific, behaviour and photography observation; environmental records; pattern recognition; investigation exercises; evidence documentation; critical thinking and logical deduction. Allow owner to record, describe and analyse observations.
 
 ## 15. Entertainment & Recreation Complex
-**Department status:** Foundation workspace activated. The first web milestone provides the department dashboard, nine facility entry points, the complete 27-genre catalogue, a local-media Music Centre and Video Centre, and a local game-project register. These are not evidence that the full games catalogue, multiplayer services or Unity build pipeline are complete.
+**Department status:** Foundation workspace activated. The web release now includes nine facility entry points, the complete 27-genre catalogue, local Music and Video Centres, a local game-project register, and two playable browser arcade experiences: **Pattern Rush** (single-player sequence-memory/brain game) and **Tic-Tac-Toe** (local two-player strategy/board game). The catalogue also identifies future titles without presenting them as playable. Persistent cloud media, multiplayer services, and the native Unity build pipeline are not yet complete.
 
 ### Game Library — all 27 genres
 Action; Adventure; Racing; Sports; Simulation; Strategy; Survival; Role-Playing Games (RPG); Open World; Sandbox; Arcade; Platformer; Fighting; Puzzle; Brain Games; Board Games; Card Games; Word Games; Educational Games; Science Games; Mystery & Detective; Horror & Thriller; Music & Rhythm; Creative Games; Tycoon & Management; Multiplayer; Story-Based Games.
