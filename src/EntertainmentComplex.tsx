@@ -59,8 +59,6 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [ticDifficulty,setTicDifficulty]=useState<'easy'|'medium'|'hard'>('medium')
   const [connectMode,setConnectMode]=useState<'local'|'computer'>('local')
   const [connectDifficulty,setConnectDifficulty]=useState<'easy'|'medium'|'hard'>('medium')
-  const [checkersMode,setCheckersMode]=useState<'local'|'computer'>('local')
-  const [checkersDifficulty,setCheckersDifficulty]=useState<'easy'|'medium'|'hard'>('medium')
   const [mathA, setMathA] = useState(8)
   const [mathB, setMathB] = useState(7)
   const [mathAnswer, setMathAnswer] = useState('')
@@ -425,14 +423,14 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     next[row*7+column]=disc
     return {board:next,row,win:getConnectOutcome(next,row,column,disc)}
   }
-  function chooseConnectMove(board:Array<'R'|'Y'|' ' | ''>) {
-    const valid=Array.from({length:7},(_,col)=>col).filter(col=>!!simulateConnectDrop(board as Array<'R'|'Y'|''>,col,'Y'))
+  function chooseConnectMove(board:Array<'R'|'Y'|''>) {
+    const valid=Array.from({length:7},(_,col)=>col).filter(col=>!!simulateConnectDrop(board,col,'Y'))
     if(!valid.length)return -1
     if(connectDifficulty!=='easy') {
       const winning=valid.find(col=>simulateConnectDrop(board as Array<'R'|'Y'|''>,col,'Y')?.win)
       if(winning!==undefined)return winning
       if(connectDifficulty==='hard') {
-        const blocking=valid.find(col=>simulateConnectDrop(board as Array<'R'|'Y'|''>,col,'R')?.win)
+        const blocking=valid.find(col=>simulateConnectDrop(board,col,'R')?.win)
         if(blocking!==undefined)return blocking
       }
     }
