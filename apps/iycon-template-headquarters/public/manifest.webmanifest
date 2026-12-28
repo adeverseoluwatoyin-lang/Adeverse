@@ -3,6 +3,7 @@
   "short_name": "IYCON HQ",
   "description": "Official organisational templates and document studio",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f3f6fb",
   "theme_color": "#073b8f",
@@ -12,7 +13,13 @@
       "src": "/iycon-icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/iycon-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
