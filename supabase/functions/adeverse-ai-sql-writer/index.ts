@@ -19,10 +19,6 @@ function corsHeaders(req: Request) {
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(data), {
   status, headers: { ...headers, "Content-Type": "application/json" },
 });
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { ...cors, "Content-Type": "application/json" },
-});
-
 function extractJson(text: string) {
   const cleaned = text.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
   const start = cleaned.indexOf("{");
