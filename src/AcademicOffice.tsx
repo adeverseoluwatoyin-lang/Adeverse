@@ -62,7 +62,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   const uploadLogo = (which:'u25'|'abu') => (e:ChangeEvent<HTMLInputElement>) => { const f=e.target.files?.[0]; if(!f)return; if(!f.type.startsWith('image/')){setMessage('Please choose an image file.');return} readFile(f,which==='u25'?setU25Logo:setAbuLogo) }
   useEffect(()=>{ if(u25Logo)localStorage.setItem('adeverse-u25-logo',u25Logo);else localStorage.removeItem('adeverse-u25-logo') },[u25Logo])
   useEffect(()=>{ if(abuLogo)localStorage.setItem('adeverse-abu-logo',abuLogo);else localStorage.removeItem('adeverse-abu-logo') },[abuLogo])
-  const print = () => { void printElement(document.getElementById('academic-export-sheet'),tab==='letter'?'Academic Letter':'Academic Timetable').catch(e=>setNotice(e.message)) }
+  const print = () => { void printElement(document.getElementById('academic-export-sheet'),tab==='letter'?'Academic Letter':'Academic Timetable').catch(e=>setMessage(e.message)) }
   const exportImage = async () => {
     const node=document.getElementById('academic-export-sheet'); if(!node)return
     const width=1200, height=tab==='letter'?1600:Math.max(1400,650+rows.length*105), canvas=document.createElement('canvas'); canvas.width=width;canvas.height=height
