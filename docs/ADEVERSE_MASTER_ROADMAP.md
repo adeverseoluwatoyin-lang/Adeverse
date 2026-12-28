@@ -261,3 +261,9 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Connect Four now supports local two-player matches or a solo match against the computer. Easy makes a casual legal move, Medium takes an immediate winning move when available, and Hard also blocks immediate player wins while preferring central columns.
 - Both games include mode and difficulty controls, turn-state feedback, reset handling and spoken match reactions when the voice commentator is enabled.
 - These are local browser opponents; no online multiplayer or remote matchmaking is implied. Checkers remains local two-player and is a separate future AI milestone.
+
+### Checkers computer opponents — first release
+- Added a solo-versus-computer mode while retaining local two-player play as the default.
+- The player controls Red and the computer controls Black. Easy chooses a legal move at random; Medium prefers available captures; Hard prioritises captures, king promotion and positional progress.
+- Added mode and difficulty selectors, computer-turn feedback, reset handling and optional spoken move reactions.
+- This is a lightweight local opponent, not a full checkers engine. Mandatory captures and chained multi-jumps are still not enforced; deeper search and full tournament rules remain future work.
