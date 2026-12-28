@@ -267,3 +267,10 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - The player controls Red and the computer controls Black. Easy chooses a legal move at random; Medium prefers available captures; Hard prioritises captures, king promotion and positional progress.
 - Added mode and difficulty selectors, computer-turn feedback, reset handling and optional spoken move reactions.
 - This is a lightweight local opponent, not a full checkers engine. Mandatory captures and chained multi-jumps are still not enforced; deeper search and full tournament rules remain future work.
+
+### Competition Centre — local tournament and player-record release
+- Replaced the Competition Centre placeholder with a functional round-robin tournament organiser for 2–8 named participants.
+- Generates every head-to-head fixture once, records a winner or draw, awards 3 points for a win and 1 for a draw, and calculates live standings.
+- Saves the active fixture list, participant names and completed match history in browser local storage; career statistics aggregate recorded local matches.
+- Added four progress badges: First Whistle, Hat-Trick, Season Veteran and Perfect Campaign.
+- This is a local tournament manager. It does not claim online matchmaking, verified results, cross-device synchronisation or a public leaderboard. Starting a new event replaces the active fixtures, while recorded results remain in local history.
