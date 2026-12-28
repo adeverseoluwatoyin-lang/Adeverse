@@ -21,8 +21,12 @@ function markup(kind:AcademicDocumentKind,r:AcademicDocumentRecord){
    +section('05 · Timeline & milestones',r.timeline,'Provide the implementation period, key dates and milestones.')
    +section('06 · Resources & budget',r.resources,'List personnel, materials, facilities, funding and estimated costs.')
    +section('07 · Coordination & responsibilities',r.coordinator,'Name the coordinator and describe the roles of supporting officers or teams.')
-   +section('08 · Expected outcomes & evaluation',r.outcomes,'Describe expected results, indicators of success and how performance will be evaluated.')
-   +section('09 · Approval & implementation status',r.status,'Record the approval status, approving authority and date.')
+   +section('08 · Expected outcomes & success indicators',r.outcomes,'Describe the expected results and measurable indicators of success.')
+   +section('09 · Monitoring, evaluation & reporting',r.monitoring,'Explain how progress will be monitored, evaluated and reported.')
+   +section('10 · Risks & mitigation measures',r.risks,'Identify foreseeable risks, mitigation actions and contingency measures.')
+   +section('11 · Sustainability / continuation',r.sustainability,'Explain how successful activities or benefits will be sustained.')
+   +section('12 · Approval authority & review notes',r.approvals,'Record the reviewing officers, approval authority, comments and sign-off.')
+   +section('13 · Approval & implementation status',r.status,'Record the approval status, approving authority and date.')
  }else if(kind==='calendar'){
   body='<section class="doc-section"><h2>Academic period</h2><div class="meta-grid"><div><b>Session</b><span>'+esc(r.session||r.academicYear||'To be confirmed')+'</span></div><div><b>Semester / term</b><span>'+esc(r.semester||'To be confirmed')+'</span></div><div><b>Opening date</b><span>'+esc(r.startDate||'To be confirmed')+'</span></div><div><b>Closing date</b><span>'+esc(r.endDate||'To be confirmed')+'</span></div></div></section>'
    +'<section class="doc-section"><h2>Calendar activity</h2><table><thead><tr><th>Date</th><th>Activity</th><th>Category</th><th>Time / Venue</th><th>Lead</th><th>Status</th></tr></thead><tbody><tr><td>'+esc(r.date||'—')+'</td><td>'+esc(r.title||'—')+'</td><td>'+esc(r.category||'—')+'</td><td>'+esc([r.time,r.venue].filter(Boolean).join(' · ')||'—')+'</td><td>'+esc(r.lead||'—')+'</td><td>'+esc(r.status||'Planned')+'</td></tr></tbody></table></section>'
