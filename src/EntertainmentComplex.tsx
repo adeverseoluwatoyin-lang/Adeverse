@@ -256,9 +256,9 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   },{} as Record<string,{played:number;wins:number;draws:number;losses:number}>)
   const competitionBadges=[
     {name:'First Whistle',detail:'Record your first tournament result.',earned:competitionHistory.length>=1,icon:'🏁'},
-    {name:'Hat-Trick',detail:'Record three match wins.',earned:competitionHistory.filter(record=>record.winner!=='draw').reduce((n,record)=>n+1,0)>=3,icon:'🎩'},
+    {name:'Hat-Trick',detail:'Earn three wins in your competition career.',earned:Object.values(careerStats).some(stats=>stats.wins>=3),icon:'🎩'},
     {name:'Season Veteran',detail:'Complete ten tournament matches.',earned:competitionHistory.length>=10,icon:'🏅'},
-    {name:'Perfect Campaign',detail:'Finish a tournament without a loss.',earned:tournamentComplete&&tournamentStandings.length>0&&tournamentStandings[0].wins===tournamentMatches.length/(tournamentPlayers.length-1)&&tournamentStandings[0].losses===0,icon:'👑'}
+    {name:'Perfect Campaign',detail:'Complete a round-robin tournament with every match won and no draws or losses.',earned:tournamentComplete&&tournamentStandings.some(player=>player.played===tournamentPlayers.length-1&&player.wins===tournamentPlayers.length-1&&player.draws===0&&player.losses===0),icon:'👑'}
   ]
   function toggleFavourite(name:string){setFavourites(old=>{const next=old.includes(name)?old.filter(item=>item!==name):[...old,name];localStorage.setItem('adeverse-game-favourites',JSON.stringify(next));return next})}
   function resetCheckers(){setCheckersBoard(Array.from({length:64},(_,i)=>{const row=Math.floor(i/8),col=i%8;return (row+col)%2===1&&row<3?'B':(row+col)%2===1&&row>4?'R':''}));setCheckersTurn('R');setCheckersSelected(null);setCheckersWinner(null)}
