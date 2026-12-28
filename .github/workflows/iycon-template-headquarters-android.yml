@@ -29,16 +29,17 @@ jobs:
         run: npm install
       - name: Build web app
         run: npm run build
+      - name: Configure Capacitor Android
+        run: |
+          npx cap init "IYCON Template Headquarters" "org.iycon.templateheadquarters" --web-dir dist
+          npx cap add android
       - name: Generate branded PNG and Android launcher icons
         run: |
           mkdir -p resources
           node --input-type=module -e "import sharp from 'sharp'; await sharp('public/iycon-icon.svg').resize(1024,1024).png().toFile('resources/icon.png');"
           npx capacitor-assets generate --android
-      - name: Configure Capacitor Android
-        run: |
-          npx cap init "IYCON Template Headquarters" "org.iycon.templateheadquarters" --web-dir dist
-          npx cap add android
-          npx cap sync android
+      - name: Sync branded Android app assets
+        run: npx cap sync android
       - name: Cache Android Gradle dependencies
         uses: actions/cache@v4
         with:
