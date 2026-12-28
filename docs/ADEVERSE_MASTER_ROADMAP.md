@@ -280,3 +280,10 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Added board-window evaluation for immediate threats, two/three-disc opportunities, opponent threats and centre control; move ordering prioritises central columns.
 - Medium still takes immediate wins and blocks immediate losses; Easy remains intentionally casual.
 - The search is local and bounded to keep browser turns responsive; it is not a tournament-grade engine.
+
+
+### Build-stability correction — TypeScript unused declarations
+- Removed unused Pong CPU React state setters from the arcade expansion.
+- Removed the unused reduction callback parameter by replacing the misleading global decisive-match count with a per-player three-win Hat-Trick requirement.
+- Tightened Perfect Campaign so it is awarded only when a participant completes every round-robin fixture with wins and no draws or losses.
+- These corrections address TypeScript no-unused diagnostics and align competition badges with their descriptions. Production deployment remains subject to the Vercel build result.
