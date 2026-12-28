@@ -264,6 +264,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   const [sqlAiProvider, setSqlAiProvider] = useState('')
   const [sqlPlan, setSqlPlan] = useState<{ summary: string; warnings: string[]; operations: Record<string, unknown>[] } | null>(null)
   const [sqlExecutePhrase, setSqlExecutePhrase] = useState('')
+  const [sqlReviewed, setSqlReviewed] = useState(false)
   const [sqlExecuteBusy, setSqlExecuteBusy] = useState(false)
   const [sqlExecuteResult, setSqlExecuteResult] = useState<Record<string, unknown> | null>(null)
   const [sqlExecuteError, setSqlExecuteError] = useState('')
@@ -611,7 +612,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
 
   async function generateAiSqlPlan() {
     if (!supabase || !sqlAiRequest.trim() || sqlAiBusy) return
-    setSqlAiBusy(true); setSqlAiError(''); setSqlPlan(null); setSqlExecuteResult(null); setSqlExecutePhrase('')
+    setSqlAiBusy(true); setSqlAiError(''); setSqlPlan(null); setSqlExecuteResult(null); setSqlExecutePhrase(''); setSqlReviewed(false); setSqlExecuteError('')
     try {
       const schemaContext = schemaTables.map(table => ({
         schema: table.schema, table: table.name, kind: table.kind,
@@ -632,6 +633,11 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
   async function executeAiSqlPlan() {
     if (!supabase || !sqlPlan || sqlExecuteBusy) return
 
+    if (!sqlReviewed) {
+      setSqlExecuteError('Review the complete SQL preview and tick the review confirmation before execution.')
+      return
+    }
+
     if (sqlExecutePhrase !== 'EXECUTE APPROVED SCHEMA PLAN') {
       setSqlExecuteError(
         'Type the exact confirmation phrase before execution.'
@@ -644,16 +650,12 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
     setSqlExecuteResult(null)
 
     try {
-      // Send the reviewed plan through the protected Edge Function.
-      const { data, error } = await supabase.functions.invoke(
-        'adeverse-ai-sql-executor',
-        {
-          body: {
-            plan: sqlPlan,
-            confirmation: sqlExecutePhrase,
-          },
-        }
-      )
+      // Execute only the exact structured plan that is visible in the review panel.
+      // PostgreSQL independently verifies the signed-in owner and confirmation phrase.
+      const { data, error } = await supabase.rpc('backend_hq_execute_schema_plan', {
+        p_plan: sqlPlan,
+        p_confirmation: sqlExecutePhrase,
+      })
 
       if (error) {
         throw error
@@ -672,6 +674,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
       if (result.success === true) {
         setSqlPlan(null)
         setSqlExecutePhrase('')
+        setSqlReviewed(false)
         setSqlAiRequest('')
 
         // Refresh database schema after successful execution.
@@ -1091,13 +1094,14 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               <p className="hq-sql-plan-summary">{sqlPlan.summary}</p>
               {sqlPlan.warnings?.length > 0 && <ul className="hq-sql-findings">{sqlPlan.warnings.map((warning,index) => <li key={index}>{warning}</li>)}</ul>}
               <div className="hq-sql-plan-operations">{sqlPlan.operations.map((operation,index) => <article key={index}><div><b>Operation {index+1}: {String(operation.type || 'Unknown')}</b><span>{String(operation.table || '')}</span></div><pre>{JSON.stringify(operation,null,2)}</pre></article>)}</div>
-              <details className="hq-sql-preview"><summary>View generated SQL preview</summary><pre>{schemaPlanSqlPreview(sqlPlan)}</pre></details>
+              <section className="hq-sql-preview"><h4>Complete SQL preview — inspect before approval</h4><pre>{schemaPlanSqlPreview(sqlPlan)}</pre><p>The executor applies the statements shown above and automatically enables RLS plus the founder-only policy on newly created tables.</p></section>
               <div className="hq-ai-notice"><LockKeyhole size={17}/>Only CREATE TABLE, ADD COLUMN and CREATE INDEX are executable in public schema. Raw SQL, data changes, DROP/TRUNCATE, functions, triggers, policies, grants and custom types are rejected. Execution is atomic and logged.</div>
               {sqlPlan.operations.length > 0 && <div className="hq-sql-execute-panel">
                 <strong>Explicit production approval</strong>
-                <p>Execution changes your live Supabase schema. Review every operation and type the exact phrase below.</p>
-                <input value={sqlExecutePhrase} onChange={event => setSqlExecutePhrase(event.target.value)} placeholder="EXECUTE APPROVED SCHEMA PLAN" autoComplete="off"/>
-                <button type="button" onClick={executeAiSqlPlan} disabled={sqlExecuteBusy || sqlExecutePhrase !== 'EXECUTE APPROVED SCHEMA PLAN'}>{sqlExecuteBusy ? 'Executing schema plan…' : 'Approve & execute schema plan'}</button>
+                <p>Execution changes your live Supabase schema. First inspect the complete SQL preview and proposed operations.</p>
+                <label className="hq-sql-review-confirm"><input type="checkbox" checked={sqlReviewed} onChange={event => { setSqlReviewed(event.target.checked); setSqlExecuteError('') }}/> I have inspected the SQL preview and approve these exact schema changes.</label>
+                <label>Type the exact confirmation phrase<input value={sqlExecutePhrase} onChange={event => setSqlExecutePhrase(event.target.value)} placeholder="EXECUTE APPROVED SCHEMA PLAN" autoComplete="off"/></label>
+                <button type="button" onClick={executeAiSqlPlan} disabled={sqlExecuteBusy || !sqlReviewed || sqlExecutePhrase !== 'EXECUTE APPROVED SCHEMA PLAN'}>{sqlExecuteBusy ? 'Executing schema plan…' : 'Execute approved SQL plan'}</button>
                 {sqlExecuteError && <div className="hq-db-error"><AlertTriangle size={15}/><span>{sqlExecuteError}</span></div>}
               </div>}
             </div>}
