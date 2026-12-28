@@ -8,6 +8,7 @@ import { printElement } from './lib/printDocument'
 import AcademicTemplateCentre from './AcademicTemplateCentre'
 import * as QRCode from 'qrcode'
 import html2canvas from 'html2canvas'
+import { fitCanvasToAndroidScreen } from './lib/androidScreenPng'
 
 type Letter = { date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
@@ -77,9 +78,10 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
     const node=document.getElementById('academic-export-sheet')
     if(!node){setMessage('The document preview is not available.');return}
     try{
-      const fullHeight=Math.max(node.scrollHeight,node.getBoundingClientRect().height);const canvas=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,windowWidth:node.scrollWidth,windowHeight:fullHeight,height:fullHeight,scrollX:0,scrollY:0})
+      const fullHeight=Math.max(node.scrollHeight,node.getBoundingClientRect().height);const documentCanvas=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,windowWidth:node.scrollWidth,windowHeight:fullHeight,height:fullHeight,scrollX:0,scrollY:0})
+      const canvas=fitCanvasToAndroidScreen(documentCanvas)
       const link=document.createElement('a')
-      link.download=tab==='letter'?'U25-Academic-Team-Letter.png':'U25-Tutorial-Timetable.png'
+      link.download=tab==='letter'?'U25-Academic-Team-Letter-android-screen.png':'U25-Tutorial-Timetable-android-screen.png'
       link.href=canvas.toDataURL('image/png')
       link.click()
       setMessage('PNG downloaded from the same live document layout used for the PDF preview.')
