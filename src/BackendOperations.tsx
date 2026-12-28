@@ -128,7 +128,13 @@ function schemaPlanSqlPreview(plan: { operations: Record<string, unknown>[] }) {
         if (column.unique === true) definition += ' UNIQUE'
         return '  ' + definition
       })
-      return 'CREATE TABLE ' + table + ' (\n' + definitions.join(',\n') + '\n);\nALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY;\n-- ADEVERSE applies a founder-only row policy automatically.'
+      return 'CREATE TABLE ' + table + ' (\n' + definitions.join(',\n') + '\n);\n' +
+        'ALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY;\n' +
+        'REVOKE ALL ON TABLE ' + table + ' FROM anon, authenticated;\n' +
+        'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE ' + table + ' TO authenticated;\n' +
+        'CREATE POLICY adeverse_owner_all ON ' + table + ' FOR ALL TO authenticated\\n' +
+        '  USING (EXISTS (SELECT 1 FROM public.app_access a WHERE a.user_id = auth.uid() AND a.role = \'owner\'))\\n' +
+        '  WITH CHECK (EXISTS (SELECT 1 FROM public.app_access a WHERE a.user_id = auth.uid() AND a.role = \'owner\'));'
     }
     if (operation.type === 'add_column') {
       let statement = 'ALTER TABLE ' + table + ' ADD COLUMN IF NOT EXISTS ' + identifier(operation.column) + ' ' + String(operation.column_type)
@@ -1084,7 +1090,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
           {section === 'SQL Command Centre' && <div className="hq-workspace-section">
             <div className="hq-info-banner"><Bot size={19}/><div><strong>AI SQL Architect & guarded executor</strong><p>Describe a database schema change in plain language. AI prepares a structured plan using inspected schema; you review and explicitly approve execution.</p></div></div>
             <div className="hq-ai-sql-compose">
-              <label>What database change should ADEVERSE prepare?<textarea value={sqlAiRequest} onChange={event => setSqlAiRequest(event.target.value)} placeholder="Example: Create a public table called project_notes with an id UUID primary key, title text, content text and created_at timestamp..." rows={4}/></label>
+              <label>What database change should ADEVERSE prepare?<textarea value={sqlAiRequest} onChange={event => { setSqlAiRequest(event.target.value); setSqlPlan(null); setSqlReviewed(false); setSqlExecutePhrase(''); setSqlExecuteResult(null); setSqlExecuteError('') }} placeholder="Example: Create a public table called project_notes with an id UUID primary key, title text, content text and created_at timestamp..." rows={4}/></label>
               <div className="hq-ai-sql-compose-footer"><span>{schemaTables.length ? schemaTables.length + ' inspected schema objects available as context' : 'No schema context loaded — refresh Database Explorer first for safer planning.'}</span><button type="button" onClick={generateAiSqlPlan} disabled={sqlAiBusy || !sqlAiRequest.trim() || !hasSupabaseConfig}><Bot size={15}/>{sqlAiBusy ? 'Generating plan…' : 'Generate SQL plan with AI'}</button></div>
               {sqlAiError && <div className="hq-db-error"><AlertTriangle size={15}/><span>{sqlAiError}</span></div>}
               {sqlAiProvider && <small className="hq-ai-provider">Generated using {sqlAiProvider}</small>}
@@ -1094,7 +1100,7 @@ export default function BackendOperations({ onClose }: { onClose: () => void }) 
               <p className="hq-sql-plan-summary">{sqlPlan.summary}</p>
               {sqlPlan.warnings?.length > 0 && <ul className="hq-sql-findings">{sqlPlan.warnings.map((warning,index) => <li key={index}>{warning}</li>)}</ul>}
               <div className="hq-sql-plan-operations">{sqlPlan.operations.map((operation,index) => <article key={index}><div><b>Operation {index+1}: {String(operation.type || 'Unknown')}</b><span>{String(operation.table || '')}</span></div><pre>{JSON.stringify(operation,null,2)}</pre></article>)}</div>
-              <section className="hq-sql-preview"><h4>Complete SQL preview — inspect before approval</h4><pre>{schemaPlanSqlPreview(sqlPlan)}</pre><p>The executor applies the statements shown above and automatically enables RLS plus the founder-only policy on newly created tables.</p></section>
+              <section className="hq-sql-preview"><h4>Complete SQL preview — inspect before approval</h4><pre>{schemaPlanSqlPreview(sqlPlan)}</pre><p>For new tables, this preview includes the RLS, grants and founder-only policy statements the executor applies. ADD COLUMN and CREATE INDEX do not change the existing table's RLS configuration. Execution is recorded in the private schema execution log.</p></section>
               <div className="hq-ai-notice"><LockKeyhole size={17}/>Only CREATE TABLE, ADD COLUMN and CREATE INDEX are executable in public schema. Raw SQL, data changes, DROP/TRUNCATE, functions, triggers, policies, grants and custom types are rejected. Execution is atomic and logged.</div>
               {sqlPlan.operations.length > 0 && <div className="hq-sql-execute-panel">
                 <strong>Explicit production approval</strong>
