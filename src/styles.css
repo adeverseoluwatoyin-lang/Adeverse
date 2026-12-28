@@ -311,3 +311,13 @@
 .ent-snake-controls button{width:48px;height:42px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.09);color:inherit;font-size:1.1rem;font-weight:800}
 .ent-snake-controls button:disabled{opacity:.45}
 .ent-snake-game>.ent-primary{width:100%;margin:4px 0 8px}
+
+/* Memory Match */
+.ent-memory-hud{display:flex;justify-content:space-between;margin:14px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:10px;letter-spacing:.08em;color:var(--muted)}
+.ent-memory-hud strong{color:var(--text);font-size:15px;margin-left:5px}
+.ent-memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.ent-memory-grid button{aspect-ratio:1;border:1px solid rgba(54,217,232,.3);border-radius:12px;background:linear-gradient(145deg,rgba(40,123,255,.2),rgba(54,217,232,.08));color:#50d8e8;font-size:clamp(19px,4vw,27px);font-weight:900;transition:transform .16s,background .16s}
+.ent-memory-grid button:not(:disabled):active{transform:scale(.94)}
+.ent-memory-grid button.revealed{background:rgba(39,184,121,.16);border-color:#36bd91;color:var(--text)}
+.ent-memory-grid button:disabled{cursor:default;opacity:1}
+.ent-memory-game>.ent-primary{width:100%;margin-top:12px}
