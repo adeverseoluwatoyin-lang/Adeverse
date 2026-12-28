@@ -274,3 +274,9 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Saves the active fixture list, participant names and completed match history in browser local storage; career statistics aggregate recorded local matches.
 - Added four progress badges: First Whistle, Hat-Trick, Season Veteran and Perfect Campaign.
 - This is a local tournament manager. It does not claim online matchmaking, verified results, cross-device synchronisation or a public leaderboard. Starting a new event replaces the active fixtures, while recorded results remain in local history.
+
+### Connect Four computer strategy — search upgrade
+- Replaced the previous centre-column-only Hard behaviour with a four-ply minimax search using alpha-beta pruning.
+- Added board-window evaluation for immediate threats, two/three-disc opportunities, opponent threats and centre control; move ordering prioritises central columns.
+- Medium still takes immediate wins and blocks immediate losses; Easy remains intentionally casual.
+- The search is local and bounded to keep browser turns responsive; it is not a tournament-grade engine.
