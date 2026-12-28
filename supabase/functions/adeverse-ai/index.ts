@@ -28,6 +28,9 @@ Deno.serve(async (req) => {
   try {
     const { data, error } = await userClient.auth.getUser();
     if (error || !data.user) return json({ error: "Invalid session." }, 401);
+    const { data: access, error: accessError } = await userClient.from("app_access")
+      .select("role").eq("user_id", data.user.id).maybeSingle();
+    if (accessError || access?.role !== "owner") return json({ error: "Founder access required." }, 403);
     const body = await req.json().catch(() => null);
     const assistantKey = typeof body?.assistant_key === "string" ? body.assistant_key : "personal";
     const prompt = typeof body?.message === "string" ? body.message.trim() : "";
