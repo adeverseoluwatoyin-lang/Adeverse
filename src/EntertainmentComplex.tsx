@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import {
-  ArrowLeft, AudioLines, BookOpen, Clapperboard, Compass, Gamepad2, Headphones,
-  Music2, Plus, Search, Sparkles, Trophy, Upload, Video, X, Play, Pause,
+  ArrowLeft, AudioLines, Clapperboard, Compass, Gamepad2, Headphones,
+  Music2, Plus, Search, Sparkles, Trophy, Upload, Video, X,
   Volume2, FolderPlus, WandSparkles, MonitorPlay, Film, Joystick,
 } from 'lucide-react'
 
