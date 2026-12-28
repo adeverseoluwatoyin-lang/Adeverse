@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1679e8"/><stop offset=".52" stop-color="#073b8f"/><stop offset="1" stop-color="#041d50"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a6"/><stop offset=".45" stop-color="#f8c64b"/><stop offset="1" stop-color="#d58a13"/></linearGradient>
+ <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dceaff"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="20"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+<rect x="28" y="28" width="968" height="968" rx="195" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="18"/>
+<rect x="55" y="55" width="914" height="914" rx="170" fill="none" stroke="url(#gold)" stroke-width="13"/>
+<circle cx="512" cy="382" r="290" fill="#001943" opacity=".34" filter="url(#shadow)"/>
+<circle cx="512" cy="360" r="280" fill="#fff" stroke="url(#gold)" stroke-width="22"/>
+<circle cx="512" cy="360" r="246" fill="#073b8f" stroke="#0c64c9" stroke-width="12"/>
+<circle cx="512" cy="360" r="214" fill="#f8fbff"/>
+<g fill="#06449b">
+ <circle cx="512" cy="225" r="40"/><circle cx="390" cy="270" r="35"/><circle cx="634" cy="270" r="35"/>
+ <path d="M448 326q64-78 128 0l-20 112h-88z"/>
+ <path d="M328 350q62-70 124 0l-18 92h-88z"/>
+ <path d="M572 350q62-70 124 0l-18 92h-88z"/>
+</g>
+<path d="M310 470q202-95 404 0" fill="none" stroke="#e9b63b" stroke-width="18" stroke-linecap="round"/>
+<path d="M365 490q147 42 294 0" fill="none" stroke="#0b4d9d" stroke-width="12" stroke-linecap="round"/>
+<text x="512" y="580" text-anchor="middle" font-family="Arial,sans-serif" font-size="90" font-weight="900" fill="#063a86" letter-spacing="3">IYCON</text>
+<g transform="translate(0 18)">
+ <path d="M206 690q0-34 34-34h544q34 0 34 34v140q0 34-34 34H240q-34 0-34-34z" fill="#fff" stroke="#d7e8ff" stroke-width="10"/>
+ <path d="M270 720h300M270 770h225" stroke="#1764bd" stroke-width="20" stroke-linecap="round"/>
+ <path d="M620 700l126 126" stroke="#0a367d" stroke-width="44" stroke-linecap="round"/>
+ <path d="M596 812l36-82 56 56-82 36z" fill="url(#gold)"/>
+ <path d="M750 826l34 34-46 5z" fill="#072b65"/>
+</g>
+<path d="M90 890q422 74 844 0" fill="none" stroke="url(#gold)" stroke-width="18" stroke-linecap="round"/>
+<text x="512" y="950" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="800" fill="#fff" letter-spacing="5">TEMPLATE HEADQUARTERS</text>
+</svg>
