@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Award, Download, FileText, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Award, Download, Plus, Search, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { exportAcademicDocument } from './lib/academicDocumentExport'
 const database = supabase
