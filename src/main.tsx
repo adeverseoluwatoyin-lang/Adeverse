@@ -9,7 +9,7 @@ import './styles.css'
 import './auth.css'
 
 const isGuestInvitationRoute = window.location.pathname === '/accept-invitation'
-const isIYCONHeadquartersRoute = window.location.pathname.replace(/\\/$/, '') === '/iycon-template-headquarters'
+const isIYCONHeadquartersRoute = (window.location.pathname.endsWith('/') ? window.location.pathname.slice(0, -1) : window.location.pathname) === '/iycon-template-headquarters'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
