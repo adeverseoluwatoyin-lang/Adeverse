@@ -36,6 +36,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   const [u25Logo,setU25Logo] = useState(()=>localStorage.getItem('adeverse-u25-logo')||'')
   const [abuLogo,setAbuLogo] = useState(()=>localStorage.getItem('adeverse-abu-logo')||'')
   const [signatureImage,setSignatureImage] = useState(()=>localStorage.getItem('adeverse-letter-signature')||'')
+  useEffect(()=>{const syncBranding=(event:Event)=>{const detail=(event as CustomEvent<{u25?:string;abu?:string}>).detail;if(detail?.u25!==undefined)setU25Logo(detail.u25);if(detail?.abu!==undefined)setAbuLogo(detail.abu)};window.addEventListener('adeverse-academic-branding-change',syncBranding);return()=>window.removeEventListener('adeverse-academic-branding-change',syncBranding)},[])
   useEffect(()=>{ if(signatureImage)localStorage.setItem('adeverse-letter-signature',signatureImage);else localStorage.removeItem('adeverse-letter-signature') },[signatureImage])
   const uploadSignature = (e:ChangeEvent<HTMLInputElement>) => {
     const file=e.target.files?.[0]; if(!file)return;
