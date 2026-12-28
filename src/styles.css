@@ -388,3 +388,12 @@
 .ent-ludo-modes button{padding:10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-size:10px;font-weight:800}
 .ent-ludo-modes button.active{background:#1769e8;border-color:#1769e8;color:#fff;box-shadow:0 4px 14px #1769e833}
 @media(max-width:360px){.ent-ludo-modes{grid-template-columns:1fr}}
+
+/* In-game spoken commentator */
+.ent-game-voice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:13px 15px;border:1px solid rgba(40,123,255,.25);border-radius:14px;background:linear-gradient(110deg,rgba(40,123,255,.11),rgba(54,217,232,.06))}
+.ent-game-voice>div{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;min-width:0}
+.ent-game-voice strong{font-size:12px}.ent-game-voice small{grid-column:2;color:var(--muted);font-size:10px;line-height:1.5}
+.ent-voice-pulse{grid-row:span 2;color:#29bd91;font-size:12px;text-shadow:0 0 10px #29bd91}
+.ent-game-voice button{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-size:10px;font-weight:800}
+.ent-game-voice button.active{background:#1769e8;border-color:#1769e8;color:#fff}.ent-game-voice button.ent-voice-test{background:transparent}
+@media(max-width:480px){.ent-game-voice{align-items:flex-start}.ent-game-voice>div{width:100%}.ent-game-voice button{flex:1}}
