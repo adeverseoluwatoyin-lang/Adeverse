@@ -55,6 +55,12 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [ticBoard, setTicBoard] = useState<Array<'X' | 'O' | ''>>(['','','','','','','','',''])
   const [ticTurn, setTicTurn] = useState<'X' | 'O'>('X')
   const [ticResult, setTicResult] = useState<'X' | 'O' | 'draw' | null>(null)
+  const [ticMode,setTicMode]=useState<'local'|'computer'>('local')
+  const [ticDifficulty,setTicDifficulty]=useState<'easy'|'medium'|'hard'>('medium')
+  const [connectMode,setConnectMode]=useState<'local'|'computer'>('local')
+  const [connectDifficulty,setConnectDifficulty]=useState<'easy'|'medium'|'hard'>('medium')
+  const [checkersMode,setCheckersMode]=useState<'local'|'computer'>('local')
+  const [checkersDifficulty,setCheckersDifficulty]=useState<'easy'|'medium'|'hard'>('medium')
   const [mathA, setMathA] = useState(8)
   const [mathB, setMathB] = useState(7)
   const [mathAnswer, setMathAnswer] = useState('')
@@ -244,22 +250,53 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   }
 
   const openSection = (id: string) => { setSection(id); setMessage('') }
+  const ticLines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+  function getTicWinner(board:Array<'X'|'O'|''>):'X'|'O'|null {
+    const line=ticLines.find(([a,b,c])=>!!board[a]&&board[a]===board[b]&&board[a]===board[c])
+    return line ? board[line[0]] as 'X'|'O' : null
+  }
+  function minimaxTic(board:Array<'X'|'O'|''>,player:'X'|'O',depth:number):number {
+    const winner=getTicWinner(board)
+    if(winner==='O') return 10-depth
+    if(winner==='X') return depth-10
+    if(board.every(Boolean)) return 0
+    const scores:number[]=[]
+    board.forEach((cell,index)=>{if(!cell){const next=[...board];next[index]=player;scores.push(minimaxTic(next,player==='O'?'X':'O',depth+1))}})
+    return player==='O'?Math.max(...scores):Math.min(...scores)
+  }
+  function chooseTicMove(board:Array<'X'|'O'|''>) {
+    const moves=board.map((cell,index)=>cell? -1:index).filter(index=>index>=0)
+    if(!moves.length)return -1
+    if(ticDifficulty==='easy') return moves[Math.floor(Math.random()*moves.length)]
+    if(ticDifficulty==='medium') {
+      for(const mark of ['O','X'] as const) for(const index of moves){const next=[...board];next[index]=mark;if(getTicWinner(next)===mark)return index}
+      return moves[Math.floor(Math.random()*moves.length)]
+    }
+    return moves.map(index=>{const next=[...board];next[index]='O';return {index,score:minimaxTic(next,'X',1)}}).sort((a,b)=>b.score-a.score)[0].index
+  }
   function playTicTacToe(index: number) {
-    if (ticBoard[index] || ticResult) return
-    const next = [...ticBoard]
-    next[index] = ticTurn
-    setTicBoard(next)
-    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
-    const winner = lines.find(([a,b,d]) => next[a] && next[a] === next[b] && next[a] === next[d])
-    if (winner) { setTicResult(ticTurn); recordBrainResult('Tic-Tac-Toe',1,1) }
-    else if (next.every(Boolean)) setTicResult('draw')
-    else setTicTurn(ticTurn === 'X' ? 'O' : 'X')
+    if (ticBoard[index] || ticResult || (ticMode==='computer'&&ticTurn==='O')) return
+    const next=[...ticBoard];next[index]=ticTurn;setTicBoard(next)
+    const winner=getTicWinner(next)
+    if(winner){setTicResult(winner);if(winner==='X')recordBrainResult('Tic-Tac-Toe',1,1);speakGameLine(winner==='X'?'You win! Excellent strategy.':'The computer wins this round. Try again!')}
+    else if(next.every(Boolean)){setTicResult('draw');speakGameLine('A draw. That was a close match.')}
+    else setTicTurn(ticTurn==='X'?'O':'X')
   }
-  function resetTicTacToe() {
-    setTicBoard(['','','','','','','','',''])
-    setTicTurn('X')
-    setTicResult(null)
-  }
+  useEffect(()=>{
+    if(ticMode!=='computer'||ticTurn!=='O'||ticResult)return
+    const timer=window.setTimeout(()=>{
+      const index=chooseTicMove(ticBoard)
+      if(index<0)return
+      const next=[...ticBoard];next[index]='O';setTicBoard(next)
+      const winner=getTicWinner(next)
+      if(winner){setTicResult(winner);speakGameLine('Computer wins. Good game!')}
+      else if(next.every(Boolean)){setTicResult('draw');speakGameLine('The match ends in a draw.')}
+      else setTicTurn('X')
+    },450)
+    return()=>window.clearTimeout(timer)
+  },[ticMode,ticTurn,ticBoard,ticResult,ticDifficulty])
+  function resetTicTacToe() {setTicBoard(['','','','','','','','','']);setTicTurn('X');setTicResult(null)}
+
   function startNumberSprint() {
     setMathScore(0)
     setMathRound(1)
@@ -377,24 +414,55 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     },matched?450:850)
     return ()=>window.clearTimeout(timer)
   },[memoryFlips,memoryCards])
-  function dropConnectDisc(column:number) {
-    if(connectWinner) return
-    const next=[...connectBoard]
-    let row=-1
-    for(let r=5;r>=0;r--) if(!next[r*7+column]) {row=r;break}
-    if(row<0) return
-    next[row*7+column]=connectTurn
+  function getConnectOutcome(board:Array<'R'|'Y'|''>,row:number,col:number,disc:'R'|'Y') {
     const directions=[[0,1],[1,0],[1,1],[1,-1]]
-    const hasFour=directions.some(([dr,dc])=>{
-      let count=1
-      for(const sign of [-1,1]){let r=row+dr*sign,col=column+dc*sign;while(r>=0&&r<6&&col>=0&&col<7&&next[r*7+col]===connectTurn){count++;r+=dr*sign;col+=dc*sign}}
-      return count>=4
-    })
-    setConnectBoard(next)
-    if(hasFour) setConnectWinner(connectTurn)
-    else if(next.every(Boolean)) setConnectWinner('draw')
+    return directions.some(([dr,dc])=>{let count=1;for(const sign of [-1,1]){let r=row+dr*sign,c=col+dc*sign;while(r>=0&&r<6&&c>=0&&c<7&&board[r*7+c]===disc){count++;r+=dr*sign;c+=dc*sign}}return count>=4})
+  }
+  function simulateConnectDrop(board:Array<'R'|'Y'|''>,column:number,disc:'R'|'Y') {
+    const next=[...board];let row=-1
+    for(let r=5;r>=0;r--)if(!next[r*7+column]){row=r;break}
+    if(row<0)return null
+    next[row*7+column]=disc
+    return {board:next,row,win:getConnectOutcome(next,row,column,disc)}
+  }
+  function chooseConnectMove(board:Array<'R'|'Y'|' '>) {
+    const valid=Array.from({length:7},(_,col)=>col).filter(col=>!!simulateConnectDrop(board as Array<'R'|'Y'|''>,col,'Y'))
+    if(!valid.length)return -1
+    if(connectDifficulty!=='easy') {
+      const winning=valid.find(col=>simulateConnectDrop(board as Array<'R'|'Y'|''>,col,'Y')?.win)
+      if(winning!==undefined)return winning
+      if(connectDifficulty==='hard') {
+        const blocking=valid.find(col=>simulateConnectDrop(board as Array<'R'|'Y'|''>,col,'R')?.win)
+        if(blocking!==undefined)return blocking
+      }
+    }
+    if(connectDifficulty==='hard') return valid.sort((a,b)=>Math.abs(3-a)-Math.abs(3-b))[0]
+    return valid[Math.floor(Math.random()*valid.length)]
+  }
+  function dropConnectDisc(column:number) {
+    if(connectWinner||(connectMode==='computer'&&connectTurn==='Y'))return
+    const move=simulateConnectDrop(connectBoard,column,connectTurn)
+    if(!move)return
+    setConnectBoard(move.board)
+    if(move.win){setConnectWinner(connectTurn);if(connectTurn==='R')speakGameLine('Four in a row! You win!');}
+    else if(move.board.every(Boolean))setConnectWinner('draw')
     else setConnectTurn(connectTurn==='R'?'Y':'R')
   }
+  useEffect(()=>{
+    if(connectMode!=='computer'||connectTurn!=='Y'||connectWinner)return
+    const timer=window.setTimeout(()=>{
+      const column=chooseConnectMove(connectBoard)
+      if(column<0)return
+      const move=simulateConnectDrop(connectBoard,column,'Y')
+      if(!move)return
+      setConnectBoard(move.board)
+      if(move.win){setConnectWinner('Y');speakGameLine('Connect four! Computer takes the win.')}
+      else if(move.board.every(Boolean))setConnectWinner('draw')
+      else setConnectTurn('R')
+    },500)
+    return()=>window.clearTimeout(timer)
+  },[connectMode,connectTurn,connectBoard,connectWinner,connectDifficulty])
+
   function resetConnectFour(){setConnectBoard(Array(42).fill(''));setConnectTurn('R');setConnectWinner(null)}
   function takePenalty(){
     if(penaltyDone||penaltyKeeper!==null) return
