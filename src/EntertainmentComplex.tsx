@@ -9,6 +9,8 @@ import {
 
 type MediaItem = { id: string; name: string; url: string; type: 'audio' | 'video'; size: number }
 type GameProject = { id: string; name: string; genre: string; format: '2D' | '3D'; createdAt: string }
+type CompetitionMatch = { id: string; playerA: string; playerB: string; winner: string | 'draw' | null }
+type CompetitionRecord = { playerA: string; playerB: string; winner: string | 'draw'; tournament: string; playedAt: string }
 
 const categories = [
   'Action','Adventure','Racing','Sports','Simulation','Strategy','Survival','Role-Playing Games (RPG)',
@@ -46,6 +48,10 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [projectGenre, setProjectGenre] = useState('Adventure')
   const [projectFormat, setProjectFormat] = useState<'2D' | '3D'>('3D')
   const [message, setMessage] = useState('')
+  const [tournamentName,setTournamentName]=useState('ADEVERSE Championship')
+  const [tournamentPlayers,setTournamentPlayers]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-tournament-players')||'["You","Player 2","Player 3","Player 4"]')}catch{return ['You','Player 2','Player 3','Player 4']}})
+  const [tournamentMatches,setTournamentMatches]=useState<CompetitionMatch[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-tournament-matches')||'[]')}catch{return []}})
+  const [competitionHistory,setCompetitionHistory]=useState<CompetitionRecord[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-competition-history')||'[]')}catch{return []}})
   const [gameSequence, setGameSequence] = useState<number[]>([])
   const [gameInput, setGameInput] = useState<number[]>([])
   const [gameStatus, setGameStatus] = useState<'idle' | 'showing' | 'playing' | 'over'>('idle')
@@ -210,12 +216,50 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   }, [gameStatus, gameLevel, gameSequence])
   useEffect(() => () => mediaRef.current.forEach(item => URL.revokeObjectURL(item.url)), [])
   useEffect(() => { try { localStorage.setItem('adeverse-game-projects', JSON.stringify(projects)) } catch { setMessage('Project list could not be saved on this device.') } }, [projects])
+  useEffect(()=>{try{localStorage.setItem('adeverse-tournament-players',JSON.stringify(tournamentPlayers));localStorage.setItem('adeverse-tournament-matches',JSON.stringify(tournamentMatches));localStorage.setItem('adeverse-competition-history',JSON.stringify(competitionHistory))}catch{setMessage('Competition records could not be saved on this device.')}},[tournamentPlayers,tournamentMatches,competitionHistory])
 
   const filteredCategories = useMemo(() => categories.filter(item => item.toLowerCase().includes(categoryQuery.toLowerCase())), [categoryQuery])
   const playableGames = ['Pattern Rush','Tic-Tac-Toe','Number Sprint','Grammar Quest','Word Bakery','Neon Lane Dash','Spelling Showdown','Word Scramble','Snake Classic','Memory Match','Connect Four','Penalty Shootout','Checkers','Pong Arena','Breakout Blitz','Ludo Kingdom']
   const visibleGames = playableGames.filter(name=>(gameFilter==='All'||(gameFilter==='Favourites'&&favourites.includes(name)))&&name.toLowerCase().includes(categoryQuery.toLowerCase()))
   function recordBrainResult(name:string,score:number,max:number){const result={score,max,completedAt:new Date().toISOString()};setBrainResults(old=>{const previous=old[name];const next={...old,[name]:!previous||score/max>=previous.score/previous.max?result:previous};localStorage.setItem('adeverse-brain-results',JSON.stringify(next));return next})}
   const certifiedGames=Object.entries(brainResults).filter(([name,result])=>['Pattern Rush','Number Sprint','Grammar Quest','Word Bakery','Spelling Showdown','Word Scramble','Memory Match','Snake Classic'].includes(name)&&result.max>0&&result.score/result.max>=0.7)
+  function startTournament(){
+    const players=tournamentPlayers.map(name=>name.trim()).filter(Boolean)
+    if(players.length<2||players.length>8||new Set(players.map(name=>name.toLowerCase())).size!==players.length){setMessage('Enter 2–8 unique player names before starting.');return}
+    const matches:CompetitionMatch[]=[]
+    for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++)matches.push({id:`match-${Date.now()}-${i}-${j}`,playerA:players[i],playerB:players[j],winner:null})
+    setTournamentPlayers(players);setTournamentMatches(matches);setMessage(`${tournamentName||'Tournament'} started: ${matches.length} round-robin matches scheduled.`)
+  }
+  function recordTournamentResult(matchId:string,winner:string|'draw'){
+    const match=tournamentMatches.find(item=>item.id===matchId)
+    if(!match||match.winner)return
+    const updated=tournamentMatches.map(item=>item.id===matchId?{...item,winner}:item)
+    setTournamentMatches(updated)
+    setCompetitionHistory(old=>[{playerA:match.playerA,playerB:match.playerB,winner,tournament:tournamentName,playedAt:new Date().toISOString()},...old].slice(0,250))
+    speakGameLine(winner==='draw'?'The match ends in a draw.':winner+' wins the match!')
+  }
+  const tournamentStandings=tournamentPlayers.map(player=>{
+    const played=tournamentMatches.filter(match=>match.winner&&[match.playerA,match.playerB].includes(player))
+    const wins=played.filter(match=>match.winner===player).length
+    const draws=played.filter(match=>match.winner==='draw').length
+    const losses=played.length-wins-draws
+    return {player,played:played.length,wins,draws,losses,points:wins*3+draws}
+  }).sort((a,b)=>b.points-a.points||b.wins-a.wins||a.losses-b.losses)
+  const tournamentComplete=tournamentMatches.length>0&&tournamentMatches.every(match=>match.winner!==null)
+  const careerStats=competitionHistory.reduce((stats,record)=>{
+    for(const player of [record.playerA,record.playerB]){
+      const row=stats[player]||{played:0,wins:0,draws:0,losses:0}
+      row.played++;if(record.winner==='draw')row.draws++;else if(record.winner===player)row.wins++;else row.losses++
+      stats[player]=row
+    }
+    return stats
+  },{} as Record<string,{played:number;wins:number;draws:number;losses:number}>)
+  const competitionBadges=[
+    {name:'First Whistle',detail:'Record your first tournament result.',earned:competitionHistory.length>=1,icon:'🏁'},
+    {name:'Hat-Trick',detail:'Record three match wins.',earned:competitionHistory.filter(record=>record.winner!=='draw').reduce((n,record)=>n+1,0)>=3,icon:'🎩'},
+    {name:'Season Veteran',detail:'Complete ten tournament matches.',earned:competitionHistory.length>=10,icon:'🏅'},
+    {name:'Perfect Campaign',detail:'Finish a tournament without a loss.',earned:tournamentComplete&&tournamentStandings.length>0&&tournamentStandings[0].wins===tournamentMatches.length/(tournamentPlayers.length-1)&&tournamentStandings[0].losses===0,icon:'👑'}
+  ]
   function toggleFavourite(name:string){setFavourites(old=>{const next=old.includes(name)?old.filter(item=>item!==name):[...old,name];localStorage.setItem('adeverse-game-favourites',JSON.stringify(next));return next})}
   function resetCheckers(){setCheckersBoard(Array.from({length:64},(_,i)=>{const row=Math.floor(i/8),col=i%8;return (row+col)%2===1&&row<3?'B':(row+col)%2===1&&row>4?'R':''}));setCheckersTurn('R');setCheckersSelected(null);setCheckersWinner(null)}
   function getCheckerMoves(board:string[],side:'R'|'B'){
@@ -678,7 +722,25 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
           {(section==='music'||section==='video') && <><div className="ent-page-heading"><span>YOUR PERSONAL MEDIA LIBRARY</span><h1>{section==='music'?'Music Centre':'Video Centre'}</h1><p>{section==='music'?'Listen to your music and soundtracks while exploring supported gameplay experiences.':'Keep gameplay recordings, trailers, tutorials and entertainment videos together.'}</p></div><div className="ent-media-toolbar"><label className="ent-upload"><Upload size={16}/>Add {section==='music'?'music':'videos'}<input hidden type="file" accept={section==='music'?'audio/*':'video/*'} multiple onChange={event=>addMedia(event,section==='music'?'audio':'video')}/></label><span>Local playback · This browser session</span></div><div className="ent-media-layout"><div className="ent-media-list"><h3>{section==='music'?'Your tracks':'Your videos'}</h3>{(section==='music'?audioItems:videoItems).length===0?<div className="ent-empty">No {section==='music'?'music':'videos'} added yet. Use the button above to choose files from your device.</div>:(section==='music'?audioItems:videoItems).map(item=><div className={activeMedia?.id===item.id?'ent-media-row active':'ent-media-row'} key={item.id}><button className="ent-media-select" onClick={()=>setActiveMedia(item)}>{section==='music'?<Music2 size={17}/>:<Video size={17}/>}<span><strong>{item.name}</strong><small>{(item.size/1024/1024).toFixed(1)} MB</small></span></button><button className="ent-media-remove" onClick={()=>removeMedia(item.id)} aria-label="Remove media"><X size={15}/></button></div>)}</div><div className="ent-player-card">{activeMedia?.type===(section==='music'?'audio':'video')?<><div className="ent-player-art">{section==='music'?<AudioLines size={48}/>:<MonitorPlay size={48}/>}</div><strong>{activeMedia.name}</strong>{section==='music'?<audio ref={audioRef} key={activeMedia.id} src={activeMedia.url} controls autoPlay/>:<video ref={videoRef} key={activeMedia.id} src={activeMedia.url} controls playsInline/>}<small>Playback is local to this device. Background playback during a separate game depends on the game/browser audio behaviour.</small></>:<div className="ent-player-empty"><Volume2 size={35}/><strong>Select a {section==='music'?'track':'video'}</strong><span>Your player will appear here.</span></div>}</div></div></>}
           {section==='cinema' && <div className="ent-placeholder"><Film size={38}/><span>FILM & SCREEN ENTERTAINMENT</span><h1>Cinema Centre</h1><p>A dedicated home for film discovery, trailers, watchlists and your personal movie collection. Video playback uses your Video Centre library in this first stage.</p><button onClick={()=>openSection('video')}>Open Video Centre</button></div>}
           {section==='lounge' && <div className="ent-placeholder"><Joystick size={38}/><span>YOUR GAMING SPACE</span><h1>Gaming Lounge</h1><p>Organise gaming sessions, personal collections and saved highlights. Connected multiplayer services will be introduced in a later phase.</p><button onClick={()=>openSection('games')}>Browse game genres</button></div>}
-          {section==='competition' && <div className="ent-placeholder"><Trophy size={38}/><span>CHALLENGES & ACHIEVEMENTS</span><h1>Competition Centre</h1><p>A future home for fair-play challenges, leaderboards, tournaments and achievements. No simulated rankings are displayed as real competition results.</p></div>}
+          {section==='competition' && <div className="ent-competition">
+            <div className="ent-competition-hero"><div><span>PLAY FAIR · COMPETE · IMPROVE</span><h1>Competition Centre</h1><p>Run local round-robin championships, record match outcomes and build a real device-local competition history.</p></div><Trophy size={48}/></div>
+            <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>TOURNAMENT CONTROL</span><h2>Create a championship</h2></div><small>2–8 PLAYERS</small></div>
+              <label className="ent-comp-field">Tournament name<input value={tournamentName} onChange={event=>setTournamentName(event.target.value)} maxLength={48}/></label>
+              <div className="ent-comp-player-grid">{tournamentPlayers.map((player,index)=><label key={index} className="ent-comp-field">Player {index+1}<input value={player} onChange={event=>setTournamentPlayers(old=>old.map((name,i)=>i===index?event.target.value:name))} maxLength={24}/></label>)}</div>
+              <div className="ent-comp-actions"><button onClick={()=>setTournamentPlayers(old=>old.length<8?[...old,'Player '+(old.length+1)]:old)} disabled={tournamentPlayers.length>=8}>＋ Add player</button><button onClick={()=>setTournamentPlayers(old=>old.length>2?old.slice(0,-1):old)} disabled={tournamentPlayers.length<=2}>− Remove player</button><button className="ent-comp-primary" onClick={startTournament}>Generate round-robin fixtures</button></div>
+              <p className="ent-comp-note">Every player meets every other player once. Win = 3 points · Draw = 1 point · Loss = 0 points. Starting a new tournament replaces the active fixture list; completed results remain in your history.</p>
+            </section>
+            {tournamentMatches.length>0&&<section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>ACTIVE EVENT</span><h2>{tournamentName}</h2></div><strong>{tournamentMatches.filter(match=>match.winner).length}/{tournamentMatches.length} played</strong></div>
+              <div className="ent-comp-standings"><h3>Live standings</h3><div className="ent-comp-table-wrap"><table><thead><tr><th>Player</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr></thead><tbody>{tournamentStandings.map((row,index)=><tr key={row.player}><td>{index===0?'🏆 ':''}{row.player}</td><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td><b>{row.points}</b></td></tr>)}</tbody></table></div></div>
+              <div className="ent-comp-fixtures">{tournamentMatches.map((match,index)=><article key={match.id} className={match.winner?'played':''}><span>Match {index+1}</span><strong>{match.playerA} <i>vs</i> {match.playerB}</strong>{match.winner?<b>{match.winner==='draw'?'Draw':match.winner+' won'}</b>:<div><button onClick={()=>recordTournamentResult(match.id,match.playerA)}>{match.playerA} won</button><button onClick={()=>recordTournamentResult(match.id,'draw')}>Draw</button><button onClick={()=>recordTournamentResult(match.id,match.playerB)}>{match.playerB} won</button></div>}</article>)}</div>
+              {tournamentComplete&&<div className="ent-comp-champion"><span>CHAMPIONSHIP COMPLETE</span><h3>🏆 {tournamentStandings[0]?.player} leads the table</h3><p>{tournamentStandings[0]?.points} points · {tournamentStandings[0]?.wins} wins</p></div>}
+            </section>}
+            <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>CAREER RECORDS</span><h2>Player statistics</h2></div><small>{competitionHistory.length} MATCHES RECORDED</small></div>
+              {Object.keys(careerStats).length? <div className="ent-comp-table-wrap"><table><thead><tr><th>Player</th><th>Played</th><th>Wins</th><th>Draws</th><th>Losses</th><th>Win rate</th></tr></thead><tbody>{Object.entries(careerStats).sort((a,b)=>b[1].wins-a[1].wins).map(([player,stats])=><tr key={player}><td>{player}</td><td>{stats.played}</td><td>{stats.wins}</td><td>{stats.draws}</td><td>{stats.losses}</td><td>{Math.round(stats.wins/stats.played*100)}%</td></tr>)}</tbody></table></div>:<p className="ent-comp-empty">No match results yet. Start a tournament and record the first result to build your statistics.</p>}
+            </section>
+            <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>RECOGNITION</span><h2>Competitive badges</h2></div><small>{competitionBadges.filter(badge=>badge.earned).length}/{competitionBadges.length} EARNED</small></div><div className="ent-comp-badges">{competitionBadges.map(badge=><article key={badge.name} className={badge.earned?'earned':''}><span>{badge.icon}</span><div><strong>{badge.name}</strong><small>{badge.detail}</small></div><b>{badge.earned?'EARNED':'LOCKED'}</b></article>)}</div></section>
+            <p className="ent-comp-disclaimer">Competition records are stored in this browser on this device. They are not online rankings, verified esports results or cross-device records.</p>
+          </div>}
           {section==='comedy' && <div className="ent-placeholder"><Sparkles size={38}/><span>LAUGHTER & LIGHT MOMENTS</span><h1>Comedy Arena</h1><p>Comedy collections, funny stories, light-hearted challenges and entertainment sessions are planned for this space.</p></div>}
           {section==='recreation' && <div className="ent-placeholder"><Compass size={38}/><span>REST · PLAY · RECHARGE</span><h1>Recreation Centre</h1><p>A dedicated home for relaxing activities, social recreation and interactive experiences.</p></div>}
           {message && <div className="ent-message" role="status">{message}<button onClick={()=>setMessage('')} aria-label="Dismiss"><X size={14}/></button></div>}
