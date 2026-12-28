@@ -1,4 +1,5 @@
 import html2canvas from 'html2canvas'
+import { fitCanvasToAndroidScreen } from './androidScreenPng'
 
 export type AcademicDocumentKind = 'plan'|'calendar'|'agenda'
 export type AcademicDocumentRecord = Record<string,string> & { id?:string }
@@ -66,7 +67,8 @@ export async function exportAcademicDocument(kind:AcademicDocumentKind,record:Ac
  try{await doc.fonts.ready}catch{}
  const sheet=doc.querySelector('.sheet') as HTMLElement|null
  if(!sheet){host.remove();throw new Error('Document template did not render.')}
- const fullHeight=Math.max(sheet.scrollHeight,sheet.getBoundingClientRect().height);const canvas=await html2canvas(sheet,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:794,windowHeight:fullHeight,height:fullHeight,scrollX:0,scrollY:0})
+ const fullHeight=Math.max(sheet.scrollHeight,sheet.getBoundingClientRect().height);const documentCanvas=await html2canvas(sheet,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:794,windowHeight:fullHeight,height:fullHeight,scrollX:0,scrollY:0})
  host.remove()
- const link=document.createElement('a');link.download='U25-'+kind+'-'+(record.title||record.activity||record.meetingTitle||'document').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.png';link.href=canvas.toDataURL('image/png');link.click()
+ const canvas=fitCanvasToAndroidScreen(documentCanvas)
+ const link=document.createElement('a');link.download='U25-'+kind+'-'+(record.title||record.activity||record.meetingTitle||'document').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-android-screen.png';link.href=canvas.toDataURL('image/png');link.click()
 }
