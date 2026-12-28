@@ -3,12 +3,22 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const INTERNAL_SECRET = Deno.env.get("ADEVERSE_INTERNAL_SECRET")!;
-const cors = {
-  "Access-Control-Allow-Origin": "https://adeverse.vercel.app",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
+function corsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") ?? "";
+  const allowed = origin === "https://adeverse.vercel.app" ||
+    origin === "http://localhost:5173" ||
+    /^https:\/\/adeverse(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+  return {
+    ...(allowed ? { "Access-Control-Allow-Origin": origin } : {}),
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-requested-with",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(data), {
+  status, headers: { ...headers, "Content-Type": "application/json" },
+});
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { ...cors, "Content-Type": "application/json" },
 });
@@ -25,26 +35,26 @@ function extractJson(text: string) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !INTERNAL_SECRET) return json({ error: "AI SQL writer is not configured." }, 503);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, corsHeaders(req));
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !INTERNAL_SECRET) return json({ error: "AI SQL writer is not configured. Check SUPABASE_URL, SUPABASE_ANON_KEY and ADEVERSE_INTERNAL_SECRET in this function's secrets." }, 503, corsHeaders(req));
   const authorization = req.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign-in required." }, 401);
+  if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign-in required. Refresh your ADEVERSE session and try again." }, 401, corsHeaders(req));
   try {
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const authResult = await userClient.auth.getUser();
-    if (authResult.error || !authResult.data.user) return json({ error: "Invalid session." }, 401);
+    if (authResult.error || !authResult.data.user) return json({ error: "Invalid session. Sign out and sign in again, then retry." }, 401, corsHeaders(req));
     const { data: access, error: accessError } = await userClient.from("app_access")
       .select("role").eq("user_id", authResult.data.user.id).maybeSingle();
-    if (accessError || access?.role !== "owner") return json({ error: "Founder access required." }, 403);
+    if (accessError || access?.role !== "owner") return json({ error: "Founder access required. The signed-in account must have app_access.role = owner." }, 403, corsHeaders(req));
 
     const body = await req.json().catch(() => null);
     const request = typeof body?.request === "string" ? body.request.trim() : "";
     const schemaContext = typeof body?.schema_context === "string" ? body.schema_context.slice(0, 12000) : "";
-    if (!request || request.length > 6000) return json({ error: "Describe the schema change in 1–6,000 characters." }, 400);
+    if (!request || request.length > 6000) return json({ error: "Describe the schema change in 1–6,000 characters." }, 400, corsHeaders(req));
 
     const system = [
       "You are ADEVERSE AI SQL Architect. Return ONLY valid JSON, no markdown, with shape {summary:string,warnings:string[],operations:[]}.",
@@ -70,9 +80,9 @@ Deno.serve(async (req: Request) => {
     const ai = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(ai.error ?? "AI engine failed (" + response.status + ").");
     const plan = extractJson(String(ai.answer ?? ""));
-    return json({ plan, provider: ai.provider, model: ai.model, executable: plan.operations.length > 0 });
+    return json({ plan, provider: ai.provider, model: ai.model, executable: plan.operations.length > 0 }, 200, corsHeaders(req));
   } catch (error) {
     console.error("ADEVERSE AI SQL writer:", error);
-    return json({ error: error instanceof Error ? error.message : "AI SQL generation failed." }, 500);
+    return json({ error: error instanceof Error ? error.message : "AI SQL generation failed." }, 500, corsHeaders(req));
   }
 });
