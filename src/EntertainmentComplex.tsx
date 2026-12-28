@@ -282,7 +282,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
             <div className="ent-engine-note"><Gamepad2 size={20}/><div><strong>Built for games. Designed for creators.</strong><p>Game creation is organised here; Unity remains the native engine for building and exporting interactive games.</p></div></div>
           </>}
           {section==='games' && <><div className="ent-page-heading"><span>DISCOVER & PLAY</span><h1>Game Library</h1><p>Explore all 27 game genres. Individual titles will be added as playable experiences are developed or integrated.</p></div><label className="ent-search"><Search size={17}/><input value={categoryQuery} onChange={e=>setCategoryQuery(e.target.value)} placeholder="Search game categories..."/></label><section className="ent-playable-card"><div><span className="ent-kicker">PLAY NOW · FIRST ARCADE RELEASE</span><h2>Pattern Rush</h2><p>Watch the sequence, then repeat it. Each round adds one more tile. How far can your memory take you?</p><div className="ent-game-stats"><span>LEVEL <b>{gameSequence.length || 0}</b></span><span>PERSONAL BEST <b>{gameBest}</b></span><span>STATUS <b>{gameStatus==='showing'?'WATCH':gameStatus==='playing'?'YOUR TURN':gameStatus==='over'?'GAME OVER':'READY'}</b></span></div></div><div className="ent-pattern-board">{Array.from({length:16},(_,index)=><button key={index} disabled={gameStatus!=='playing'} className={gameStatus==='showing' && highlightIndex===index?'lit':''} onClick={()=>tapPatternCell(index)} aria-label="Pattern tile"/>)}</div><div className="ent-game-controls"><button className="ent-primary" onClick={startPatternGame}>{gameStatus==='idle'?'Start game':gameStatus==='over'?'Play again':'Restart game'}</button><span>{gameStatus==='showing'?'Memorise the highlighted tile…':gameStatus==='playing'?'Repeat the sequence in order.':gameStatus==='over'?'You reached level '+Math.max(0,gameSequence.length-1)+'. Give it another go!':'A quick brain-training arcade game.'}</span></div></section>
-            <div className="ent-section-title"><div><span>MORE GAMES · PLAY NOW</span><h2>Quick-play arcade</h2></div><small>1 MORE PLAYABLE GAME</small></div>
+            <div className="ent-section-title"><div><span>MORE GAMES · PLAY NOW</span><h2>Quick-play arcade</h2></div><small>2 MORE PLAYABLE GAMES</small></div>
             <div className="ent-quick-games"><article className="ent-quick-game">
               <div className="ent-quick-game-top"><span className="ent-quick-icon">✕</span><span>STRATEGY · 2 PLAYERS</span></div>
               <h3>Tic-Tac-Toe</h3><p>A classic strategy duel. Take turns, line up three marks and claim the board.</p>
@@ -296,7 +296,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
               <form className="ent-number-form" onSubmit={submitNumberSprint}><input aria-label="Your answer" type="number" inputMode="numeric" value={mathAnswer} onChange={e=>setMathAnswer(e.target.value)} placeholder="Your answer" disabled={!mathActive} /><button className="ent-primary" type="submit" disabled={!mathActive || !mathAnswer.trim()}>Submit</button><button type="button" onClick={startNumberSprint}> {mathActive ? 'Restart' : 'Start'} </button></form>
               <div className="ent-quick-game-footer"><strong>{mathFeedback}</strong></div>
             </article></div>
-            <div className="ent-section-title"><div><span>LEARN · CREATE · REACT</span><h2>New game worlds</h2></div><small>3 NEW EXPERIENCES</small></div>
+            <div className="ent-section-title"><div><span>LEARN · CREATE · REACT</span><h2>New game worlds</h2></div><small>5 NEW EXPERIENCES</small></div>
             <div className="ent-expanded-games">
               <article className="ent-quick-game ent-grammar-game">
                 <div className="ent-quick-game-top"><span className="ent-quick-icon">Aa</span><span>LANGUAGE · LEARNING GAME</span></div>
@@ -326,7 +326,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
                 <small className="ent-action-hint">{actionOver?'You hit a hazard. Try changing lanes sooner.':actionActive?'Use the lane buttons or tap a lane to dodge.':'Tap Start run, then dodge the warning tiles.'}</small>
               </article>
             </div>
-            <div className="ent-section-title"><div><span>WORD & SPELLING CHALLENGES</span><h2>Train your language skills</h2></div><small>2 MORE GAMES</small></div>
+            <div className="ent-section-title"><div><span>WORD, SPELLING & VOCABULARY CHALLENGES</span><h2>Train your language skills</h2></div><small>2 MORE GAMES</small></div>
             <div className="ent-expanded-games">
               <article className="ent-quick-game">
                 <div className="ent-quick-game-top"><span className="ent-quick-icon">✍️</span><span>EDUCATION · SPELLING</span></div><h3>Spelling Showdown</h3><p>Five spelling rounds. Read the clue and enter the correctly spelled word.</p>
