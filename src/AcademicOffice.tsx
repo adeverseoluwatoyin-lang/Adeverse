@@ -7,6 +7,7 @@ import TutorAllocation from './TutorAllocation'
 import { printElement } from './lib/printDocument'
 import AcademicTemplateCentre from './AcademicTemplateCentre'
 import * as QRCode from 'qrcode'
+import html2canvas from 'html2canvas'
 
 type Letter = { date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
@@ -64,32 +65,16 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   useEffect(()=>{ if(abuLogo)localStorage.setItem('adeverse-abu-logo',abuLogo);else localStorage.removeItem('adeverse-abu-logo') },[abuLogo])
   const print = () => { void printElement(document.getElementById('academic-export-sheet'),tab==='letter'?'Academic Letter':'Academic Timetable').catch(e=>setMessage(e.message)) }
   const exportImage = async () => {
-    const node=document.getElementById('academic-export-sheet'); if(!node)return
-    const width=1200, height=tab==='letter'?1600:Math.max(1400,650+rows.length*105), canvas=document.createElement('canvas'); canvas.width=width;canvas.height=height
-    const ctx=canvas.getContext('2d'); if(!ctx)return
-    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height)
-    const loadLogo=(src:string)=>new Promise<HTMLImageElement|undefined>(resolve=>{if(!src){resolve(undefined);return}const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(undefined);img.src=src})
-    const [u25Image,abuImage,signature]=await Promise.all([loadLogo(u25Logo),loadLogo(abuLogo),loadLogo(signatureImage)])
-    if(u25Image){ctx.drawImage(u25Image,70,55,100,100);ctx.drawImage(u25Image,70,height-125,65,65)}
-    if(abuImage){ctx.drawImage(abuImage,1030,55,100,100);ctx.drawImage(abuImage,1065,height-125,65,65)}
-    ctx.fillStyle='#123b32';ctx.textAlign='center';ctx.font='bold 34px Georgia';ctx.fillText('U25 MICROBIOLOGY',600,83)
-    ctx.font='bold 23px Georgia';ctx.fillText('ACADEMIC TEAM',600,120)
-    ctx.fillStyle='#263746';ctx.font='20px Georgia';ctx.fillText('AHMADU BELLO UNIVERSITY, ZARIA',600,155)
-    ctx.strokeStyle='#123b32';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(65,185);ctx.lineTo(1135,185);ctx.stroke()
-    ctx.textAlign='left';ctx.fillStyle='#17212b'
-    if(tab==='letter'){
-      let y=245;const lines=(text:string,max=88)=>{const words=text.split(/\s+/);let line='';for(const w of words){if((line+' '+w).trim().length>max){ctx.fillText(line,100,y);y+=36;line=w}else line+=(line?' ':'')+w}if(line){ctx.fillText(line,100,y);y+=36}}
-      ctx.font='21px Georgia';ctx.textAlign='right';ctx.fillText(new Date(letter.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),1100,y);ctx.textAlign='left';y+=65
-      lines('To: '+letter.recipient);lines(letter.address);y+=35;ctx.font='bold 24px Georgia';lines(letter.subject,75);y+=30;ctx.font='21px Georgia';lines(letter.salutation);y+=24;lines(letter.body,88);y+=45;lines(letter.closing);y+=62;ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(88,y);ctx.lineTo(420,y);ctx.stroke();if(signature)ctx.drawImage(signature,88,y-70,220,60);y+=28;if(letter.signer)lines(letter.signer);if(letter.designation)lines(letter.designation)
-    }else{
-      ctx.textAlign='center';ctx.font='bold 28px Georgia';ctx.fillText(week,600,250);ctx.font='20px Georgia';ctx.fillText(term,600,292)
-      const cols=[70,245,440,700,930,1090], headers=['DAY','TIME','COURSE','TOPIC','TUTOR','VENUE'];let y=350
-      ctx.fillStyle='#eaf2ef';ctx.fillRect(65,y-35,1070,48);ctx.fillStyle='#123b32';ctx.font='bold 17px Arial';headers.forEach((h,i)=>ctx.fillText(h,cols[i],y))
-      ctx.fillStyle='#17212b';ctx.font='16px Arial';rows.forEach((r,idx)=>{y+=100;if(idx%2===0){ctx.fillStyle='#f7faf9';ctx.fillRect(65,y-35,1070,90)}ctx.fillStyle='#17212b';[r.day,r.time,r.course,r.topic,r.tutor,r.venue].forEach((v,i)=>{const words=v.split(' ');let line='';words.forEach(w=>{if((line+' '+w).trim().length>18){ctx.fillText(line,cols[i],y);y+=22;line=w}else line+=(line?' ':'')+w});if(line)ctx.fillText(line,cols[i],y)});y+=35})
-    }
-    ctx.strokeStyle='#123b32';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(65,height-135);ctx.lineTo(1135,height-135);ctx.stroke()
-    ctx.fillStyle='#123b32';ctx.textAlign='center';ctx.font='bold 20px Georgia';ctx.fillText('U25 MICROBIOLOGY  •  ACADEMIC TEAM',600,height-92);ctx.font='17px Georgia';ctx.fillText('AHMADU BELLO UNIVERSITY, ZARIA',600,height-58)
-    const a=document.createElement('a');a.download=tab==='letter'?'U25-Academic-Team-Letter.png':'U25-Tutorial-Timetable.png';a.href=canvas.toDataURL('image/png');a.click()
+    const node=document.getElementById('academic-export-sheet')
+    if(!node){setMessage('The document preview is not available.');return}
+    try{
+      const canvas=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,windowWidth:node.scrollWidth,scrollX:0,scrollY:0})
+      const link=document.createElement('a')
+      link.download=tab==='letter'?'U25-Academic-Team-Letter.png':'U25-Tutorial-Timetable.png'
+      link.href=canvas.toDataURL('image/png')
+      link.click()
+      setMessage('PNG downloaded from the same live document layout used for the PDF preview.')
+    }catch(error){setMessage('PNG export failed: '+(error instanceof Error?error.message:'Unable to render the document.'))}
   }
   const addRow=()=>setRows(old=>[...old,{day:'New day',time:'Time',course:'Course',topic:'Topic',tutor:'Tutor',venue:'Venue'}])
   const setRow=(index:number,key:keyof TutorialRow,value:string)=>setRows(old=>old.map((r,i)=>i===index?{...r,[key]:value}:r))
