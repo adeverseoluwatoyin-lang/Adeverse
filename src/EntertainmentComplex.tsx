@@ -517,7 +517,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     next[row*7+column]=disc
     return {board:next,row,win:getConnectOutcome(next,row,column,disc)}
   }
-  function evaluateConnectBoard(board:Array<'R'|'Y'|' '>) {
+  function evaluateConnectBoard(board:Array<'R'|'Y'|''>) {
     const windows:number[][]=[]
     for(let r=0;r<6;r++)for(let c=0;c<7;c++){
       if(c<=3)windows.push([0,1,2,3].map(k=>r*7+c+k))
@@ -567,19 +567,6 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
       const blocking=valid.find(col=>simulateConnectDrop(board,col,'R')?.win)
       if(blocking!==undefined)return blocking
     }
-    return valid[Math.floor(Math.random()*valid.length)]
-  }
-    const valid=Array.from({length:7},(_,col)=>col).filter(col=>!!simulateConnectDrop(board,col,'Y'))
-    if(!valid.length)return -1
-    if(connectDifficulty!=='easy') {
-      const winning=valid.find(col=>simulateConnectDrop(board as Array<'R'|'Y'|''>,col,'Y')?.win)
-      if(winning!==undefined)return winning
-      if(connectDifficulty==='hard') {
-        const blocking=valid.find(col=>simulateConnectDrop(board,col,'R')?.win)
-        if(blocking!==undefined)return blocking
-      }
-    }
-    if(connectDifficulty==='hard') return valid.sort((a,b)=>Math.abs(3-a)-Math.abs(3-b))[0]
     return valid[Math.floor(Math.random()*valid.length)]
   }
   function dropConnectDisc(column:number) {
