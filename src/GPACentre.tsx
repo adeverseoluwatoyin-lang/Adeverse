@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Activity, ArrowLeft, BookOpen, Calculator, Download, GraduationCap, Plus, Save, Settings2, Target, Trash2, TrendingUp, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './gpa-centre.css'
+import { printElement } from './lib/printDocument'
 
 type GradeBand = { grade: string; min: number; points: number }
 type Course = { id: string; code: string; title: string; units: number; score: number }
@@ -207,7 +208,7 @@ export default function GPACentre({ onClose }: { onClose: () => void }) {
     } else setMessage('Settings saved on this device.')
     setSaving(false); setShowScale(false)
   }
-  function printReport() { window.print() }
+  function printReport() { void printElement(document.querySelector('.gpa-main') as HTMLElement|null,'ADEVERSE Academic Transcript').catch(e=>window.alert(e.message)) }
   function exportReport() {
     const rows = [['Academic year','Semester','Course code','Course title','Credit units','Score','Grade','Grade point']]
     semesters.forEach(s => s.courses.forEach(c => rows.push([s.academic_year,s.title,c.code,c.title,String(c.units),String(c.score),gradeFor(c.score,scale).grade,String(gradeFor(c.score,scale).points)])))
