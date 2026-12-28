@@ -365,3 +365,21 @@
 .ent-brick-board .brick-ball{position:absolute;width:9px;height:9px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 10px #fff}
 .ent-brick-board .brick-paddle{position:absolute;bottom:7px;width:33.33%;height:7px;border-radius:5px;background:#55d7c5;box-shadow:0 0 10px #55d7c577}
 @media(max-width:700px){.ent-pong-court{height:190px}.ent-brick-board{height:220px}}
+
+/* Ludo Kingdom local multiplayer */
+.ent-ludo-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0;padding:11px;border-radius:12px;background:var(--surface);font-size:10px;color:var(--muted)}
+.ent-ludo-status b{font-size:13px}.ent-ludo-die{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--panel2);color:var(--text);font-size:24px;font-weight:900}
+.ent-ludo-status button,.ent-ludo-game .ent-brick-controls button{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-size:10px;font-weight:800}
+.ent-ludo-status button:disabled,.ent-ludo-game button:disabled{opacity:.4;cursor:not-allowed}
+.ent-ludo-status button{background:#287bff;color:#fff;border-color:#287bff}
+.ent-ludo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ent-ludo-player{padding:11px;border:1px solid color-mix(in srgb,var(--ludo-color) 45%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--ludo-color) 8%,var(--panel));min-width:0}
+.ent-ludo-player>strong{display:block;margin-bottom:8px;color:var(--ludo-color);font-size:12px}
+.ent-ludo-player>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ent-ludo-player button{min-width:0;padding:8px 3px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+.ent-ludo-player button.eligible{border:2px solid var(--ludo-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--ludo-color) 20%,transparent);animation:ludoPulse .8s infinite alternate}
+.ent-ludo-player button span,.ent-ludo-player button small{display:block}.ent-ludo-player button span{font-size:13px;font-weight:900}.ent-ludo-player button small{font-size:8px;color:var(--muted);margin-top:3px}
+.ent-ludo-player>small{display:block;margin-top:8px;font-size:9px;color:var(--muted)}
+.ent-ludo-message{padding:11px;border-radius:10px;background:var(--surface);font-size:11px;line-height:1.6;color:var(--text)}
+@keyframes ludoPulse{from{filter:brightness(.9)}to{filter:brightness(1.35)}}
+@media(max-width:420px){.ent-ludo-status{flex-wrap:wrap}.ent-ludo-player{padding:8px}.ent-ludo-player button{padding:7px 2px}}
