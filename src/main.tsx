@@ -4,12 +4,21 @@ import App from './App'
 import AuthGate from './AuthGate'
 import GuestInvitationPage from './GuestInvitationPage'
 import IYCONTemplateHeadquarters from '../apps/iycon-template-headquarters/src/App'
-import '../apps/iycon-template-headquarters/src/style.css'
+import iyconStyles from '../apps/iycon-template-headquarters/src/style.css?url'
+import iyconCreativeStyles from '../apps/iycon-template-headquarters/src/creative.css?url'
 import './styles.css'
 import './auth.css'
 
 const isGuestInvitationRoute = window.location.pathname === '/accept-invitation'
 const isIYCONHeadquartersRoute = (window.location.pathname.endsWith('/') ? window.location.pathname.slice(0, -1) : window.location.pathname) === '/iycon-template-headquarters'
+if (isIYCONHeadquartersRoute) {
+  for (const href of [iyconStyles, iyconCreativeStyles]) {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = href
+    document.head.appendChild(link)
+  }
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
