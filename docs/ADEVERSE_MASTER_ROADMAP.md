@@ -295,3 +295,12 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Added the uploaded U25 and ABU marks to the signature blocks of generated academic plans, calendars and meeting agendas, as well as the formal-letter signature area. The tutorial timetable preview also carries the shared logo marks and director designation in its sign-off block.
 - Logo uploads accept image files up to 2 MB each. The logo settings are device-local (localStorage); cross-device cloud logo synchronisation is not claimed in this release.
 - Existing letterhead/logo placement remains intact. PDF and PNG exports use the shared branding values when generated.
+
+
+### Academic Director Office — logo and signature separation / single-image PNG export
+- Clarified logo upload controls in the Template Centre and Document Studio: U25 and ABU logos belong in the designated document header/logo positions, never in the signature blocks.
+- Removed department/university logos from signature areas in formal letters and tutorial timetables. Signature spaces now show only the authorised signer's uploaded handwritten mark, followed by the signing line and typed name/designation.
+- Replaced the rough finger-drawing signature pad with a Signature Studio for uploading a real signature image. Local smart cleanup trims surrounding whitespace, removes a plain light background, refines the ink colour and previews the result before it is placed into the document. It does not fabricate a signature and is not represented as a connected generative-AI service.
+- Reused the saved signature image in exported plans, calendars and meeting agendas, while retaining a separate blank approval line for the reviewing authority.
+- Updated PNG capture to use the complete rendered document bounds and produce one complete image rather than a clipped viewport. Long documents may still be taller than one A4 page; PNG export keeps all content together in one readable image.
+- Signature and logo images remain browser-local in this release; cross-device synchronisation and a secure AI image-enhancement service are not yet implemented.
