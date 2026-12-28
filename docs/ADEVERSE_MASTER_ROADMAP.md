@@ -246,3 +246,8 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Breakout speaks on brick hits, lost lives, game over and full-board clears.
 - Ludo announces dice rolls, new matches and computer-opponent victories.
 - Commentary remains opt-in and uses the device/browser speech engine. This is not yet online player-to-player voice chat or a networked AI commentator.
+### Game Voice Commentator — personality and speech-queue update
+- Added three selectable delivery styles: Hype Commentator, Classic Coach and Calm Strategist, with distinct speech rate, pitch and volume settings.
+- The selected style is saved on the current device and restored on return.
+- Added a short speech queue so rapid gameplay events no longer cancel each other immediately; the queue is capped to keep callouts timely, and disabling voice clears pending speech.
+- The commentator remains device/browser text-to-speech. Voice availability and pronunciation depend on installed browser voices; this update does not add online voice chat or cloud AI speech.
