@@ -517,7 +517,58 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     next[row*7+column]=disc
     return {board:next,row,win:getConnectOutcome(next,row,column,disc)}
   }
+  function evaluateConnectBoard(board:Array<'R'|'Y'|' '>) {
+    const windows:number[][]=[]
+    for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+      if(c<=3)windows.push([0,1,2,3].map(k=>r*7+c+k))
+      if(r<=2)windows.push([0,1,2,3].map(k=>(r+k)*7+c))
+      if(r<=2&&c<=3)windows.push([0,1,2,3].map(k=>(r+k)*7+c+k))
+      if(r<=2&&c>=3)windows.push([0,1,2,3].map(k=>(r+k)*7+c-k))
+    }
+    let score=0
+    windows.forEach(window=>{
+      const yellow=window.filter(index=>board[index]==='Y').length
+      const red=window.filter(index=>board[index]==='R').length
+      if(yellow&&red)return
+      if(yellow===4)score+=100000
+      else if(yellow===3)score+=90
+      else if(yellow===2)score+=12
+      if(red===4)score-=100000
+      else if(red===3)score-=110
+      else if(red===2)score-=10
+    })
+    for(let row=0;row<6;row++)if(board[row*7+3]==='Y')score+=4
+    return score
+  }
+  function connectSearch(board:Array<'R'|'Y'|''>,depth:number,alpha:number,beta:number,maximizing:boolean):number{
+    const score=evaluateConnectBoard(board)
+    if(depth===0||Math.abs(score)>=100000||board.every(Boolean))return score
+    const options=[3,2,4,1,5,0,6].filter(col=>!!simulateConnectDrop(board,col,maximizing?'Y':'R'))
+    if(maximizing){
+      let value=-Infinity
+      for(const col of options){const move=simulateConnectDrop(board,col,'Y');if(!move)continue;value=Math.max(value,move.win?100000+depth:connectSearch(move.board,depth-1,alpha,beta,false));alpha=Math.max(alpha,value);if(alpha>=beta)break}
+      return value
+    }
+    let value=Infinity
+    for(const col of options){const move=simulateConnectDrop(board,col,'R');if(!move)continue;value=Math.min(value,move.win?-100000-depth:connectSearch(move.board,depth-1,alpha,beta,true));beta=Math.min(beta,value);if(alpha>=beta)break}
+    return value
+  }
   function chooseConnectMove(board:Array<'R'|'Y'|''>) {
+    const valid=[3,2,4,1,5,0,6].filter(col=>!!simulateConnectDrop(board,col,'Y'))
+    if(!valid.length)return -1
+    if(connectDifficulty==='hard'){
+      let best=valid[0],bestScore=-Infinity
+      for(const col of valid){const move=simulateConnectDrop(board,col,'Y');if(!move)continue;const score=move.win?100000:connectSearch(move.board,4,-Infinity,Infinity,false);if(score>bestScore){bestScore=score;best=col}}
+      return best
+    }
+    if(connectDifficulty==='medium') {
+      const winning=valid.find(col=>simulateConnectDrop(board,col,'Y')?.win)
+      if(winning!==undefined)return winning
+      const blocking=valid.find(col=>simulateConnectDrop(board,col,'R')?.win)
+      if(blocking!==undefined)return blocking
+    }
+    return valid[Math.floor(Math.random()*valid.length)]
+  }
     const valid=Array.from({length:7},(_,col)=>col).filter(col=>!!simulateConnectDrop(board,col,'Y'))
     if(!valid.length)return -1
     if(connectDifficulty!=='easy') {
