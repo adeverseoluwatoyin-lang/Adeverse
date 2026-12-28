@@ -129,12 +129,32 @@ Subjects: Mathematics, Physics, Chemistry, Biology, Economics, Geography, Histor
 Nature, scientific, behaviour and photography observation; environmental records; pattern recognition; investigation exercises; evidence documentation; critical thinking and logical deduction. Allow owner to record, describe and analyse observations.
 
 ## 15. Entertainment & Recreation Complex
-- **Comedy Arena:** daily jokes, Nigerian/African/international humour, funny stories, AI comedy and challenges.
-- **Music and Video Centre:** player, playlists, discovery, music videos, artist information and film/entertainment discovery.
-- **Action Games:** racing, adventure, sports, strategy, survival, arcade and mission-based games.
-- **Brain Games:** chess, Sudoku, word, memory, mathematical and logic challenges.
-- **Science Games:** microbiology, anatomy, genetics, chemistry, lab identification and medical knowledge.
-- **Mystery & Investigation Games:** detective cases, fictional crime mysteries, evidence analysis, historical mysteries, scientific puzzles and interactive storylines.
+**Department status:** Foundation workspace activated. The first web milestone provides the department dashboard, nine facility entry points, the complete 27-genre catalogue, a local-media Music Centre and Video Centre, and a local game-project register. These are not evidence that the full games catalogue, multiplayer services or Unity build pipeline are complete.
+
+### Game Library — all 27 genres
+Action; Adventure; Racing; Sports; Simulation; Strategy; Survival; Role-Playing Games (RPG); Open World; Sandbox; Arcade; Platformer; Fighting; Puzzle; Brain Games; Board Games; Card Games; Word Games; Educational Games; Science Games; Mystery & Detective; Horror & Thriller; Music & Rhythm; Creative Games; Tycoon & Management; Multiplayer; Story-Based Games.
+
+### Game Creator Studio
+Game concept and project management; 2D/3D project planning; world and level design; character/NPC design; gameplay rules, missions and progression; visual scripting and C# planning; animation, physics and audio planning; AI-assisted development; testing, versioning and publishing workflows. Unity is the official interactive game engine. The web workspace must not be represented as a replacement for the native Unity Editor. Unity scene authoring, compilation, Android/browser builds and runtime integration remain separate implementation milestones.
+
+### Music Centre
+Dedicated music library and playback; user-selected local audio; soundtracks and gaming playlists; favourites and listening queues; future searchable catalogue and persistent playlists. The first web milestone supports local audio playback during the current browser session. Background playback alongside a separate game depends on browser/device audio policies and game integration; it is not yet guaranteed.
+
+### Video Centre
+Dedicated video library and playback for user-selected local videos, gameplay recordings, trailers, tutorials and entertainment clips. The first web milestone supports local video playback during the current browser session. Persistent cloud media, streaming discovery and cross-device synchronisation remain future work.
+
+### Other facilities
+- **Cinema Centre:** film discovery, trailers, watchlists and personal movie collections.
+- **Gaming Lounge:** gaming sessions, personal collections and saved highlights.
+- **Competition Centre:** fair-play challenges, leaderboards, tournaments and achievements.
+- **Comedy Arena:** Nigerian/African/international humour, funny stories and entertainment challenges.
+- **Recreation Centre:** relaxation, social recreation and interactive leisure experiences.
+
+### Implementation status and next milestones
+- **Implemented in first workspace milestone:** department route and dashboard; nine facility navigation entries; 27-genre catalogue; category search; local audio/video selection and playback; local game-project creation and browser storage.
+- **Planned:** actual playable titles across genres; game save/progression and achievements; persistent/cloud media libraries and playlists; media discovery and streaming; reliable background game audio integration; social/multiplayer; competitions; full creator tools; Unity project/file integration; automated testing and publishing; Android and supported browser builds.
+- **Engine rule:** Unity is the sole approved engine for new ADEVERSE interactive game development. Existing Godot projects are legacy migration sources; preserve their gameplay requirements while migrating to Unity/C#.
+
 
 ## 16. Personal Executive Office
 Central management headquarters: personal secretary, daily schedule, tasks, correspondence, projects, document archive, personal finances, appointments, decision journal, daily/weekly/monthly reports and AI secretary assistance.
