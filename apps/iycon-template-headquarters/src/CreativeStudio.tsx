@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { supabase } from './lib/supabase';
 
@@ -35,26 +34,26 @@ export default function CreativeStudio({kind,onSaved}:Props){
  const size=format==='square'?[1080,1080]:format==='landscape'?[1600,900]:[1080,1350];
  useEffect(()=>{const p=presets[kind][preset];setTitle(p.title);setSubtitle(p.subtitle);setAccent(p.accent)},[kind,preset]);
  useEffect(()=>{
-  const c=canvasRef.current;if(!c)return;c.width=size[0];c.height=size[1];const ctx=c.getContext('2d');if(!ctx)return;
+  const c=canvasRef.current;if(!c)return;c.width=size[0];c.height=size[1];const ctx=c.getContext('2d');if(!ctx)return;const context=ctx;
   const w=c.width,h=c.height;
-  const gradient=ctx.createLinearGradient(0,0,w,h);gradient.addColorStop(0,theme);gradient.addColorStop(1,'#0b2340');ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle=accent;ctx.lineWidth=14;ctx.strokeRect(38,38,w-76,h-76);ctx.lineWidth=2;ctx.strokeRect(58,58,w-116,h-116);
+  const gradient=context.createLinearGradient(0,0,w,h);gradient.addColorStop(0,theme);gradient.addColorStop(1,'#0b2340');context.fillStyle=gradient;context.fillRect(0,0,w,h);
+  context.strokeStyle=accent;context.lineWidth=14;context.strokeRect(38,38,w-76,h-76);context.lineWidth=2;context.strokeRect(58,58,w-116,h-116);
   const draw=()=>{
-   if(photo){const img=new Image();img.onload=()=>{const maxW=w*.72,maxH=h*.36,scale=Math.min(maxW/img.width,maxH/img.height);ctx.save();ctx.beginPath();ctx.roundRect(w*.14,h*.23,maxW,maxH,20);ctx.clip();ctx.drawImage(img,w*.14,h*.23,img.width*scale,img.height*scale);ctx.restore();text();};img.src=photo;}else text();
+   if(photo){const img=new Image();img.onload=()=>{const maxW=w*.72,maxH=h*.36,scale=Math.min(maxW/img.width,maxH/img.height);context.save();context.beginPath();context.roundRect(w*.14,h*.23,maxW,maxH,20);context.clip();context.drawImage(img,w*.14,h*.23,img.width*scale,img.height*scale);context.restore();text();};img.src=photo;}else text();
   };
   const text=()=>{
-   if(logo){const im=new Image();im.onload=()=>{ctx.drawImage(im,w*.42,h*.08,w*.16,w*.16);drawText()};im.src=logo}else drawText();
+   if(logo){const im=new Image();im.onload=()=>{context.drawImage(im,w*.42,h*.08,w*.16,w*.16);drawText()};im.src=logo}else drawText();
   };
   const drawText=()=>{
-   ctx.textAlign='center';ctx.fillStyle=accent;ctx.font='bold '+Math.round(w*.025)+'px Arial';ctx.fillText('IYCON • IWO COMMUNITY (UK & GLOBAL)',w/2,h*.18);
-   ctx.fillStyle='#fff';ctx.font='bold '+Math.round(w*.065)+'px Georgia';wrap(title,w/2,h*(photo ? .66 : .39),w*.78,Math.round(w*.078));
-   ctx.fillStyle='#f1e6d0';ctx.font=Math.round(w*.032)+'px Arial';wrap(subtitle,w/2,h*(photo ? .76 : .51),w*.76,Math.round(w*.045));
-   ctx.fillStyle='#fff';ctx.font='bold '+Math.round(w*.034)+'px Arial';wrap(event,w/2,h*(photo ? .84 : .66),w*.8,Math.round(w*.05));
-   ctx.font=Math.round(w*.029)+'px Arial';ctx.fillStyle='#f4d99c';
+   context.textAlign='center';context.fillStyle=accent;context.font='bold '+Math.round(w*.025)+'px Arial';context.fillText('IYCON • IWO COMMUNITY (UK & GLOBAL)',w/2,h*.18);
+   context.fillStyle='#fff';context.font='bold '+Math.round(w*.065)+'px Georgia';wrap(title,w/2,h*(photo ? .66 : .39),w*.78,Math.round(w*.078));
+   context.fillStyle='#f1e6d0';context.font=Math.round(w*.032)+'px Arial';wrap(subtitle,w/2,h*(photo ? .76 : .51),w*.76,Math.round(w*.045));
+   context.fillStyle='#fff';context.font='bold '+Math.round(w*.034)+'px Arial';wrap(event,w/2,h*(photo ? .84 : .66),w*.8,Math.round(w*.05));
+   context.font=Math.round(w*.029)+'px Arial';context.fillStyle='#f4d99c';
    const info=[date,venue,details].filter(Boolean);let y=h*.88;info.forEach(line=>{wrap(line,w/2,y,w*.8,Math.round(w*.042));y+=Math.round(w*.055)});
-   ctx.fillStyle=accent;ctx.font='bold '+Math.round(w*.021)+'px Arial';ctx.fillText('ONE COMMUNITY. ONE VISION. ONE ORGANISED FUTURE.',w/2,h*.96);
+   context.fillStyle=accent;context.font='bold '+Math.round(w*.021)+'px Arial';context.fillText('ONE COMMUNITY. ONE VISION. ONE ORGANISED FUTURE.',w/2,h*.96);
   };
-  function wrap(text:string,x:number,y:number,max:number,line:number){const words=text.split(/\s+/);let current='';const lines:string[]=[];for(const word of words){const test=(current+' '+word).trim();if(ctx.measureText(test).width>max&&current){lines.push(current);current=word}else current=test}if(current)lines.push(current);lines.forEach((v,i)=>ctx.fillText(v,x,y+i*line));}
+  function wrap(text:string,x:number,y:number,max:number,line:number){const words=text.split(/\s+/);let current='';const lines:string[]=[];for(const word of words){const test=(current+' '+word).trim();if(context.measureText(test).width>max&&current){lines.push(current);current=word}else current=test}if(current)lines.push(current);lines.forEach((v,i)=>context.fillText(v,x,y+i*line));}
   draw();
  },[kind,title,subtitle,event,date,venue,details,theme,accent,photo,logo,format]);
  const fileData=async(f?:File)=>{if(!f)return '';if(f.size>8*1024*1024)throw Error('Image must be under 8 MB.');return await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(Error('Unable to read image'));r.readAsDataURL(f)})};
