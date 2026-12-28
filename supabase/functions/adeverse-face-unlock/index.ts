@@ -35,9 +35,6 @@ function decodeBase64(value: string) {
   return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
 }
 
-function encodeBase64Url(value: Uint8Array) {
-  return btoa(String.fromCharCode(...value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
 
 async function findUserByEmail(admin: ReturnType<typeof createClient>, email: string) {
   // Supabase Auth listUsers is paginated; do not silently ignore accounts after page one.
@@ -100,9 +97,9 @@ Deno.serve(async (req) => {
     const email = (body.email ?? "").trim().toLowerCase();
     const assertion = body.response;
     if (!email || !assertion?.id) return json({ error: genericLoginError }, origin, 400);
-    const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (usersError) return json({ error: "Authentication service is temporarily unavailable." }, origin, 503);
-    const user = usersData.users.find((candidate) => (candidate.email ?? "").toLowerCase() === email);
+    let user;
+    try { user = await findUserByEmail(admin, email); }
+    catch { return json({ error: "Authentication service is temporarily unavailable." }, origin, 503); }
     if (!user) return json({ error: genericLoginError }, origin, 400);
 
     const { data: challengeRow } = await admin.from("adeverse_face_challenges")
@@ -165,7 +162,7 @@ Deno.serve(async (req) => {
   if (body.action === "registration-options") {
     const { data: existing, error } = await admin.from("adeverse_face_credentials")
       .select("credential_id, transports").eq("owner_id", user.id);
-    if (error) return json({ error: error.message }, origin, 500);
+    if (error) return json({ error: "Could not load registered passkeys." }, origin, 500);
     const options = await generateRegistrationOptions({
       rpName: "ADEVERSE",
       rpID,
@@ -182,7 +179,7 @@ Deno.serve(async (req) => {
       owner_id: user.id, challenge: options.challenge,
       expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
     });
-    if (saveError) return json({ error: saveError.message }, origin, 500);
+    if (saveError) return json({ error: "Could not start secure enrollment." }, origin, 500);
     return json({ options });
   }
 
@@ -206,7 +203,7 @@ Deno.serve(async (req) => {
         expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: true,
       });
     } catch (error) {
-      return json({ error: error instanceof Error ? error.message : "Face Unlock verification failed." }, origin, 400);
+      return json({ error: "Face Unlock verification failed. Start enrollment again." }, origin, 400);
     }
     if (!verification.verified || !verification.registrationInfo) return json({ error: "The device could not verify this credential." }, origin, 400);
     const info = verification.registrationInfo;
@@ -218,7 +215,7 @@ Deno.serve(async (req) => {
       device_name: (body.deviceName ?? "This device").slice(0, 80),
       device_type: info.credentialDeviceType, backed_up: info.credentialBackedUp,
     });
-    if (insertError) return json({ error: insertError.message }, origin, 500);
+    if (insertError) return json({ error: "Could not save this passkey. Try again." }, origin, 500);
     return json({ verified: true }, origin);
   }
 
