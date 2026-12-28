@@ -233,3 +233,10 @@ Sequence can evolve as dependencies become clear, but no scope is cancelled by r
 Every requirement is tracked as **Planned**, **In progress**, **Implemented**, **Tested**, **Complete**, or **Blocked**. A card, menu item, placeholder, mock interaction or toast is not a working feature. Mark complete only after implementation, relevant testing and acceptance against its requirements.
 
 **Motto:** ONE INDIVIDUAL. MULTIPLE LIVES. UNLIMITED POSSIBILITIES.
+
+### Game Voice Commentator — first release
+- Added optional spoken commentary using the browser/device speech engine.
+- Players can enable or disable voice, test it, and retain their preference on the device.
+- Spoken reactions cover Pattern Rush, Tic-Tac-Toe, Number Sprint feedback, Grammar Quest feedback, and Neon Lane Dash run endings.
+- This first release uses local text-to-speech; it requires no API key and sends no gameplay data to a voice provider.
+- Online multiplayer voice chat and cloud/AI-generated live commentary remain separate future milestones. Browser speech support and available voices vary by device.
