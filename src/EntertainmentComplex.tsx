@@ -239,26 +239,25 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   }
   useEffect(() => {
     if(!snakeActive) return
-    const timer=window.setInterval(()=>{
-      setSnakeBody(current=>{
-        const head={x:current[0].x+snakeDirection.x,y:current[0].y+snakeDirection.y}
-        const eating=head.x===snakeFood.x && head.y===snakeFood.y
-        const bodyToCheck=eating?current:current.slice(0,-1)
-        if(head.x<0||head.x>=12||head.y<0||head.y>=12||bodyToCheck.some(part=>part.x===head.x&&part.y===head.y)){
-          setSnakeActive(false);setSnakeOver(true);return current
-        }
-        const next=[head,...current]
-        if(eating){
-          setSnakeScore(score=>score+1)
-          let food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
-          while(next.some(part=>part.x===food.x&&part.y===food.y)) food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
-          setSnakeFood(food)
-        } else next.pop()
-        return next
-      })
+    const timer=window.setTimeout(()=>{
+      const head={x:snakeBody[0].x+snakeDirection.x,y:snakeBody[0].y+snakeDirection.y}
+      const eating=head.x===snakeFood.x && head.y===snakeFood.y
+      const bodyToCheck=eating?snakeBody:snakeBody.slice(0,-1)
+      if(head.x<0||head.x>=12||head.y<0||head.y>=12||bodyToCheck.some(part=>part.x===head.x&&part.y===head.y)){
+        setSnakeActive(false);setSnakeOver(true);return
+      }
+      const next=[head,...snakeBody]
+      if(eating){
+        setSnakeScore(score=>score+1)
+        let food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
+        while(next.some(part=>part.x===food.x&&part.y===food.y)) food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)}
+        setSnakeFood(food)
+      } else next.pop()
+      setSnakeBody(next)
     },180)
-    return ()=>window.clearInterval(timer)
-  },[snakeActive,snakeDirection,snakeFood])
+    return ()=>window.clearTimeout(timer)
+  },[snakeActive,snakeBody,snakeDirection,snakeFood])
+
   function startActionDash() {
     setActionLane(1); actionLaneRef.current = 1
     setActionHazard(Math.floor(Math.random() * 3))
