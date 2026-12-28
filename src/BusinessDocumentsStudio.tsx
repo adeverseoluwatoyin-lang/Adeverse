@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FilePlus2, FileText, Printer, Plus, Trash2, Copy, Eye, X, Save } from 'lucide-react'
 import { loadSdoCollection, saveSdoCollection } from './lib/sdoStorage'
+import { printElement } from './lib/printDocument'
 
 type LineItem={id:string;description:string;quantity:number;rate:number}
 type BusinessDocument={id:string;type:'Quotation'|'Invoice';number:string;template:string;company:string;companyEmail:string;companyPhone:string;companyAddress:string;client:string;clientEmail:string;clientAddress:string;project:string;issueDate:string;dueDate:string;currency:string;items:LineItem[];discount:number;tax:number;terms:string;payment:string;notes:string;status:string;createdAt:string}
