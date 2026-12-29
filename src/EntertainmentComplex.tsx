@@ -4,6 +4,7 @@ import ArcadeExpansion from './ArcadeExpansion'
 import SportsArcadeExpansion from './SportsArcadeExpansion'
 import GameExperience from './games/GameExperience'
 import GameRoadmapCentre from './GameRoadmapCentre'
+import {makeADEVERSEUtterance} from './lib/adeverse-voice'
 import {
   ArrowLeft, AudioLines, Clapperboard, Compass, Gamepad2, Headphones, Layers3,
   Music2, Plus, Search, Sparkles, Trophy, Upload, Video, X,
@@ -160,7 +161,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
       const nextLine = speechQueue.current.shift()
       if (!nextLine || !gameVoiceEnabled) { speechBusy.current = false; setGameVoiceStatus('Voice commentator is ready.'); return }
       speechBusy.current = true
-      const utterance = new SpeechSynthesisUtterance(nextLine)
+      const utterance = makeADEVERSEUtterance(nextLine)
       const styles = {
         hype: { rate: 1.12, pitch: 1.22, volume: 1, label: 'Hype commentator' },
         coach: { rate: 1.02, pitch: 1.04, volume: 0.92, label: 'Classic coach' },
@@ -168,8 +169,6 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
       }
       const style = styles[commentatorStyle]
       utterance.rate = style.rate; utterance.pitch = style.pitch; utterance.volume = style.volume
-      const preferred = window.speechSynthesis.getVoices().find(voice => /^en(-|_)/i.test(voice.lang))
-      if (preferred) utterance.voice = preferred
       utterance.onstart = () => setGameVoiceStatus(style.label + ' is speaking…')
       utterance.onend = () => { speechBusy.current = false; if (speechQueue.current.length) speakNext(); else setGameVoiceStatus('Voice commentator is ready.') }
       utterance.onerror = () => { speechBusy.current = false; setGameVoiceStatus('Voice playback is unavailable in this browser.'); if (speechQueue.current.length) speakNext() }
