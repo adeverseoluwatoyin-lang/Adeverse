@@ -23,3 +23,21 @@ export function chooseADEVERSEDeviceVoice(profile=getADEVERSEProfile()):SpeechSy
 }
 export function makeADEVERSEUtterance(text:string,profileId?:string){const profile=getADEVERSEProfile(profileId);const utterance=new SpeechSynthesisUtterance(text);const voice=chooseADEVERSEDeviceVoice(profile);if(voice)utterance.voice=voice;utterance.rate=profile.rate;utterance.pitch=profile.pitch;utterance.volume=1;return utterance}
 export function speakADEVERSE(text:string,profileId?:string){if(typeof window==='undefined'||!('speechSynthesis'in window)||!text.trim())return;window.speechSynthesis.cancel();window.speechSynthesis.speak(makeADEVERSEUtterance(text,profileId))}
+
+
+/** Select a stable voice identity for a character instead of inheriting the user's global narrator voice. */
+export function getADEVERSECharacterVoice(characterId:string, gender?:string):string {
+ const id=characterId.toLowerCase()
+ const female=['amara','zara','nia','woman','female','sophia','aisha','amina']
+ const male=['marcus','tunde','daniel','oliver','man','male','david','james']
+ if(female.some(token=>id.includes(token))) return id.includes('zara')?'zara':id.includes('nia')?'nia':'amara'
+ if(male.some(token=>id.includes(token))) return id.includes('tunde')?'tunde':id.includes('oliver')?'daniel':'marcus'
+ const isFemale=/woman|female/i.test(gender||'')
+ const pool=isFemale?['amara','zara','nia']:['marcus','tunde','daniel']
+ let hash=0
+ for(let i=0;i<characterId.length;i++) hash=(hash*31+characterId.charCodeAt(i))|0
+ return pool[Math.abs(hash)%pool.length]
+}
+export function speakADEVERSECharacter(text:string,characterId:string,gender?:string){
+ speakADEVERSE(text,getADEVERSECharacterVoice(characterId,gender))
+}
