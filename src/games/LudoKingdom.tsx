@@ -104,7 +104,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   function selectDie(index:number) { if(paused||winner!==null||mode==='cpu'||!remainingDice.length)return;const value=remainingDice[index];if(value===undefined)return;setSelectedDieIndex(index);setDie(value);setMessage('Selected '+value+'. Tap one of the highlighted tokens.') }
   function useDiceTotal() { if(paused||winner!==null||mode==='cpu'||remainingDice.length<2)return;const total=remainingDice.reduce((a,b)=>a+b,0);setSelectedDieIndex(-2);setDie(total);setMessage('Combined move selected: '+remainingDice.join(' + ')+' = '+total+'. Tap a highlighted token if the full move is legal.') }
   function chooseToken(index:number) { if(die===null||!possible.includes(index)||paused||(mode==='cpu'&&turn!==0))return;moveToken(turn,index,die) }
-  function passTurn() { if(winner!==null)return;if(die!==null&&possible.length)return;if(remainingDice.some(value=>legalMoves(tokens[turn],value).length>0)){setMessage('You still have a legal move. Select a die before passing.');return}if(remainingDice.length){setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setBonusTurnEarned(false);setTurn(v=>(v+1)%4);setMessage('No legal move remains. Turn passed.')} }
+  function passTurn() { if(winner!==null)return;if(die!==null&&possible.length)return;if(remainingDice.some(value=>legalMoves(tokens[turn],value).length>0)){setMessage('You still have a legal move. Select a die before passing.');return}if(remainingDice.length){const bonus=bonusTurnEarned;setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setBonusTurnEarned(false);if(!bonus)setTurn(v=>(v+1)%4);setMessage(bonus?'Bonus turn earned earlier! Roll again.':'No legal move remains. Turn passed.')} }
 
   useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);if(cpuMoveTimer.current!==null)window.clearTimeout(cpuMoveTimer.current);if(diceAnimationTimer.current!==null)window.clearTimeout(diceAnimationTimer.current)},[])
 
@@ -123,7 +123,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
       if(!options.length){
         const rest=remainingDice.slice(1)
         if(rest.length){setRemainingDice(rest);setDiceValues(rest);setMessage(players[turn].name+' cannot use '+value+'. Trying the remaining die.');return}
-        setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setDie(null);setTurn(v=>(v+1)%4);setMessage(players[turn].name+' has no legal moves. Your turn is coming.');return
+        setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setDie(null);const bonus=bonusTurnEarned;setBonusTurnEarned(false);if(!bonus)setTurn(v=>(v+1)%4);setMessage(bonus?players[turn].name+' earned a bonus turn earlier. Rolling again.':players[turn].name+' has no legal moves. Your turn is coming.');return
       }
       const selected=[...options].sort((a,b)=>{
         const score=(i:number)=>{const p=tokens[turn][i];return p===-1?20:p+value===57?100:p+value}
