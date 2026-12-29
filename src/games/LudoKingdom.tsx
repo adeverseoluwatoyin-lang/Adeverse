@@ -27,7 +27,6 @@ const bases: [number, number][][] = [
   [[10,2],[12,2],[10,4],[12,4]],
   [[2,2],[4,2],[2,4],[4,4]],
 ]
-const cell = (x:number,y:number) => ({ x: x*40+20, y: y*40+20 })
 function tokenPosition(player:number, progress:number, token:number) {
   let point: [number,number]
   if (progress < 0) point = bases[player][token]
