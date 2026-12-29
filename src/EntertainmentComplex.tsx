@@ -6,6 +6,7 @@ import GameExperience from './games/GameExperience'
 import GamingLounge from './GamingLounge'
 import CinemaCentre from './CinemaCentre'
 import ComedyArena from './ComedyArena'
+import RecreationCentre from './RecreationCentre'
 import GameRoadmapCentre from './GameRoadmapCentre'
 import {makeADEVERSEUtterance} from './lib/adeverse-voice'
 import {
@@ -801,7 +802,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
             <p className="ent-comp-disclaimer">Competition records are stored in this browser on this device. They are not online rankings, verified esports results or cross-device records.</p>
           </div>}
           {!activeGame && section==='comedy' && <ComedyArena/>}
-          {!activeGame && section==='recreation' && <div className="ent-placeholder"><Compass size={38}/><span>REST · PLAY · RECHARGE</span><h1>Recreation Centre</h1><p>A dedicated home for relaxing activities, social recreation and interactive experiences.</p></div>}
+          {!activeGame && section==='recreation' && <RecreationCentre/>}
           {message && <div className="ent-message" role="status">{message}<button onClick={()=>setMessage('')} aria-label="Dismiss"><X size={14}/></button></div>}
         </main>
       </div>
