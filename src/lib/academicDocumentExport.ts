@@ -1,7 +1,7 @@
 import html2canvas from 'html2canvas'
-import { downloadAndroidScreenPages } from './androidScreenPng'
+import { downloadSinglePng } from './downloadSinglePng'
 
-export type AcademicDocumentKind = 'plan'|'calendar'|'agenda'
+export type AcademicDocumentKind = 'plan'|'calendar'|'agenda'|'meetingRegister'
 export type AcademicDocumentRecord = Record<string,string> & { id?:string }
 
 const esc=(value:string)=>String(value||'').replace(/[&<>"]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':'&quot;')
@@ -11,7 +11,7 @@ const list=(title:string,value:string,guide:string)=>{const items=lines(value);r
 
 function markup(kind:AcademicDocumentKind,r:AcademicDocumentRecord){
  const u25=localStorage.getItem('adeverse-u25-logo')||'',abu=localStorage.getItem('adeverse-abu-logo')||'',signature=localStorage.getItem('adeverse-letter-signature')||''
- const heading=kind==='plan'?'ACADEMIC PLAN / PROGRAMME PROPOSAL':kind==='calendar'?'ACADEMIC CALENDAR':'MEETING AGENDA'
+ const heading=kind==='plan'?'ACADEMIC PLAN / PROGRAMME PROPOSAL':kind==='calendar'?'ACADEMIC CALENDAR':kind==='meetingRegister'?'OFFICIAL MEETING REGISTER & MINUTES':'MEETING AGENDA'
  const title=r.title||r.activity||r.meetingTitle||heading
  let body=''
  if(kind==='plan'){
@@ -33,6 +33,18 @@ function markup(kind:AcademicDocumentKind,r:AcademicDocumentRecord){
    +'<section class="doc-section"><h2>Academic schedule & key activities</h2><table><thead><tr><th>Date</th><th>Activity</th><th>Category</th><th>Responsible lead</th><th>Venue</th></tr></thead><tbody>'+(lines(r.schedule).length?lines(r.schedule).map(row=>{const cells=row.split('|').map(x=>x.trim());return '<tr>'+[0,1,2,3,4].map(i=>'<td>'+esc(cells[i]||'—')+'</td>').join('')+'</tr>'}).join(''):'<tr><td>'+esc(r.date||'To be scheduled')+'</td><td>'+esc(r.title||'Academic activity')+'</td><td>'+esc(r.category||'—')+'</td><td>'+esc(r.lead||'—')+'</td><td>'+esc([r.time,r.venue].filter(Boolean).join(' · ')||'—')+'</td></tr>')+'</tbody></table></section>'
    +section('Description & expected outcome',r.details,'Describe the purpose, preparation requirements and expected outcome.')
    +section('Calendar notes',r.notes,'Add any important scheduling notes, dependencies or reminders.')
+ }else if(kind==='meetingRegister'){
+  const attendance=lines(r.attendees).map(row=>{const c=row.split('|').map(x=>x.trim());return '<tr>'+[c[0]||'—',c[1]||'—',c[2]||'Not recorded'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>'}).join('')
+  const actions=lines(r.actionPoints).map(row=>{const c=row.split('|').map(x=>x.trim());return '<tr>'+[c[0]||'—',c[1]||'—',c[2]||'—',c[3]||'Pending'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>'}).join('')
+  body='<section class="doc-section"><h2>01 · Meeting particulars</h2><div class="meta-grid">'+[['Meeting date',r.date],['Time', [r.startTime,r.endTime].filter(Boolean).join(' – ')],['Venue / platform',r.venue],['Meeting type',r.meetingType],['Chairperson',r.chair],['Recording secretary',r.secretary]].map(([k,v])=>'<div><b>'+k+'</b><span>'+esc(v||'To be confirmed')+'</span></div>').join('')+'</div></section>'
+   +'<section class="doc-section"><h2>02 · Attendance register</h2><table><thead><tr><th>Participant</th><th>Role / office</th><th>Attendance status</th></tr></thead><tbody>'+(attendance||'<tr><td colspan="3">Attendance has not yet been recorded.</td></tr>')+'</tbody></table><p class="placeholder">Apologies / invited guests: '+esc(r.apologies||'Not recorded')+'</p></section>'
+   +list('03 · Agenda considered',r.agendaItems,'No agenda items recorded.')
+   +section('04 · Minutes and deliberations',r.minutes,'Record a factual summary of discussions and contributions.')
+   +section('05 · Resolutions and decisions',r.resolutions,'Record only decisions actually adopted by the meeting.')
+   +'<section class="doc-section"><h2>06 · Action points & follow-up tracker</h2><table><thead><tr><th>Action</th><th>Responsible person</th><th>Deadline</th><th>Status</th></tr></thead><tbody>'+(actions||'<tr><td colspan="4">No action points recorded.</td></tr>')+'</tbody></table></section>'
+   +section('07 · Next meeting / follow-up',r.nextMeeting,'To be scheduled.')
+   +'<section class="doc-section"><h2>08 · Record confirmation</h2><div class="meta-grid"><div><b>Prepared by</b><span>'+esc(r.preparedBy||'To be confirmed')+'</span></div><div><b>Reviewed / confirmed by</b><span>'+esc(r.reviewedBy||'Pending')+'</span></div><div><b>Minutes status</b><span>'+esc(r.approvalStatus||'Draft')+'</span></div></div></section>'
+   +section('Additional notes',r.notes,'No additional notes.')
  }else{
   body='<section class="doc-section"><h2>Meeting details</h2><div class="meta-grid"><div><b>Date</b><span>'+esc(r.date||'To be confirmed')+'</span></div><div><b>Time</b><span>'+esc(r.time||'To be confirmed')+'</span></div><div><b>Venue / platform</b><span>'+esc(r.venue||'To be confirmed')+'</span></div><div><b>Meeting type</b><span>'+esc(r.meetingType||'General meeting')+'</span></div><div><b>Chairperson</b><span>'+esc(r.chair||'To be confirmed')+'</span></div><div><b>Secretary</b><span>'+esc(r.secretary||'To be confirmed')+'</span></div></div></section>'
    +section('Purpose & expected outcomes',r.objectives,'State why the meeting is being held and what it should accomplish.')
@@ -70,5 +82,5 @@ export async function exportAcademicDocument(kind:AcademicDocumentKind,record:Ac
  const fullHeight=Math.max(sheet.scrollHeight,sheet.getBoundingClientRect().height);const documentCanvas=await html2canvas(sheet,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:794,windowHeight:fullHeight,height:fullHeight,scrollX:0,scrollY:0})
  host.remove()
  const filename='U25-'+kind+'-'+(record.title||record.activity||record.meetingTitle||'document').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-android-screen.png'
- await downloadAndroidScreenPages(documentCanvas,filename)
+ await downloadSinglePng(documentCanvas,filename)
 }
