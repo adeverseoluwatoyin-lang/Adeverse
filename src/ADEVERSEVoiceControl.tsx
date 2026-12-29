@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {AudioLines,Mic2,Play,Volume2,X} from 'lucide-react'
-import {ADEVERSE_VOICE_PROFILES,ADEVERSE_VOICE_KEY,ADEVERSE_DEVICE_VOICE_KEY,getADEVERSEVoices,makeADEVERSEUtterance,type ADEVERSEVoiceProfile} from './lib/adeverse-voice'
+import {ADEVERSE_VOICE_PROFILES,ADEVERSE_VOICE_KEY,ADEVERSE_DEVICE_VOICE_KEY,getADEVERSEVoices,makeADEVERSEUtterance} from './lib/adeverse-voice'
 import './adeverse-voice.css'
 export default function ADEVERSEVoiceControl(){
  const [open,setOpen]=useState(false),[profile,setProfile]=useState(()=>{try{return localStorage.getItem(ADEVERSE_VOICE_KEY)||'marcus'}catch{return'marcus'}}),[voices,setVoices]=useState<SpeechSynthesisVoice[]>([]),[deviceVoice,setDeviceVoice]=useState(()=>{try{return localStorage.getItem(ADEVERSE_DEVICE_VOICE_KEY)||''}catch{return''}}),[status,setStatus]=useState('Choose how ADEVERSE should sound.')
