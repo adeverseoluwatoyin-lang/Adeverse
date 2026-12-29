@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent, FormEvent } from 'react'
 import { supabase } from './lib/supabase'
+import { makeADEVERSEUtterance } from './lib/adeverse-voice'
 import { ArrowLeft, Clapperboard, Film, Mic, Music2, Plus, Scissors, ShieldCheck, Trash2, Upload, Video, X } from 'lucide-react'
 import './video-editing-studio.css'
 import SubtitleStudio from './SubtitleStudio'
@@ -114,7 +115,7 @@ export default function VideoEditingStudio({onClose}:{onClose:()=>void}){
   if(!text){setTtsStatus('Enter some text before playing.');return}
   if(!('speechSynthesis' in window)){setTtsStatus('Text-to-speech is not supported in this browser.');return}
   window.speechSynthesis.cancel()
-  const utterance=new SpeechSynthesisUtterance(text)
+  const utterance=makeADEVERSEUtterance(text)
   const voice=ttsVoices.find(v=>v.voiceURI===ttsVoiceURI)
   if(voice)utterance.voice=voice
   utterance.rate=ttsRate;utterance.pitch=ttsPitch
