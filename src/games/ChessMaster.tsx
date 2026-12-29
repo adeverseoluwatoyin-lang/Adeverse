@@ -77,6 +77,20 @@ function updatedCastlingRights(rights:CastlingRights,board:(Piece|null)[],move:M
 }
 function positionKey(board:(Piece|null)[],turn:Side,rights:CastlingRights,ep:number|null){return board.map(p=>p?`${p.side}${p.kind}`:'--').join('')+`|${turn}|${rights.wk?'K':''}${rights.wq?'Q':''}${rights.bk?'k':''}${rights.bq?'q':''}|${ep??'-'}`}
 function material(board:(Piece|null)[]){const v:Record<Kind,number>={P:1,N:3,B:3,R:5,Q:9,K:0};return board.reduce((s,p)=>s+(p?(p.side==='w'?1:-1)*v[p.kind]:0),0)}
+function searchPosition(board:(Piece|null)[],side:Side,rights:CastlingRights,ep:number|null,depth:number,alpha:number,beta:number):number{
+  const moves=legalMoves(board,side,rights,ep)
+  if(!moves.length)return inCheck(board,side)?(side==='w'?-10000-depth:10000+depth):0
+  if(depth===0)return material(board)
+  const ordered=moves.sort((a,b)=>((board[b.to]?10:0)+(b.enPassantCapture!==undefined?10:0))-((board[a.to]?10:0)+(a.enPassantCapture!==undefined?10:0)))
+  if(side==='w'){
+    let best=-Infinity
+    for(const move of ordered){const nextRights=updatedCastlingRights(rights,board,move,side),nextEp=move.pawnDouble?(move.from+move.to)/2:null;best=Math.max(best,searchPosition(move.board,'b',nextRights,nextEp,depth-1,alpha,beta));alpha=Math.max(alpha,best);if(beta<=alpha)break}
+    return best
+  }
+  let best=Infinity
+  for(const move of ordered){const nextRights=updatedCastlingRights(rights,board,move,side),nextEp=move.pawnDouble?(move.from+move.to)/2:null;best=Math.min(best,searchPosition(move.board,'w',nextRights,nextEp,depth-1,alpha,beta));beta=Math.min(beta,best);if(beta<=alpha)break}
+  return best
+}
 export default function ChessMaster({onBack}:{onBack:()=>void}){
   const cpuTimer=useRef<number|null>(null)
   const [board,setBoard]=useState<(Piece|null)[]>(initialBoard)
@@ -121,9 +135,13 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
   function cpuMove(nextBoard:(Piece|null)[],side:Side,currentRights:CastlingRights,currentEp:number|null,currentHalfmove:number){
     const options=legalMoves(nextBoard,side,currentRights,currentEp)
     if(!options.length)return
-    const ranked=options.map(m=>({move:m,score:(material(m.board)-material(nextBoard))*(side==='w'?1:-1)+(Math.random()*(difficulty==='easy'?8:difficulty==='standard'?3:1))}))
-      .sort((a,b)=>b.score-a.score)
-    playMoveForBoard(ranked[0].move,nextBoard,side,currentRights,currentHalfmove)
+    const depth=difficulty==='easy'?1:difficulty==='standard'?2:3
+    const ranked=options.map(move=>{const nextRights=updatedCastlingRights(currentRights,nextBoard,move,side),nextEp=move.pawnDouble?(move.from+move.to)/2:null;return {move,score:searchPosition(move.board,side==='w'?'b':'w',nextRights,nextEp,depth-1,-Infinity,Infinity)}})
+      .sort((a,b)=>side==='w'?b.score-a.score:a.score-b.score)
+    const bestScore=ranked[0].score
+    const nearBest=ranked.filter(item=>Math.abs(item.score-bestScore)<=(difficulty==='easy'?2:0))
+    const choice=nearBest[Math.floor(Math.random()*nearBest.length)]??ranked[0]
+    playMoveForBoard(choice.move,nextBoard,side,currentRights,currentHalfmove)
   }
   function playMoveForBoard(move:Move,current:(Piece|null)[],side:Side,currentRights:CastlingRights,currentHalfmove:number){
     const p=current[move.from];if(!p)return
