@@ -127,7 +127,17 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
         setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setDie(null);const bonus=bonusTurnEarned;setBonusTurnEarned(false);if(!bonus)setTurn(v=>(v+1)%4);setMessage(bonus?players[turn].name+' earned a bonus turn earlier. Rolling again.':players[turn].name+' has no legal moves. Your turn is coming.');return
       }
       const selected=[...options].sort((a,b)=>{
-        const score=(i:number)=>{const p=tokens[turn][i];return p===-1?20:p+value===57?100:p+value}
+        const score=(i:number)=>{
+          const progress=tokens[turn][i],destination=progress===-1?0:progress+value
+          if(destination===57)return 150
+          let result=progress===-1?24:destination
+          if(destination<51){
+            const absolute=(players[turn].start+destination)%52
+            if(safeSquares.includes(absolute))result+=9
+            else if(tokens.some((row,opponent)=>opponent!==turn&&row.some(rival=>rival>=0&&rival<51&&(players[opponent].start+rival)%52===absolute)))result+=45
+          }
+          return result
+        }
         return score(b)-score(a)
       })[0]
       setSelectedDieIndex(dieIndex);setDie(value)
