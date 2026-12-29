@@ -27,9 +27,10 @@ const live:Entry[] = [
 ['Tetris','Puzzle','Falling-block line-clearing arcade','Browser'],
 ['Sudoku','Brain Games','Nine-by-nine number-placement logic','Browser'],
 ['Speed Tap','Arcade','Five-round reaction-time challenge','Browser'],
+['Star Defender','Action','Wave-based space shooter','Browser'],
 ].map(([name,genre,style,platform])=>({name,genre,style,status:'Playable now' as const,platform}))
 const proposed:Entry[] = [
-['Jigsaw Puzzle','Puzzle','Picture assembly'],['Block Breaker','Arcade','Precision brick breaking'],['Coin Quest','Adventure','Collect-and-explore arcade'],['Star Defender','Action','Vertical space shooter'],['Sky Jumper','Platformer','Precision jumping'],['Neon Dash','Arcade','Endless runner'],
+['Jigsaw Puzzle','Puzzle','Picture assembly'],['Block Breaker','Arcade','Precision brick breaking'],['Coin Quest','Adventure','Collect-and-explore arcade'],['Sky Jumper','Platformer','Precision jumping'],['Neon Dash','Arcade','Endless runner'],
 ['Royal Chess','Board Games','Classical chess with CPU levels'],['Draughts Arena','Board Games','Full-rule draughts'],['Tactical Empire','Strategy','Turn-based territory strategy'],['Battle of Minds','Strategy','Competitive decision strategy'],['Tower Commander','Strategy','Tower defence'],
 ['Lost Kingdom','Adventure','Exploration campaign'],['Mystery Island','Adventure','Discovery and survival puzzles'],['The Hidden Temple','Adventure','Puzzle exploration'],['Shadow Mission','Story-Based Games','Narrative stealth missions'],['Quest of Legends','Role-Playing Games (RPG)','Character progression and quests'],['Platform Adventure','Platformer','Level-based platforming'],['Mission-Based Action','Action','Objective-driven combat'],['Open-World Explorer','Open World','Free-roam discovery'],
 ['Football Manager Challenge','Sports','Team and tactics management'],['Football Career','Sports','Player career simulation'],['Basketball Championship','Sports','Season-based basketball'],['Tennis Clash','Sports','Racket-sport matches'],['Boxing Championship','Fighting','Boxing career and bouts'],['Penalty Challenge','Sports','Precision football challenge'],['Olympic Challenge','Sports','Multi-event athletics'],
