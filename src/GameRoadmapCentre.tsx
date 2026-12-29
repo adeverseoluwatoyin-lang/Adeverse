@@ -28,6 +28,7 @@ const live:Entry[] = [
 ['Sudoku','Brain Games','Nine-by-nine number-placement logic','Browser'],
 ['Speed Tap','Arcade','Five-round reaction-time challenge','Browser'],
 ['Star Defender','Action','Wave-based space shooter','Browser'],
+['Chess Master','Board Games','Legal-move chess with check, checkmate and CPU opponent','Browser'],
 ].map(([name,genre,style,platform])=>({name,genre,style,status:'Playable now' as const,platform}))
 const proposed:Entry[] = [
 ['Coin Quest','Adventure','Exploration, collectibles and level challenges'],
@@ -39,7 +40,6 @@ const proposed:Entry[] = [
 ['Mystery Detective','Mystery & Detective','Clue-based investigations and case solving'],
 ['Shadow Fighter','Fighting','One-on-one combat and skill-based battles'],
 ['Sky Jumper','Platformer','Precision jumps, hazards and level progression'],
-['Creative Studio','Creative Games','Build, customise and share original creations'],
 ].map(([name,genre,style])=>({name,genre,style,status:'Planned' as const,platform:'Browser / Unity candidate'}))
 
 export default function GameRoadmapCentre(){
