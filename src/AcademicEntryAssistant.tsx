@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Bot, Check, LoaderCircle, Send, Sparkles, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './academic-entry-assistant.css'
@@ -21,7 +22,7 @@ export default function AcademicEntryAssistant({section='Academic Director Offic
   const active=target.current,activeLabel=active?.closest('label')?.textContent?.trim()||active?.getAttribute('placeholder')||'selected field'
   return 'Current workspace: '+section+'. Focused field: '+activeLabel+'. Current visible form values:\n'+rows.join('\n').slice(0,5200)
  }
- async function generate(e?:React.FormEvent){
+ async function generate(e?:FormEvent){
   e?.preventDefault();if(!prompt.trim()||busy)return
   if(!supabase){setNotice('AI service is not configured.');return}
   setBusy(true);setNotice('');setAnswer('')
@@ -41,7 +42,7 @@ export default function AcademicEntryAssistant({section='Academic Director Offic
  }
  function insert(){
   const el=target.current
-  if(!el){setNotice('Tap the form field where this draft belongs, then choose Insert again.');return}
+  if(!el||!el.isConnected){setNotice('Tap the form field where this draft belongs, then choose Insert again.');return}
   const value=answer.trim();if(!value)return
   const proto=el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype
   const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set
