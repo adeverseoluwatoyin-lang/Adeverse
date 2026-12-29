@@ -340,3 +340,11 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 - CPU opponents are local simulations; no online matchmaking or live human multiplayer is claimed in this phase. Online play requires a server-authoritative session and matchmaking implementation.
 
 **Quality gates:** verify rules against the chosen house-rule profile; test mobile portrait and desktop layouts; keyboard/touch accessibility; ensure pause/restart/turn transitions work; check TypeScript and production build; verify Vercel deployment separately.
+
+
+### Game Foundry — consolidated game production register (29 December 2026)
+- Added a dedicated Game Foundry facility to the Entertainment & Recreation Centre, separate from the quick-launch Game Library.
+- Added a searchable, filterable production register covering the 20 currently catalogued browser games and 57 additional proposed game concepts across arcade, puzzle, strategy, adventure, sports, racing, action, simulation, music and detective genres.
+- Added live/planned status labels, genre filters, gameplay-style summaries and explicit platform direction. The register distinguishes existing browser titles from ideas that have not yet been implemented.
+- Responsive card layout supports phone and desktop widths. Search covers title, genre and gameplay style.
+- Unity remains the native engine for advanced 2D/3D productions. This register is a production tracker, not a claim that all listed games have been built. Online multiplayer, cross-device cloud saves and public rankings remain separate engineering milestones.
