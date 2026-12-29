@@ -9,6 +9,7 @@ import VirtualEconomyPanel from './VirtualEconomyPanel'
 import VirtualConnectionLounge from './VirtualConnectionLounge'
 import {loadSociety} from './virtual-society'
 import {supabase} from './lib/supabase'
+import {speakADEVERSE} from './lib/adeverse-voice'
 import {WORLD_REGIONS,buildOpenWorldRegions} from './world-regions'
 import {createRelationshipProfile,loadRelationshipProfile,saveRelationshipProfile,processRelationshipMessage,type RelationshipProfile} from './relationship-emotion-engine'
 
@@ -1067,7 +1068,7 @@ export default function VirtualUniverse({onClose}:{onClose:()=>void}) {
    setChatMessages(current=>{const updated=[...current,{from:'System',text:'AI companion unavailable: '+reason+' Your message is saved on this device; no AI reply was generated.'}];persistCharacterChat(character,updated);return updated})
   }finally{setAiChatBusy(false)}
  }
- const speak=(value:string)=>{if('speechSynthesis'in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(value);u.rate=.96;window.speechSynthesis.speak(u)}}
+ const speak=(value:string)=>speakADEVERSE(value)
  const startVoiceInput=()=>{
   const w=window as Window&{webkitSpeechRecognition?:new()=>any;SpeechRecognition?:new()=>any}
   const Recognition=w.SpeechRecognition||w.webkitSpeechRecognition
