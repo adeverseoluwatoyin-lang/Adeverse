@@ -89,13 +89,14 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
       if(!safeSquares.includes(absolute)) next.forEach((row,other)=>{ if(other!==player) row.forEach((progress,tokenIndex)=>{ if(progress>=0&&progress<51&&(players[other].start+progress)%52===absolute){next[other][tokenIndex]=-1;captured=true} }) })
     }
     setTokens(next);fx(captured?180:720)
-    if(value===6||captured)setBonusTurnEarned(true)
+    const rolledSix=usedIndexOverride===-2?remainingDice.some(v=>v===6):value===6
+    if(rolledSix||captured)setBonusTurnEarned(true)
     if(next[player].every(v=>v===57)){setWinner(player);setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setMessage(players[player].name+' wins the kingdom! All four tokens reached home.');onSpeak?.(players[player].name+' wins Ludo Kingdom!');return}
     const usedIndex=usedIndexOverride
     const remaining=usedIndex===null?[]:usedIndex===-2?[]:remainingDice.filter((_,i)=>i!==usedIndex)
     if(usedIndex!==null&&remaining.length){setRemainingDice(remaining);setDiceValues(remaining);setDie(null);setSelectedDieIndex(null);setMessage('Move completed. Choose your remaining die ('+remaining.join(' or ')+') for another legal move.');return}
     setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null)
-    const bonus=value===6||captured||bonusTurnEarned
+    const bonus=rolledSix||captured||bonusTurnEarned
     setBonusTurnEarned(false)
     const nextTurn=bonus?player:(player+1)%4
     setTurn(nextTurn)
