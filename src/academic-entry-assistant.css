@@ -7,7 +7,7 @@
 .academic-entry-panel>header b,.academic-entry-panel>header small{display:block}
 .academic-entry-panel>header small{font-size:11px;color:#738278;margin-top:2px}
 .academic-entry-panel>header button{border:0;background:#eef4ef;border-radius:9px;padding:8px;color:#365448}
-.academic-entry-panel form textarea{width:100%;resize:vertical;border:1px solid #d8e4dc;border-radius:12px;padding:12px;font:13px/1.5 inherit;color:#20392d}
+.academic-entry-panel form textarea{width:100%;resize:vertical;border:1px solid #d8e4dc;border-radius:12px;padding:12px;font:inherit;font-size:13px;line-height:1.5;color:#20392d}
 .academic-entry-panel form>button,.academic-entry-result>button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:9px;padding:11px;border:0;border-radius:10px;background:#075b43;color:white;font-weight:700}
 .academic-entry-panel button:disabled{opacity:.55}
 .academic-entry-result{margin-top:14px;padding:12px;background:#f4f8f4;border-radius:12px}
