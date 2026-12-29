@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { ArrowLeft, RotateCcw } from 'lucide-react'
 
 type Mark='X'|'O'|''
@@ -22,6 +23,6 @@ export default function TicTacToe({onBack,onSpeak}:{onBack:()=>void;onSpeak?:(li
  function reset(){setBoard(Array(9).fill(''));setTurn('X');setBusy(false)}
  return <main style={{maxWidth:680,margin:'0 auto',padding:'20px',color:'var(--text-primary,#f5f7fa)'}}><button onClick={onBack} style={btn}><ArrowLeft size={17}/> Back to games</button><header style={{textAlign:'center',padding:'18px 0'}}><small style={{letterSpacing:3,opacity:.7}}>ADEVERSE CLASSIC</small><h1 style={{fontSize:34,margin:'8px 0'}}>Tic-Tac-Toe</h1><p>Three in a row. One clean win.</p></header><div style={{display:'flex',gap:8,justifyContent:'center',marginBottom:16}}><button style={mode==='cpu'?active:btn} onClick={()=>{setMode('cpu');reset()}}>Play vs computer</button><button style={mode==='local'?active:btn} onClick={()=>{setMode('local');reset()}}>Two players</button></div><div style={{display:'flex',justifyContent:'space-around',margin:'12px 0 20px',textAlign:'center'}}><div><b>{score.X}</b><small style={sub}>PLAYER X</small></div><div><b>{score.draw}</b><small style={sub}>DRAWS</small></div><div><b>{score.O}</b><small style={sub}>{mode==='cpu'?'CPU O':'PLAYER O'}</small></div></div><div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:9,maxWidth:390,margin:'auto'}}>{board.map((cell,i)=><button key={i} aria-label={'Square '+(i+1)+' '+(cell||'empty')} onClick={()=>play(i)} style={{aspectRatio:'1',fontSize:48,fontWeight:800,borderRadius:18,border:'1px solid #526477',background:cell?'#193d50':'#102535',color:cell==='X'?'#63d6ff':'#f4c76b'}}>{cell}</button>)}</div><p aria-live="polite" style={{textAlign:'center',fontSize:19,fontWeight:700,margin:22}}>{result?(result==='draw'?'It is a draw!':result+' wins!'):(busy?'Computer is thinking…':'Player '+turn+' to move')}</p><div style={{display:'flex',justifyContent:'center',gap:10}}><button style={active} onClick={reset}><RotateCcw size={16}/> New round</button><button style={btn} onClick={()=>setScore({X:0,O:0,draw:0})}>Reset scores</button></div></main>
 }
-const btn:React.CSSProperties={display:'inline-flex',alignItems:'center',gap:7,padding:'11px 15px',borderRadius:12,border:'1px solid #526477',background:'#172c3d',color:'white',cursor:'pointer'}
-const active:React.CSSProperties={...btn,background:'#126b89',borderColor:'#38bde9'}
-const sub:React.CSSProperties={display:'block',fontSize:10,letterSpacing:1,opacity:.65,marginTop:4}
+const btn:CSSProperties={display:'inline-flex',alignItems:'center',gap:7,padding:'11px 15px',borderRadius:12,border:'1px solid #526477',background:'#172c3d',color:'white',cursor:'pointer'}
+const active:CSSProperties={...btn,background:'#126b89',borderColor:'#38bde9'}
+const sub:CSSProperties={display:'block',fontSize:10,letterSpacing:1,opacity:.65,marginTop:4}
