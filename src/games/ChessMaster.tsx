@@ -95,7 +95,7 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     const piece=board[promotion.from];if(!piece)return
     const next=[...promotion.board];next[promotion.to]={side:piece.side,kind}
     const files='abcdefgh',from=files[promotion.from%8]+(8-Math.floor(promotion.from/8)),to=files[promotion.to%8]+(8-Math.floor(promotion.to/8)),capture=board[promotion.to]?'x':'-'
-    finishOrContinue(next,turn==='w'?'b':'w',from+capture+to+'='+kind,promotion.from,promotion.to);setPromotion(null)
+    finishOrContinue(next,turn==='w'?'b':'w',from+capture+to+'='+kind,promotion.from,promotion.to);setPromotion(null);if(mode==='cpu'&&turn==='w'){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(next,'b'),380)}
   }
   function cpuMove(nextBoard:(Piece|null)[],side:Side){
     const options=legalMoves(nextBoard,side)
@@ -115,7 +115,7 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
   useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current)},[])
   function chooseSquare(index:number){
     if(finished||promotion||(mode==='cpu'&&turn==='b'))return
-    if(selected!==null){const move=moves.find(m=>m.to===index);if(move){playMove(move);if(mode==='cpu'){const resulting=move.board;if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(resulting,'b'),380)}return}}
+    if(selected!==null){const move=moves.find(m=>m.to===index);if(move){const movingPiece=board[move.from];playMove(move);if(mode==='cpu'&&!(movingPiece?.kind==='P'&&(move.to<8||move.to>=56))){const resulting=move.board;if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(resulting,'b'),380)}return}}
     if(board[index]?.side===turn)setSelected(index);else setSelected(null)
   }
   function reset(){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=null;setPromotion(null);setBoard(initialBoard());setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
