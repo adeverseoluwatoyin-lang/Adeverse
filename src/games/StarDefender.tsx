@@ -26,6 +26,7 @@ export default function StarDefender({onBack}:{onBack:()=>void}){
  useEffect(()=>{
   const canvas=canvasRef.current;if(!canvas)return
   const ctx=canvas.getContext('2d');if(!ctx)return
+  const drawingContext:CanvasRenderingContext2D=ctx
   const W=480,H=640
   const player={x:W/2,y:H-58,w:34,h:25}
   let bullets:Shot[]=[],enemyShots:Shot[]=[],invaders:Invader[]=[]
@@ -38,14 +39,14 @@ export default function StarDefender({onBack}:{onBack:()=>void}){
   const keyup=(e:KeyboardEvent)=>{keys.current[e.key.toLowerCase()]=false}
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup)
   function draw(){
-   ctx.fillStyle='#071b2b';ctx.fillRect(0,0,W,H)
-   stars.forEach(s=>{ctx.globalAlpha=s.a;ctx.fillStyle='#b9e8ff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1
-   const glow=ctx.createRadialGradient(W/2,H,20,W/2,H,360);glow.addColorStop(0,'#123d4c55');glow.addColorStop(1,'#071b2b00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)
-   invaders.forEach((e,i)=>{if(!e.alive)return;ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle=i%3===0?'#f1bd63':'#51d7bd';ctx.shadowColor=i%3===0?'#f1bd63':'#51d7bd';ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(-14,-8);ctx.lineTo(-8,-14);ctx.lineTo(-3,-10);ctx.lineTo(3,-10);ctx.lineTo(8,-14);ctx.lineTo(14,-8);ctx.lineTo(12,8);ctx.lineTo(6,13);ctx.lineTo(-6,13);ctx.lineTo(-12,8);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#082435';ctx.fillRect(-7,-3,4,5);ctx.fillRect(3,-3,4,5);ctx.restore()})
-   ctx.save();ctx.translate(player.x,player.y);ctx.fillStyle='#8de8d0';ctx.shadowColor='#59e0c1';ctx.shadowBlur=18;ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(17,11);ctx.lineTo(7,8);ctx.lineTo(0,13);ctx.lineTo(-7,8);ctx.lineTo(-17,11);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#e5b35c';ctx.beginPath();ctx.moveTo(-5,13);ctx.lineTo(0,22+Math.random()*5);ctx.lineTo(5,13);ctx.fill();ctx.restore()
-   bullets.forEach(b=>{ctx.fillStyle='#f4d17b';ctx.shadowColor='#f4d17b';ctx.shadowBlur=12;ctx.fillRect(b.x-2,b.y-8,4,13)});ctx.shadowBlur=0
-   enemyShots.forEach(b=>{ctx.fillStyle='#ff8c80';ctx.shadowColor='#ff6b70';ctx.shadowBlur=9;ctx.fillRect(b.x-2,b.y-5,4,11)});ctx.shadowBlur=0
-   ctx.strokeStyle='#24546a';ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(0,H-25);ctx.lineTo(W,H-25);ctx.stroke();ctx.globalAlpha=1
+   drawingContext.fillStyle='#071b2b';drawingContext.fillRect(0,0,W,H)
+   stars.forEach(s=>{drawingContext.globalAlpha=s.a;drawingContext.fillStyle='#b9e8ff';drawingContext.beginPath();drawingContext.arc(s.x,s.y,s.r,0,Math.PI*2);drawingContext.fill()});drawingContext.globalAlpha=1
+   const glow=drawingContext.createRadialGradient(W/2,H,20,W/2,H,360);glow.addColorStop(0,'#123d4c55');glow.addColorStop(1,'#071b2b00');drawingContext.fillStyle=glow;drawingContext.fillRect(0,0,W,H)
+   invaders.forEach((e,i)=>{if(!e.alive)return;drawingContext.save();drawingContext.translate(e.x,e.y);drawingContext.fillStyle=i%3===0?'#f1bd63':'#51d7bd';drawingContext.shadowColor=i%3===0?'#f1bd63':'#51d7bd';drawingContext.shadowBlur=12;drawingContext.beginPath();drawingContext.moveTo(-14,-8);drawingContext.lineTo(-8,-14);drawingContext.lineTo(-3,-10);drawingContext.lineTo(3,-10);drawingContext.lineTo(8,-14);drawingContext.lineTo(14,-8);drawingContext.lineTo(12,8);drawingContext.lineTo(6,13);drawingContext.lineTo(-6,13);drawingContext.lineTo(-12,8);drawingContext.closePath();drawingContext.fill();drawingContext.shadowBlur=0;drawingContext.fillStyle='#082435';drawingContext.fillRect(-7,-3,4,5);drawingContext.fillRect(3,-3,4,5);drawingContext.restore()})
+   drawingContext.save();drawingContext.translate(player.x,player.y);drawingContext.fillStyle='#8de8d0';drawingContext.shadowColor='#59e0c1';drawingContext.shadowBlur=18;drawingContext.beginPath();drawingContext.moveTo(0,-17);drawingContext.lineTo(17,11);drawingContext.lineTo(7,8);drawingContext.lineTo(0,13);drawingContext.lineTo(-7,8);drawingContext.lineTo(-17,11);drawingContext.closePath();drawingContext.fill();drawingContext.shadowBlur=0;drawingContext.fillStyle='#e5b35c';drawingContext.beginPath();drawingContext.moveTo(-5,13);drawingContext.lineTo(0,22+Math.random()*5);drawingContext.lineTo(5,13);drawingContext.fill();drawingContext.restore()
+   bullets.forEach(b=>{drawingContext.fillStyle='#f4d17b';drawingContext.shadowColor='#f4d17b';drawingContext.shadowBlur=12;drawingContext.fillRect(b.x-2,b.y-8,4,13)});drawingContext.shadowBlur=0
+   enemyShots.forEach(b=>{drawingContext.fillStyle='#ff8c80';drawingContext.shadowColor='#ff6b70';drawingContext.shadowBlur=9;drawingContext.fillRect(b.x-2,b.y-5,4,11)});drawingContext.shadowBlur=0
+   drawingContext.strokeStyle='#24546a';drawingContext.globalAlpha=.7;drawingContext.beginPath();drawingContext.moveTo(0,H-25);drawingContext.lineTo(W,H-25);drawingContext.stroke();drawingContext.globalAlpha=1
   }
   let raf=0
   function frame(now:number){
