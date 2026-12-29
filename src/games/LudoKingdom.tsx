@@ -48,6 +48,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   const [selectedDieIndex,setSelectedDieIndex] = useState<number|null>(null)
   const [diceMode,setDiceMode] = useState<'single'|'double'>('double')
   const [diceValues,setDiceValues] = useState<number[]>([])
+  const [bonusTurnEarned,setBonusTurnEarned] = useState(false)
   const [diceRolling,setDiceRolling] = useState(false)
   const [winner,setWinner] = useState<number|null>(null)
   const [message,setMessage] = useState('Tap the die to roll. A six brings a token out of base.')
@@ -63,7 +64,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
     if(!sound) return
     try { const Ctx = window.AudioContext || (window as any).webkitAudioContext; const ctx = new Ctx(); const osc=ctx.createOscillator(); const gain=ctx.createGain(); osc.frequency.value=frequency; gain.gain.value=.035; osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.stop(ctx.currentTime+.1);osc.onended=()=>ctx.close() } catch {}
   }
-  function reset() { setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([]);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
+  function reset() { setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([]);setBonusTurnEarned(false);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
   function roll() {
     if(paused||winner!==null||die!==null||(mode==='cpu'&&turn!==0)) return
     const values=Array.from({length:diceMode==='double'?2:1},()=>Math.floor(Math.random()*6)+1)
@@ -82,12 +83,14 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
       if(!safeSquares.includes(absolute)) next.forEach((row,other)=>{ if(other!==player) row.forEach((progress,tokenIndex)=>{ if(progress>=0&&progress<51&&(players[other].start+progress)%52===absolute){next[other][tokenIndex]=-1;captured=true} }) })
     }
     setTokens(next);fx(captured?180:720)
+    if(value===6||captured)setBonusTurnEarned(true)
     if(next[player].every(v=>v===57)){setWinner(player);setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setMessage(players[player].name+' wins the kingdom! All four tokens reached home.');onSpeak?.(players[player].name+' wins Ludo Kingdom!');return}
     const usedIndex=usedIndexOverride
     const remaining=usedIndex===null?[]:usedIndex===-2?[]:remainingDice.filter((_,i)=>i!==usedIndex)
     if(usedIndex!==null&&remaining.length){setRemainingDice(remaining);setDiceValues(remaining);setDie(null);setSelectedDieIndex(null);setMessage('Move completed. Choose your remaining die ('+remaining.join(' or ')+') for another legal move.');return}
     setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null)
-    const bonus=value===6||captured
+    const bonus=value===6||captured||bonusTurnEarned
+    setBonusTurnEarned(false)
     const nextTurn=bonus?player:(player+1)%4
     setTurn(nextTurn)
     setMessage(captured?'Capture! A rival token returns to base. '+(bonus?'Bonus turn!':'Next player: '+players[nextTurn].name):bonus?'Six! You earned another turn.':'Next turn: '+players[nextTurn].name)
