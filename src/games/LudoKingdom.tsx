@@ -24,10 +24,10 @@ const homeLanes: [number, number][][] = [
   [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
 ]
 const bases: [number, number][][] = [
-  [[2,10],[4,10],[2,12],[4,12]],
-  [[10,10],[12,10],[10,12],[12,12]],
-  [[10,2],[12,2],[10,4],[12,4]],
-  [[2,2],[4,2],[2,4],[4,4]],
+  [[1.65,10.65],[3.35,10.65],[1.65,12.35],[3.35,12.35]],
+  [[10.65,10.65],[12.35,10.65],[10.65,12.35],[12.35,12.35]],
+  [[10.65,1.65],[12.35,1.65],[10.65,3.35],[12.35,3.35]],
+  [[1.65,1.65],[3.35,1.65],[1.65,3.35],[3.35,3.35]],
 ]
 function tokenPosition(player:number, progress:number, token:number) {
   let point: [number,number]
@@ -137,7 +137,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   },[mode,turn,die,winner,paused,tokens,diceMode,remainingDice])
 
   return <section className="ent-dedicated-game ludo-experience">
-    <header className="game-topbar"><button className="game-icon-button" onClick={onBack} aria-label="Back to game library"><ArrowLeft/></button><div className="game-top-title"><span>BOARD CLASSIC · ADEVERSE ARENA</span><strong>Ludo &amp; Whot! Championship</strong><small>{mode==='cpu'?'You vs 3 CPU rivals':'Local pass-and-play'} · Classic Ludo</small></div><div className="ludo-dice-mode" role="group" aria-label="Dice mode"><button className={diceMode==='double'?'active':''} onClick={()=>{setDiceMode('double');setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([])}}>DOUBLE DICE</button><button className={diceMode==='single'?'active':''} onClick={()=>{setDiceMode('single');setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([])}}>SINGLE DICE</button></div><div className="game-top-actions"><button className="game-icon-button" onClick={()=>setRules(true)} aria-label="Rules"><BookOpen/></button><button className="game-icon-button" onClick={()=>setChat(v=>!v)} aria-label="Quick reactions"><MessageCircle/></button><button className="game-icon-button" onClick={()=>setSound(v=>!v)} aria-label="Toggle sound">{sound?<Volume2/>:<VolumeX/>}</button><button className="game-icon-button" onClick={()=>{if(cpuMoveTimer.current!==null){window.clearTimeout(cpuMoveTimer.current);cpuMoveTimer.current=null;setDie(null);setSelectedDieIndex(null)}setPaused(v=>!v)}} aria-label="Pause">{paused?<Play/>:<Pause/>}</button></div></header>
+    <header className="game-topbar"><button className="game-icon-button" onClick={onBack} aria-label="Back to game library"><ArrowLeft/></button><div className="game-top-title"><span>BOARD CLASSIC · ADEVERSE ARENA</span><strong>Ludo Kingdom</strong><small>{mode==='cpu'?'You vs 3 CPU rivals':'Local pass-and-play'} · Classic Ludo</small></div><div className="ludo-dice-mode" role="group" aria-label="Dice mode"><button className={diceMode==='double'?'active':''} onClick={()=>{setDiceMode('double');setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([])}}>DOUBLE DICE</button><button className={diceMode==='single'?'active':''} onClick={()=>{setDiceMode('single');setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([])}}>SINGLE DICE</button></div><div className="game-top-actions"><button className="game-icon-button" onClick={()=>setRules(true)} aria-label="Rules"><BookOpen/></button><button className="game-icon-button" onClick={()=>setChat(v=>!v)} aria-label="Quick reactions"><MessageCircle/></button><button className="game-icon-button" onClick={()=>setSound(v=>!v)} aria-label="Toggle sound">{sound?<Volume2/>:<VolumeX/>}</button><button className="game-icon-button" onClick={()=>{if(cpuMoveTimer.current!==null){window.clearTimeout(cpuMoveTimer.current);cpuMoveTimer.current=null;setDie(null);setSelectedDieIndex(null)}setPaused(v=>!v)}} aria-label="Pause">{paused?<Play/>:<Pause/>}</button></div></header>
     <div className="game-score-strip"><span className="game-live-dot"/> <b>{winner!==null?'MATCH COMPLETE':paused?'PAUSED':'LIVE MATCH'}</b><span>ROUND {Math.max(1,Math.floor(tokens.flat().filter(v=>v>=0).length/2)+1)}</span><span className="game-turn-label" style={{'--turn-colour':players[turn].colour} as any}>{players[turn].name.toUpperCase()}'S TURN</span></div>
     <div className="ludo-stage">
       <div className="ludo-player-pod pod-green" style={{'--pod-colour':players[3].colour} as any}><span className="ludo-avatar">{players[3].avatar}</span><span><b>{players[3].name}</b><small>{4-homeCounts[3]} tokens out</small></span><i>{homeCounts[3]}/4</i></div>
