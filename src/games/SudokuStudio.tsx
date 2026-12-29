@@ -13,7 +13,7 @@ const base=[
 const clone=(rows:number[][])=>rows.map(row=>[...row])
 const buildPuzzle=(difficulty:Difficulty)=>{
  const reveal=difficulty==='Easy'?new Set([2,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76]):new Set<number>()
- const extra=difficulty==='Hard'?new Set([1,5,7,10,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73,77,79,80]):new Set<number>()
+ const extra=difficulty==='Hard'?new Set([0,1,4,9,12,19,27,31,36,40,45,55]):new Set<number>()
  const givens=base.map((row,r)=>row.split('').map((v,c)=>{
   const index=r*9+c
   if(v!=='0'&&!extra.has(index))return Number(v)
