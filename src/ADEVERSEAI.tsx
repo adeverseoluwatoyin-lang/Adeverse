@@ -7,7 +7,34 @@ import './adeverse-ai.css'
 type Assistant = { key: string; label: string; description: string }
 type Conversation = { id: string; title: string; assistant_key: string; updated_at: string }
 type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
-type Companion = { id: string; display_name: string; companion_type: 'friend' | 'girlfriend'; relationship_stage: string }
+type Companion = { id: string; display_name: string; companion_type: 'friend' | 'girlfriend'; relationship_stage: string }\n
+function renderPlainAnswer(value:string) {
+  const inline=(line:string):React.ReactNode[]=>{
+    const parts=line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\`[^\`]+\`)/g)
+    return parts.map((part,index)=>{
+      if(part.startsWith('**')&&part.endsWith('**')) return <strong key={index}>{part.slice(2,-2)}</strong>
+      if(part.startsWith('*')&&part.endsWith('*')) return <em key={index}>{part.slice(1,-1)}</em>
+      if(part.startsWith('`')&&part.endsWith('`')) return <code key={index}>{part.slice(1,-1)}</code>
+      return part
+    })
+  }
+  const lines=value.replace(/\r/g,'').split('\n')
+  const blocks:React.ReactNode[]=[]
+  let list:string[]=[]
+  const flush=()=>{if(list.length){blocks.push(<ul key={'list-'+blocks.length}>{list.map((item,i)=><li key={i}>{inline(item)}</li>)}</ul>);list=[]}}
+  lines.forEach((raw,index)=>{
+    const line=raw.trim()
+    if(!line||/^[-*_]{3,}$/.test(line)){flush();return}
+    const heading=line.match(/^#{1,3}\s+(.+)$/)
+    if(heading){flush();blocks.push(<h4 key={index}>{inline(heading[1])}</h4>);return}
+    const bullet=line.match(/^(?:[-*•])\s+(.+)$/)||line.match(/^\d+[.)]\s+(.+)$/)
+    if(bullet){list.push(bullet[1]);return}
+    flush();blocks.push(<p key={index}>{inline(line.replace(/^>\s?/,''))}</p>)
+  })
+  flush()
+  return <div className="ai-answer-content">{blocks}</div>
+}
+
 const assistants: Assistant[] = [
   { key: 'personal', label: 'Personal AI', description: 'Your central thinking and creation partner.' },
   { key: 'secretary', label: 'AI Personal Secretary', description: 'Tasks, schedules, correspondence and decisions.' },
@@ -205,7 +232,7 @@ export default function ADEVERSEAI({ onClose }: { onClose: () => void }) {
         {privacyOpen && <section className="ai-privacy-panel" role="dialog" aria-modal="true" aria-label="Privacy and memory settings"><div className="ai-privacy-heading"><div><span>YOUR CONTROL CENTRE</span><h3>Privacy & Memory</h3><p>Choose what ADEVERSE stores and what it is allowed to remember.</p></div><button onClick={()=>setPrivacyOpen(false)} aria-label="Close privacy settings"><X size={18}/></button></div><label className="ai-privacy-toggle"><span><strong>Long-term memory</strong><small>Use your saved, manually approved memories in future AI conversations. New automatic memory creation remains off.</small></span><input type="checkbox" checked={memoryEnabled} onChange={e=>void savePrivacy({memory_enabled:e.target.checked})}/></label><label className="ai-privacy-toggle"><span><strong>Virtual companion memories</strong><small>Allow companion chats to use their separately stored shared memories. This is independent of Personal AI memory.</small></span><input type="checkbox" checked={companionMemoryEnabled} onChange={e=>void savePrivacy({companion_memory_enabled:e.target.checked})}/></label><label className="ai-privacy-toggle"><span><strong>Conversation history</strong><small>When disabled, new chats are not saved. Existing conversations are not deleted.</small></span><input type="checkbox" checked={historyEnabled} onChange={e=>void savePrivacy({conversation_history_enabled:e.target.checked})}/></label><div className="ai-memory-manager"><h4>Saved memories ({savedMemories.length})</h4><p>Only memories you add here are stored. You can remove them at any time.</p><textarea value={memoryDraft} onChange={e=>setMemoryDraft(e.target.value)} maxLength={4000} placeholder="Write a fact you explicitly want ADEVERSE to remember…"/><button onClick={()=>void addMemory()} disabled={!memoryDraft.trim()}>Save approved memory</button><div className="ai-memory-list">{savedMemories.map(item=><article key={item.id}><p>{item.memory}</p><button onClick={()=>void removeMemory(item.id)} aria-label="Delete memory"><Trash2 size={14}/></button></article>)}{savedMemories.length===0&&<small>No saved memories yet.</small>}</div></div><button className="ai-clear-history" onClick={()=>void clearHistory()}>Delete all conversation history (keep memories)</button></section>}
         <div className="ai-messages">
           {messages.length===0 && <div className="ai-welcome"><div className="ai-orb"><BrainCircuit size={32}/></div><span>THE INTELLIGENCE LAYER</span><h3>Think clearly.<br/><em>Build deliberately.</em></h3><p>{activeAssistant.description} Your conversations are private to your signed-in account.</p>{(assistantKey === 'virtual_friend' || assistantKey === 'virtual_girlfriend') && <p className="ai-companion-note">Choose a character on the left, or create one. Their personality, feelings and shared memories will shape conversations.</p>}<div className="ai-suggestions">{['Help me plan my priorities','Explain a difficult concept step by step','Help me develop an idea into a project'].map(item=><button key={item} onClick={()=>setDraft(item)}>{item}<Plus size={13}/></button>)}</div></div>}
-          {messages.map(item=><article key={item.id} className={item.role==='user'?'ai-message user':'ai-message assistant'}><div className="ai-message-avatar">{item.role==='user'?'AS':<BrainCircuit size={16}/>}</div><div className="ai-message-body"><span>{item.role==='user'?'YOU':'ADEVERSE AI'}</span><p>{item.content}</p></div></article>)}
+          {messages.map(item=><article key={item.id} className={item.role==='user'?'ai-message user':'ai-message assistant'}><div className="ai-message-avatar">{item.role==='user'?'AS':<BrainCircuit size={16}/>}</div><div className="ai-message-body"><span>{item.role==='user'?'YOU':'ADEVERSE AI'}</span>{renderPlainAnswer(item.content)}</div></article>)}
           {busy && <div className="ai-thinking"><LoaderCircle size={16}/> ADEVERSE AI is thinking…</div>}
           <div id="ai-bottom"/>
         </div>
