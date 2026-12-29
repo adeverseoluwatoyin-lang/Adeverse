@@ -344,7 +344,7 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 
 ### Game Foundry — consolidated game production register (29 December 2026)
 - Added a dedicated Game Foundry facility to the Entertainment & Recreation Centre, separate from the quick-launch Game Library.
-- Added a searchable, filterable production register covering the 23 currently catalogued browser games (including the new 2048 release) and 54 additional proposed game concepts across arcade, puzzle, strategy, adventure, sports, racing, action, simulation, music and detective genres.
+- Added a searchable, filterable production register covering the 24 currently catalogued browser games (including the new 2048 release) and 54 additional proposed game concepts across arcade, puzzle, strategy, adventure, sports, racing, action, simulation, music and detective genres.
 - Added live/planned status labels, genre filters, gameplay-style summaries and explicit platform direction. The register distinguishes existing browser titles from ideas that have not yet been implemented.
 - Responsive card layout supports phone and desktop widths. Search covers title, genre and gameplay style.
 - Unity remains the native engine for advanced 2D/3D productions. This register is a production tracker, not a claim that all listed games have been built. Online multiplayer, cross-device cloud saves and public rankings remain separate engineering milestones.
@@ -361,7 +361,7 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 ### Game Library — no-scroll launcher and individual session views (29 December 2026)
 - Reworked game discovery with compact genre shortcuts, a searchable launcher, favourites, and a device-local recently played strip. Players can jump directly to a title without browsing a long single-column list.
 - Every currently released browser title now opens in an isolated gameplay view. Legacy embedded game boards are filtered to the selected title, with a persistent return-to-library control; Ludo Kingdom, Whot and 2048 retain their dedicated game components.
-- All 23 currently released titles now have an individual launch destination: 18 legacy games use an isolated gameplay view, while Ludo Kingdom, Whot, 2048, Tetris and Sudoku use dedicated game components. The 54 planned concepts have not been implemented. Game sessions and recent history remain browser-local where supported.
+- All 24 currently released titles now have an individual launch destination: 18 legacy games use an isolated gameplay view, while Ludo Kingdom, Whot, 2048, Tetris and Sudoku use dedicated game components. The 53 planned concepts have not been implemented. Game sessions and recent history remain browser-local where supported.
 
 ### Tetris Arena — dedicated puzzle release (29 December 2026)
 - Added a dedicated 10×20 Tetris playfield with seven tetromino shapes, rotation with wall-kick offsets, collision checks, soft drop, hard drop, automatic gravity, line clearing, score multipliers, progressive levels and game-over detection.
@@ -372,3 +372,9 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 - Added a 9×9 Sudoku board with Easy, Medium and Hard puzzle profiles, fixed clues, row/column/box conflict highlighting, selected-cell and related-cell focus, number pad, pencil-note mode, limited hints, board validation and completion detection.
 - Added elapsed-time tracking and best-time persistence on the current device. The puzzle set uses a bundled known solution and does not require an external service.
 - Registered Sudoku as a playable title in the Game Library and Game Foundry. This is a local single-player puzzle; online competition and cloud score sync are not claimed.
+
+
+### Speed Tap — dedicated reflex game release (29 December 2026)
+- Added a five-round reaction-time challenge with a randomised signal delay, early-tap/false-start detection, millisecond timing, per-round feedback and session-average calculation.
+- Added keyboard Space support, large touch-first signal surface, round progress, performance feedback, restart controls and a device-local best average.
+- Registered Speed Tap as a playable Arcade title with a dedicated gameplay component and launch route. No online ranking or cloud score sync is claimed.
