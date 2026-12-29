@@ -976,3 +976,11 @@ html,body,#root{width:100%;max-width:100%;min-width:320px;overflow-x:clip}#root,
  .ludo-experience .ludo-board-wrap{width:min(100%,96vw)}
  .ludo-experience .ludo-player-pod{width:min(100%,128px);padding:4px}
 }
+
+
+/* Standard Ludo corner yards: inset cream home squares inside four coloured territories. */
+.ludo-experience .ludo-board-wrap{background:linear-gradient(145deg,#e8c18a,#8b5b36 48%,#3e281b);border:3px solid #e7c58c}
+.ludo-experience .ludo-board{background:#f4f0e7}
+.ludo-experience .ludo-board rect[width="240"]{stroke:#fff3d5;stroke-width:3}
+.ludo-experience .ludo-board rect[width="168"]{filter:drop-shadow(0 3px 2px #30211655)}
+.ludo-experience .ludo-board text{font-weight:900}
