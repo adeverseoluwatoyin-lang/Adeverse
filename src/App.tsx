@@ -23,6 +23,7 @@ import OrientationControl from './OrientationControl'
 import FaceUnlockManager from './FaceUnlockManager'
 import SoftwareDevelopmentOffice from './SoftwareDevelopmentOffice'
 import EntertainmentComplex from './EntertainmentComplex'
+import ADEVERSEVoiceControl from './ADEVERSEVoiceControl'
 import {
   Activity, ArrowDownRight, ArrowRight, Atom, AudioWaveform, BookOpen,
   Box, BrainCircuit, CalendarDays, Camera, CheckCircle2, ChevronDown,
@@ -295,6 +296,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <ADEVERSEVoiceControl/>
       <header className="topbar">
         <a className="brand" href="#" onClick={e => { e.preventDefault(); setActive('Overview'); setNotice('') }}>
           <div className="brand-mark">A<span/></div>
