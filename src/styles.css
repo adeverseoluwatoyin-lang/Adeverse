@@ -645,7 +645,7 @@ html,body,#root{width:100%;max-width:100%;min-width:320px;overflow-x:clip}#root,
 .ent-library-view.is-focused>.ent-page-heading{margin-bottom:14px}
 .ent-library-view.is-focused>.ent-page-heading p{max-width:650px}
 .ent-library-view.is-focused>.ent-search,.ent-library-view.is-focused>.ent-library-tools,.ent-library-view.is-focused>.ent-genre-shortcuts,.ent-library-view.is-focused>.ent-recent-games,.ent-library-view.is-focused>.ent-game-catalogue{display:none!important}
-.ent-library-view.is-focused>:not(.ent-focused-toolbar):not(.ent-page-heading):not(:has([data-focused-game-card="true"])){display:none!important}
+.ent-library-view.is-focused>:not(.ent-focused-toolbar):not(.ent-page-heading):not(.ent-focused-footer):not(:has([data-focused-game-card="true"])){display:none!important}
 .ent-library-view.is-focused [data-game-card]:not([data-focused-game-card="true"]){display:none!important}
 .ent-library-view.is-focused [data-focused-game-card="true"]{display:block!important;width:100%;max-width:980px;margin:12px auto 20px;scroll-margin-top:12px;animation:entGameOpen .22s ease-out}
 .ent-library-view.is-focused .ent-expanded-games,.ent-library-view.is-focused .ent-quick-games{display:block!important;max-width:980px;margin:0 auto}
