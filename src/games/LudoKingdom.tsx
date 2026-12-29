@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, Volume2, VolumeX, MessageCircle, Settings, BookOpen, Pause, Play, RotateCcw } from 'lucide-react'
+
+type Player = { name: string; colour: string; start: number; key: string; avatar: string }
+const players: Player[] = [
+  { name: 'You', colour: '#e94b55', start: 0, key: 'ruby', avatar: '🙂' },
+  { name: 'Azure', colour: '#438cf5', start: 13, key: 'azure', avatar: '🧑🏽‍🚀' },
+  { name: 'Gold', colour: '#e5b33f', start: 26, key: 'gold', avatar: '🦊' },
+  { name: 'Emerald', colour: '#28b985', start: 39, key: 'emerald', avatar: '🧑🏽‍🎤' },
+]
+const track: [number, number][] = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,7],[1,8],[2,8],[3,8],[4,8],[5,8],
+  [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],
+  [12,8],[13,8],[14,7],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0],
+  [5,0],[4,0],[3,0],[2,0],
+]
+const safeSquares = [0,8,13,21,26,34,39,47]
+const homeLanes: [number, number][][] = [
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+]
+const bases: [number, number][][] = [
+  [[2,10],[4,10],[2,12],[4,12]],
+  [[10,10],[12,10],[10,12],[12,12]],
+  [[10,2],[12,2],[10,4],[12,4]],
+  [[2,2],[4,2],[2,4],[4,4]],
+]
+const cell = (x:number,y:number) => ({ x: x*40+20, y: y*40+20 })
+function tokenPosition(player:number, progress:number, token:number) {
+  let point: [number,number]
+  if (progress < 0) point = bases[player][token]
+  else if (progress >= 57) point = [7.5,7.5]
+  else if (progress >= 51) point = homeLanes[player][progress-51]
+  else point = track[(players[player].start+progress)%52]
+  const [x,y] = point
+  const offsets: [number,number][] = [[-5,-5],[5,-5],[-5,5],[5,5]]
+  return { cx: x*40+20+offsets[token][0], cy: y*40+20+offsets[token][1] }
+}
+function legalMoves(row:number[], roll:number) { return row.map((p,i)=>({p,i})).filter(({p})=>p===-1?roll===6:p<57&&p+roll<=57).map(v=>v.i) }
+
+export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSpeak?:(line:string)=>void }) {
+  const [mode,setMode] = useState<'cpu'|'local'>('cpu')
+  const [tokens,setTokens] = useState<number[][]>([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]])
+  const [turn,setTurn] = useState(0)
+  const [die,setDie] = useState<number|null>(null)
+  const [winner,setWinner] = useState<number|null>(null)
+  const [message,setMessage] = useState('Tap the die to roll. A six brings a token out of base.')
+  const [paused,setPaused] = useState(false)
+  const [rules,setRules] = useState(false)
+  const [chat,setChat] = useState(false)
+  const [sound,setSound] = useState(true)
+  const [reaction,setReaction] = useState('')
+  const possible = useMemo(()=>die===null?[]:legalMoves(tokens[turn],die),[die,tokens,turn])
+  const homeCounts = tokens.map(row=>row.filter(v=>v===57).length)
+
+  function fx(frequency=520) {
+    if(!sound) return
+    try { const Ctx = window.AudioContext || (window as any).webkitAudioContext; const ctx = new Ctx(); const osc=ctx.createOscillator(); const gain=ctx.createGain(); osc.frequency.value=frequency; gain.gain.value=.035; osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.stop(ctx.currentTime+.1);osc.onended=()=>ctx.close() } catch {}
+  }
+  function reset() { setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
+  function roll() {
+    if(paused||winner!==null||die!==null||(mode==='cpu'&&turn!==0)) return
+    const value=Math.floor(Math.random()*6)+1
+    setDie(value);fx(340+value*70)
+    const legal=legalMoves(tokens[turn],value)
+    setMessage(legal.length?players[turn].name+' rolled '+value+'. Choose a glowing token.':players[turn].name+' rolled '+value+'. No legal move — pass the turn.')
+  }
+  function moveToken(player:number,index:number,value:number) {
+    const next=tokens.map(row=>[...row])
+    const current=next[player][index]
+    const destination=current===-1?0:current+value
+    next[player][index]=destination
+    let captured=false
+    if(destination<51) {
+      const absolute=(players[player].start+destination)%52
+      if(!safeSquares.includes(absolute)) next.forEach((row,other)=>{ if(other!==player) row.forEach((progress,tokenIndex)=>{ if(progress>=0&&progress<51&&(players[other].start+progress)%52===absolute){next[other][tokenIndex]=-1;captured=true} }) })
+    }
+    setTokens(next);setDie(null);fx(captured?180:720)
+    if(next[player].every(v=>v===57)){setWinner(player);setMessage(players[player].name+' wins the kingdom! All four tokens reached home.');onSpeak?.(players[player].name+' wins Ludo Kingdom!');return}
+    const bonus=value===6||captured
+    const nextTurn=bonus?player:(player+1)%4
+    setTurn(nextTurn)
+    setMessage(captured?'Capture! A rival token returns to base. '+(bonus?'Bonus turn!':'Next player: '+players[nextTurn].name):bonus?'Six! You earned another turn.':'Next turn: '+players[nextTurn].name)
+  }
+  function chooseToken(index:number) { if(die===null||!possible.includes(index)||paused||(mode==='cpu'&&turn!==0))return;moveToken(turn,index,die) }
+  function passTurn() { if(die===null||possible.length||winner!==null)return;setDie(null);setTurn(v=>(v+1)%4);setMessage('No legal move. Turn passed.') }
+
+  useEffect(()=>{
+    if(mode!=='cpu'||turn===0||die!==null||winner!==null||paused)return
+    const timer=window.setTimeout(()=>{
+      const value=Math.floor(Math.random()*6)+1
+      setDie(value);setMessage(players[turn].name+' rolled '+value+'…')
+      const options=legalMoves(tokens[turn],value)
+      window.setTimeout(()=>{
+        if(!options.length){setDie(null);setTurn(v=>(v+1)%4);setMessage(players[turn].name+' has no legal move. Your turn is coming.');return}
+        const selected=[...options].sort((a,b)=>{const score=(i:number)=>{const p=tokens[turn][i];return p===-1?20:p+value===57?100:p+value};return score(b)-score(a)})[0]
+        moveToken(turn,selected,value)
+      },650)
+    },750)
+    return ()=>window.clearTimeout(timer)
+  },[mode,turn,die,winner,paused,tokens])
+
+  return <section className="ent-dedicated-game ludo-experience">
+    <header className="game-topbar"><button className="game-icon-button" onClick={onBack} aria-label="Back to game library"><ArrowLeft/></button><div className="game-top-title"><span>BOARD CLASSIC · ADEVERSE ARENA</span><strong>Ludo Kingdom</strong><small>{mode==='cpu'?'You vs 3 CPU rivals':'Local pass-and-play'} · Classic rules</small></div><div className="game-top-actions"><button className="game-icon-button" onClick={()=>setRules(true)} aria-label="Rules"><BookOpen/></button><button className="game-icon-button" onClick={()=>setChat(v=>!v)} aria-label="Quick reactions"><MessageCircle/></button><button className="game-icon-button" onClick={()=>setSound(v=>!v)} aria-label="Toggle sound">{sound?<Volume2/>:<VolumeX/>}</button><button className="game-icon-button" onClick={()=>setPaused(v=>!v)} aria-label="Pause">{paused?<Play/>:<Pause/>}</button></div></header>
+    <div className="game-score-strip"><span className="game-live-dot"/> <b>{winner!==null?'MATCH COMPLETE':paused?'PAUSED':'LIVE MATCH'}</b><span>ROUND {Math.max(1,Math.floor(tokens.flat().filter(v=>v>=0).length/2)+1)}</span><span className="game-turn-label" style={{'--turn-colour':players[turn].colour} as React.CSSProperties}>{players[turn].name.toUpperCase()}'S TURN</span></div>
+    <div className="ludo-stage">
+      <div className="ludo-player-pod pod-green" style={{'--pod-colour':players[3].colour} as React.CSSProperties}><span className="ludo-avatar">{players[3].avatar}</span><span><b>{players[3].name}</b><small>{4-homeCounts[3]} tokens out</small></span><i>{homeCounts[3]}/4</i></div>
+      <div className="ludo-player-pod pod-yellow" style={{'--pod-colour':players[2].colour} as React.CSSProperties}><span className="ludo-avatar">{players[2].avatar}</span><span><b>{players[2].name}</b><small>{4-homeCounts[2]} tokens out</small></span><i>{homeCounts[2]}/4</i></div>
+      <div className="ludo-board-wrap">
+        <svg className="ludo-board" viewBox="0 0 600 600" role="img" aria-label="Interactive four-colour Ludo board">
+          <rect width="600" height="600" rx="20" fill="#f4f0e7"/>
+          <rect x="0" y="0" width="240" height="240" rx="18" fill="#25a875"/><rect x="360" y="0" width="240" height="240" rx="18" fill="#e8b43f"/><rect x="360" y="360" width="240" height="240" rx="18" fill="#438cf5"/><rect x="0" y="360" width="240" height="240" rx="18" fill="#e94b55"/>
+          {[[36,36],[396,36],[396,396],[36,396]].map(([x,y],i)=><g key={i}><rect x={x} y={y} width="168" height="168" rx="16" fill="#fff" opacity=".94"/>{[[50,50],[118,50],[50,118],[118,118]].map(([dx,dy],j)=><circle key={j} cx={x+dx} cy={y+dy} r="22" fill={players[[3,2,1,0][i]].colour} stroke="#fff" strokeWidth="5"/>)}</g>)}
+          {track.map(([x,y],i)=><g key={i}><rect x={x*40} y={y*40} width="40" height="40" fill={safeSquares.includes(i)?'#e7e1d4':'#fff'} stroke="#d7d1c4" strokeWidth="2"/>{safeSquares.includes(i)&&<text x={x*40+20} y={y*40+27} textAnchor="middle" fontSize="19" fill="#8b826e">✦</text>}</g>)}
+          {homeLanes.map((lane,i)=>lane.map(([x,y],j)=><rect key={i+'-'+j} x={x*40} y={y*40} width="40" height="40" fill={players[i].colour} opacity=".78" stroke="#fff" strokeWidth="2"/>))}
+          <path d="M300 240 L360 300 L300 360 L240 300 Z" fill="#fff" stroke="#d7d1c4" strokeWidth="2"/>
+          <path d="M300 240 L360 300 L300 300 Z" fill={players[2].colour}/><path d="M360 300 L300 360 L300 300 Z" fill={players[1].colour}/><path d="M300 360 L240 300 L300 300 Z" fill={players[0].colour}/><path d="M240 300 L300 240 L300 300 Z" fill={players[3].colour}/>
+          {tokens.map((row,player)=>row.map((progress,index)=>{const {cx,cy}=tokenPosition(player,progress,index);const active=player===turn&&die!==null&&possible.includes(index)&&mode!=='cpu'||player===turn&&die!==null&&possible.includes(index)&&mode==='local';return <g key={player+'-'+index} className={active?'ludo-token-ready':'ludo-token'} onClick={()=>chooseToken(index)} role="button" aria-label={players[player].name+' token '+(index+1)}><circle cx={cx} cy={cy} r="15" fill={players[player].colour} stroke="#fff" strokeWidth="4"/><circle cx={cx-4} cy={cy-4} r="4" fill="#fff" opacity=".65"/>{active&&<circle cx={cx} cy={cy} r="21" fill="none" stroke={players[player].colour} strokeWidth="3" strokeDasharray="5 4"/>}</g>}))}
+        </svg>
+      </div>
+      <div className="ludo-player-pod pod-blue" style={{'--pod-colour':players[1].colour} as React.CSSProperties}><span className="ludo-avatar">{players[1].avatar}</span><span><b>{players[1].name}</b><small>{4-homeCounts[1]} tokens out</small></span><i>{homeCounts[1]}/4</i></div>
+      <div className="ludo-player-pod pod-red" style={{'--pod-colour':players[0].colour} as React.CSSProperties}><span className="ludo-avatar">🙂</span><span><b>You</b><small>{4-homeCounts[0]} tokens out</small></span><i>{homeCounts[0]}/4</i></div>
+    </div>
+    <div className="ludo-action-tray"><div className="ludo-turn-copy"><span>YOUR MOVE</span><strong>{mode==='cpu'&&turn!==0?'Opponent thinking…':winner!==null?'Champion crowned':players[turn].name+' to play'}</strong><small>{message}</small></div><button className={'ludo-dice '+(die===null?'dice-ready':'')} onClick={die===null?roll:passTurn} disabled={paused||winner!==null||(mode==='cpu'&&turn!==0)||die!==null&&possible.length>0} aria-label={die===null?'Roll dice':'Pass turn'}>{die===null?'⚄':die}</button><button className="game-secondary-button" onClick={reset}><RotateCcw size={16}/> New game</button></div>
+    <div className="ludo-mode-row"><button className={mode==='cpu'?'selected':''} onClick={()=>{setMode('cpu');reset()}}>🤖 Computer rivals</button><button className={mode==='local'?'selected':''} onClick={()=>{setMode('local');reset()}}>👥 Pass & play</button><span>CPU opponents are simulated locally. Online matchmaking is not connected yet.</span></div>
+    {chat&&<div className="game-reaction-tray">{['👏','😂','😮','🔥','😎','💀'].map(e=><button key={e} onClick={()=>{setReaction(e);setChat(false);window.setTimeout(()=>setReaction(''),1600)}}>{e}</button>)}</div>}
+    {reaction&&<div className="game-reaction-pop">{reaction}</div>}
+    {paused&&<div className="game-overlay"><div><span>GAME PAUSED</span><h2>Take a breath.</h2><p>Your match is safely paused on this device.</p><button className="game-primary-button" onClick={()=>setPaused(false)}><Play size={16}/> Resume match</button></div></div>}
+    {rules&&<div className="game-overlay"><div className="game-rules-card"><button className="game-overlay-close" onClick={()=>setRules(false)}>×</button><span>CLASSIC LUDO</span><h2>How to play</h2><ul><li>Roll a six to move a token out of base.</li><li>Tap a highlighted token to move it along the track.</li><li>Capture rival tokens on unprotected squares to send them home.</li><li>A six or a capture earns another turn.</li><li>Reach the centre with all four tokens to win.</li></ul><button className="game-primary-button" onClick={()=>setRules(false)}>Got it</button></div></div>}
+  </section>
+}

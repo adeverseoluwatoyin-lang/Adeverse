@@ -326,3 +326,17 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Tracks goals, attempts, kick-by-kick outcomes and full-time results, with a fresh-match reset.
 - Integrated the game into the searchable Game Library catalogue with a dedicated launch target and responsive goal/shot controls.
 - Results remain local to the browser and are not yet verified or synchronised to the Competition Centre.
+
+
+## 18. Entertainment & Recreation — game experience redesign (December 2026)
+The Game Library is a discovery catalogue, not the game screen. Selected games open dedicated, immersive play environments with a slim utility bar, central playfield, player anchors, contextual action tray, progressive disclosure, and immediate visual/audio feedback.
+
+**Design research references:** Unity's game UI/UX guidance (prioritise changing information, familiar affordances, instant feedback, reduce clutter, prototype and playtest); Ludo King and Whot Africa store listings and player reviews; Pagat's Whot rules reference and current Nigerian Whot rule guides. Player feedback themes to test include reliable matchmaking/player counts, fair and transparent opponents, responsive controls, readable state, and social reactions. Ratings/reviews are reference signals, not proof of universal preference.
+
+**Dedicated game pages in this implementation batch:**
+- Ludo Kingdom: four-colour SVG board, integrated player pods, tap-to-roll die, legal token highlights, captures, home lanes, local pass-and-play, transparent CPU rivals, rules/pause/reaction overlays, responsive board.
+- Whot Arena: 54-card Nigerian deck composition (49 shape cards + five Whot 20s), four-seat table, opponent card counts, market/call piles, curved player hand, shape-call wheel, contextual Last Card call, special-card effects, CPU opponents, rules/reactions.
+- Remaining legacy games still require migration into individual dedicated game experiences. Their existing embedded cards must not be described as already converted.
+- CPU opponents are local simulations; no online matchmaking or live human multiplayer is claimed in this phase. Online play requires a server-authoritative session and matchmaking implementation.
+
+**Quality gates:** verify rules against the chosen house-rule profile; test mobile portrait and desktop layouts; keyboard/touch accessibility; ensure pause/restart/turn transitions work; check TypeScript and production build; verify Vercel deployment separately.
