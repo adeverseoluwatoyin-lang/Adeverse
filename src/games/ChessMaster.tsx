@@ -39,7 +39,7 @@ function inCheck(board:(Piece|null)[],side:Side){const k=kingSquare(board,side);
 function pseudoMoves(board:(Piece|null)[],from:number):Move[]{
   const p=board[from];if(!p)return []
   const r=Math.floor(from/8),c=from%8,out:Move[]=[]
-  const add=(to:number)=>{const target=board[to];if(!target||target.side!==p.side){const next=[...board];next[to]=next[from];next[from]=null;if(p.kind==='P'&&(Math.floor(to/8)===0||Math.floor(to/8)===7))next[to]={side:p.side,kind:'Q'};out.push({from,to,board:next})}}
+  const add=(to:number)=>{const target=board[to];if((!target||target.side!==p.side)&&target?.kind!=='K'){const next=[...board];next[to]=next[from];next[from]=null;if(p.kind==='P'&&(Math.floor(to/8)===0||Math.floor(to/8)===7))next[to]={side:p.side,kind:'Q'};out.push({from,to,board:next})}}
   if(p.kind==='P'){
     const d=p.side==='w'?-1:1,nr=r+d
     if(inside(nr,c)&&!board[nr*8+c]){add(nr*8+c);const start=p.side==='w'?6:1;if(r===start&&!board[(r+2*d)*8+c])add((r+2*d)*8+c)}
