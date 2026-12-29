@@ -18,7 +18,7 @@ function actionName(card:Card){return ({1:'HOLD ON',2:'PICK TWO',5:'PICK THREE',
 function cardLabel(card:Card){return card.shape==='Whot'?'WHOT':card.shape.toUpperCase()+' '+card.number}
 function bestShape(hand:Card[]):Shape{return [...shapes].sort((a,b)=>hand.filter(c=>c.shape===b).length-hand.filter(c=>c.shape===a).length)[0]}
 
-export default function WhotArena({onBack,onSpeak}:{onBack:()=>void;onSpeak?:(line:string)=>void}){
+export default function WhotArena({onBack}:{onBack:()=>void;onSpeak?:(line:string)=>void}){
   const [game,setGame]=useState<WhotState>(()=>deal())
   const [turn,setTurn]=useState(0)
   const [calledShape,setCalledShape]=useState<Shape|null>(null)
