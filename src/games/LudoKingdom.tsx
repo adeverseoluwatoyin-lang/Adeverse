@@ -44,6 +44,8 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   const [tokens,setTokens] = useState<number[][]>([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]])
   const [turn,setTurn] = useState(0)
   const [die,setDie] = useState<number|null>(null)
+  const [remainingDice,setRemainingDice] = useState<number[]>([])
+  const [selectedDieIndex,setSelectedDieIndex] = useState<number|null>(null)
   const [diceMode,setDiceMode] = useState<'single'|'double'>('double')
   const [diceValues,setDiceValues] = useState<number[]>([])
   const [diceRolling,setDiceRolling] = useState(false)
@@ -61,15 +63,13 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
     if(!sound) return
     try { const Ctx = window.AudioContext || (window as any).webkitAudioContext; const ctx = new Ctx(); const osc=ctx.createOscillator(); const gain=ctx.createGain(); osc.frequency.value=frequency; gain.gain.value=.035; osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.stop(ctx.currentTime+.1);osc.onended=()=>ctx.close() } catch {}
   }
-  function reset() { setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setDiceValues([]);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
+  function reset() { setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([]);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
   function roll() {
     if(paused||winner!==null||die!==null||(mode==='cpu'&&turn!==0)) return
     const values=Array.from({length:diceMode==='double'?2:1},()=>Math.floor(Math.random()*6)+1)
-    const value=values.reduce((sum,n)=>sum+n,0)
-    setDiceValues(values);setDiceRolling(true);window.setTimeout(()=>setDiceRolling(false),720)
-    setDie(value);fx(340+value*35)
-    const legal=legalMoves(tokens[turn],value)
-    setMessage(legal.length?players[turn].name+' rolled '+value+'. Choose a glowing token.':players[turn].name+' rolled '+value+'. No legal move — pass the turn.')
+    setDiceValues(values);setRemainingDice(values);setSelectedDieIndex(null);setDie(null);setDiceRolling(true);window.setTimeout(()=>setDiceRolling(false),720)
+    fx(340+values.reduce((sum,n)=>sum+n,0)*20)
+    setMessage('You rolled '+values.join(' + ')+' = '+values.reduce((sum,n)=>sum+n,0)+'. Select a die, or use the total if a token can legally move that distance.')
   }
   function moveToken(player:number,index:number,value:number) {
     const next=tokens.map(row=>[...row])
@@ -81,15 +81,21 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
       const absolute=(players[player].start+destination)%52
       if(!safeSquares.includes(absolute)) next.forEach((row,other)=>{ if(other!==player) row.forEach((progress,tokenIndex)=>{ if(progress>=0&&progress<51&&(players[other].start+progress)%52===absolute){next[other][tokenIndex]=-1;captured=true} }) })
     }
-    setTokens(next);setDie(null);setDiceValues([]);fx(captured?180:720)
-    if(next[player].every(v=>v===57)){setWinner(player);setMessage(players[player].name+' wins the kingdom! All four tokens reached home.');onSpeak?.(players[player].name+' wins Ludo Kingdom!');return}
+    setTokens(next);fx(captured?180:720)
+    if(next[player].every(v=>v===57)){setWinner(player);setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setMessage(players[player].name+' wins the kingdom! All four tokens reached home.');onSpeak?.(players[player].name+' wins Ludo Kingdom!');return}
+    const usedIndex=selectedDieIndex
+    const remaining=usedIndex===null?[]:usedIndex===-2?[]:remainingDice.filter((_,i)=>i!==usedIndex)
+    if(usedIndex!==null&&remaining.length){setRemainingDice(remaining);setDie(null);setSelectedDieIndex(null);setMessage('Move completed. Choose your remaining die ('+remaining.join(' or ')+') for another legal move.');return}
+    setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null)
     const bonus=value===6||captured
     const nextTurn=bonus?player:(player+1)%4
     setTurn(nextTurn)
     setMessage(captured?'Capture! A rival token returns to base. '+(bonus?'Bonus turn!':'Next player: '+players[nextTurn].name):bonus?'Six! You earned another turn.':'Next turn: '+players[nextTurn].name)
   }
+  function selectDie(index:number) { if(paused||winner!==null||mode==='cpu'||!remainingDice.length)return;const value=remainingDice[index];if(value===undefined)return;setSelectedDieIndex(index);setDie(value);setMessage('Selected '+value+'. Tap one of the highlighted tokens.') }
+  function useDiceTotal() { if(paused||winner!==null||mode==='cpu'||remainingDice.length<2)return;const total=remainingDice.reduce((a,b)=>a+b,0);setSelectedDieIndex(-2);setDie(total);setMessage('Combined move selected: '+remainingDice.join(' + ')+' = '+total+'. Tap a highlighted token if the full move is legal.') }
   function chooseToken(index:number) { if(die===null||!possible.includes(index)||paused||(mode==='cpu'&&turn!==0))return;moveToken(turn,index,die) }
-  function passTurn() { if(die===null||possible.length||winner!==null)return;setDie(null);setDiceValues([]);setTurn(v=>(v+1)%4);setMessage('No legal move. Turn passed.') }
+  function passTurn() { if(winner!==null)return;if(die!==null&&possible.length)return;if(remainingDice.length){setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setTurn(v=>(v+1)%4);setMessage('No legal move remains. Turn passed.')} }
 
   useEffect(()=>{
     if(mode!=='cpu'||turn===0||die!==null||winner!==null||paused)return
@@ -108,7 +114,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   },[mode,turn,die,winner,paused,tokens,diceMode])
 
   return <section className="ent-dedicated-game ludo-experience">
-    <header className="game-topbar"><button className="game-icon-button" onClick={onBack} aria-label="Back to game library"><ArrowLeft/></button><div className="game-top-title"><span>BOARD CLASSIC · ADEVERSE ARENA</span><strong>Ludo &amp; Whot! Championship</strong><small>{mode==='cpu'?'You vs 3 CPU rivals':'Local pass-and-play'} · Classic Ludo</small></div><div className="ludo-dice-mode" role="group" aria-label="Dice mode"><button className={diceMode==='double'?'active':''} onClick={()=>{setDiceMode('double');setDie(null);setDiceValues([])}}>DOUBLE DICE</button><button className={diceMode==='single'?'active':''} onClick={()=>{setDiceMode('single');setDie(null);setDiceValues([])}}>SINGLE DICE</button></div><div className="game-top-actions"><button className="game-icon-button" onClick={()=>setRules(true)} aria-label="Rules"><BookOpen/></button><button className="game-icon-button" onClick={()=>setChat(v=>!v)} aria-label="Quick reactions"><MessageCircle/></button><button className="game-icon-button" onClick={()=>setSound(v=>!v)} aria-label="Toggle sound">{sound?<Volume2/>:<VolumeX/>}</button><button className="game-icon-button" onClick={()=>setPaused(v=>!v)} aria-label="Pause">{paused?<Play/>:<Pause/>}</button></div></header>
+    <header className="game-topbar"><button className="game-icon-button" onClick={onBack} aria-label="Back to game library"><ArrowLeft/></button><div className="game-top-title"><span>BOARD CLASSIC · ADEVERSE ARENA</span><strong>Ludo &amp; Whot! Championship</strong><small>{mode==='cpu'?'You vs 3 CPU rivals':'Local pass-and-play'} · Classic Ludo</small></div><div className="ludo-dice-mode" role="group" aria-label="Dice mode"><button className={diceMode==='double'?'active':''} onClick={()=>{setDiceMode('double');setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([])}}>DOUBLE DICE</button><button className={diceMode==='single'?'active':''} onClick={()=>{setDiceMode('single');setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([])}}>SINGLE DICE</button></div><div className="game-top-actions"><button className="game-icon-button" onClick={()=>setRules(true)} aria-label="Rules"><BookOpen/></button><button className="game-icon-button" onClick={()=>setChat(v=>!v)} aria-label="Quick reactions"><MessageCircle/></button><button className="game-icon-button" onClick={()=>setSound(v=>!v)} aria-label="Toggle sound">{sound?<Volume2/>:<VolumeX/>}</button><button className="game-icon-button" onClick={()=>setPaused(v=>!v)} aria-label="Pause">{paused?<Play/>:<Pause/>}</button></div></header>
     <div className="game-score-strip"><span className="game-live-dot"/> <b>{winner!==null?'MATCH COMPLETE':paused?'PAUSED':'LIVE MATCH'}</b><span>ROUND {Math.max(1,Math.floor(tokens.flat().filter(v=>v>=0).length/2)+1)}</span><span className="game-turn-label" style={{'--turn-colour':players[turn].colour} as any}>{players[turn].name.toUpperCase()}'S TURN</span></div>
     <div className="ludo-stage">
       <div className="ludo-player-pod pod-green" style={{'--pod-colour':players[3].colour} as any}><span className="ludo-avatar">{players[3].avatar}</span><span><b>{players[3].name}</b><small>{4-homeCounts[3]} tokens out</small></span><i>{homeCounts[3]}/4</i></div>
@@ -124,12 +130,12 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
           <path d="M300 240 L360 300 L300 300 Z" fill={players[2].colour}/><path d="M360 300 L300 360 L300 300 Z" fill={players[1].colour}/><path d="M300 360 L240 300 L300 300 Z" fill={players[0].colour}/><path d="M240 300 L300 240 L300 300 Z" fill={players[3].colour}/>
           {tokens.map((row,player)=>row.map((progress,index)=>{const {cx,cy}=tokenPosition(player,progress,index);const active=player===turn&&die!==null&&possible.includes(index)&&mode!=='cpu'||player===turn&&die!==null&&possible.includes(index)&&mode==='local';return <g key={player+'-'+index} className={active?'ludo-token-ready':'ludo-token'} onClick={()=>chooseToken(index)} role="button" aria-label={players[player].name+' token '+(index+1)}><circle cx={cx} cy={cy} r="15" fill={players[player].colour} stroke="#fff" strokeWidth="4"/><circle cx={cx-4} cy={cy-4} r="4" fill="#fff" opacity=".65"/>{active&&<circle cx={cx} cy={cy} r="21" fill="none" stroke={players[player].colour} strokeWidth="3" strokeDasharray="5 4"/>}</g>}))}
         </svg>
-        <div className={'ludo-centre-dice '+(diceRolling?'rolling':'')} aria-live="polite">{(diceValues.length?diceValues:Array.from({length:diceMode==='double'?2:1},()=>0)).map((v,i)=><span key={i} className="ludo-die-face">{v||'⚄'}</span>)}</div>
+        <div className={'ludo-centre-dice '+(diceRolling?'rolling':'')} aria-live="polite">{(diceValues.length?diceValues:Array.from({length:diceMode==='double'?2:1},()=>0)).map((v,i)=><button type="button" key={i} className={'ludo-die-face '+(selectedDieIndex===i?'selected':'')} onClick={()=>selectDie(i)} disabled={!remainingDice.length||mode==='cpu'||paused}>{v||'⚄'}</button>)}</div>
       </div>
       <div className="ludo-player-pod pod-blue" style={{'--pod-colour':players[1].colour} as any}><span className="ludo-avatar">{players[1].avatar}</span><span><b>{players[1].name}</b><small>{4-homeCounts[1]} tokens out</small></span><i>{homeCounts[1]}/4</i></div>
       <div className="ludo-player-pod pod-red" style={{'--pod-colour':players[0].colour} as any}><span className="ludo-avatar">🙂</span><span><b>You</b><small>{4-homeCounts[0]} tokens out</small></span><i>{homeCounts[0]}/4</i></div>
     </div>
-    <div className="ludo-action-tray"><div className="ludo-turn-copy"><span>YOUR MOVE</span><strong>{mode==='cpu'&&turn!==0?'Opponent thinking…':winner!==null?'Champion crowned':players[turn].name+' to play'}</strong><small>{message}</small></div><button className={'ludo-dice '+(die===null?'dice-ready':'')} onClick={die===null?roll:passTurn} disabled={paused||winner!==null||(mode==='cpu'&&turn!==0)||die!==null&&possible.length>0} aria-label={die===null?'Roll dice':'Pass turn'}>{die===null?'TAP TO ROLL':die}</button><button className="game-secondary-button" onClick={reset}><RotateCcw size={16}/> New game</button></div>
+    <div className="ludo-action-tray"><div className="ludo-turn-copy"><span>YOUR MOVE</span><strong>{mode==='cpu'&&turn!==0?'Opponent thinking…':winner!==null?'Champion crowned':players[turn].name+' to play'}</strong><small>{message}</small></div><div className="ludo-dice-actions">{die===null?<button className="ludo-dice dice-ready" onClick={remainingDice.length?passTurn:roll} disabled={paused||winner!==null||(mode==='cpu'&&turn!==0)}>{remainingDice.length?'PASS TURN':'ROLL DICE'}</button>:<button className="ludo-dice" disabled>{die}</button>}{remainingDice.length>1&&mode==='local'&&<button className="game-secondary-button" onClick={useDiceTotal} disabled={die!==null}>Use total ({remainingDice.reduce((a,b)=>a+b,0)})</button>}</div><button className="game-secondary-button" onClick={reset}><RotateCcw size={16}/> New game</button></div>
     <div className="ludo-mode-row"><button className={mode==='cpu'?'selected':''} onClick={()=>{setMode('cpu');reset()}}>🤖 Computer rivals</button><button className={mode==='local'?'selected':''} onClick={()=>{setMode('local');reset()}}>👥 Pass & play</button><span>CPU opponents are simulated locally. Online matchmaking is not connected yet.</span></div>
     {chat&&<div className="game-reaction-tray">{['👏','😂','😮','🔥','😎','💀'].map(e=><button key={e} onClick={()=>{setReaction(e);setChat(false);window.setTimeout(()=>setReaction(''),1600)}}>{e}</button>)}</div>}
     {reaction&&<div className="game-reaction-pop">{reaction}</div>}
