@@ -4,6 +4,7 @@ import TwentyFortyEight from './TwentyFortyEight'
 import TetrisArena from './TetrisArena'
 import SudokuStudio from './SudokuStudio'
 import SpeedTapArena from './SpeedTapArena'
+import StarDefender from './StarDefender'
 
 export default function GameExperience({ name, onBack, onSpeak }: { name:string; onBack:()=>void; onSpeak?:(line:string)=>void }) {
   if (name === 'Ludo Kingdom') return <LudoKingdom onBack={onBack} onSpeak={onSpeak}/>
@@ -12,5 +13,6 @@ export default function GameExperience({ name, onBack, onSpeak }: { name:string;
   if (name === 'Tetris') return <TetrisArena onBack={onBack}/>
   if (name === 'Sudoku') return <SudokuStudio onBack={onBack}/>
   if (name === 'Speed Tap') return <SpeedTapArena onBack={onBack}/>
+  if (name === 'Star Defender') return <StarDefender onBack={onBack}/>
   return null
 }
