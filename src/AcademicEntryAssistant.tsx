@@ -6,7 +6,7 @@ import './academic-entry-assistant.css'
 
 type Props={section?:string}
 export default function AcademicEntryAssistant({section='Academic Director Office'}:Props){
- const [open,setOpen]=useState(false),[prompt,setPrompt]=useState(''),[answer,setAnswer]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
+ const [open,setOpen]=useState(false),[prompt,setPrompt]=useState(''),[answer,setAnswer]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[conversationId,setConversationId]=useState<string|null>(null)
  const target=useRef<HTMLInputElement|HTMLTextAreaElement|null>(null)
  useEffect(()=>{
   const remember=(event:FocusEvent)=>{const el=event.target;if(!(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement))return;if(el.closest('.academic-entry-assistant'))return;if(el.disabled||el.readOnly||el.type==='file'||el.type==='button'||el.type==='submit')return;target.current=el}
@@ -30,11 +30,11 @@ export default function AcademicEntryAssistant({section='Academic Director Offic
    const {data,error}=await supabase.auth.getSession(),token=data.session?.access_token
    if(error||!token)throw new Error('Your session has expired. Sign in again.')
    const message='You are the embedded Academic Entry Writer for U25 Microbiology. The user is drafting an entry in the Academic Director Office. Follow their prompt and produce polished, directly usable text for the focused field. Preserve all supplied facts. Never invent names, dates, attendance, decisions, approvals, marks or outcomes. If facts are missing, use clear [TO BE CONFIRMED] placeholders or ask one concise question. Return the draft only unless a brief clarification is essential.\n\nUSER REQUEST:\n'+prompt.trim()+'\n\nFORM CONTEXT:\n'+context()
-   const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/adeverse-ai`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({assistant_key:'academic',message})})
+   const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/adeverse-ai`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({assistant_key:'academic',conversation_id:conversationId,message})})
    if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload?.error||`AI request failed (${response.status}).`)}
    if(!response.body)throw new Error('AI response stream is unavailable.')
    const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',result='',done=false
-   while(true){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop()||'';for(const line of lines){if(!line.trim())continue;const packet=JSON.parse(line);if(packet.type==='delta'&&typeof packet.text==='string'){result+=packet.text;setAnswer(result)}if(packet.type==='done'){done=true;if(typeof packet.answer==='string')result=packet.answer}if(packet.type==='error')throw new Error(packet.error||'AI response failed.')}}
+   while(true){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop()||'';for(const line of lines){if(!line.trim())continue;const packet=JSON.parse(line);if(packet.type==='start'&&typeof packet.conversation_id==='string')setConversationId(packet.conversation_id);if(packet.type==='delta'&&typeof packet.text==='string'){result+=packet.text;setAnswer(result)}if(packet.type==='done'){done=true;if(typeof packet.answer==='string')result=packet.answer}if(packet.type==='error')throw new Error(packet.error||'AI response failed.')}}
    if(!done)throw new Error('The AI response ended unexpectedly. Please retry.')
    setAnswer(result)
   }catch(error){setNotice(error instanceof Error?error.message:'Could not generate the entry.')}
@@ -56,7 +56,7 @@ export default function AcademicEntryAssistant({section='Academic Director Offic
   <button className="academic-entry-launch" type="button" onClick={()=>setOpen(v=>!v)}><Sparkles size={17}/><span>AI entry writer</span></button>
   {open&&<section className="academic-entry-panel" aria-label="Academic AI entry writer">
    <header><div><Bot size={19}/><span><b>Academic AI Writer</b><small>Draft directly into your forms</small></span></div><button type="button" onClick={()=>setOpen(false)} aria-label="Close AI writer"><X size={17}/></button></header>
-   <form onSubmit={generate}><textarea rows={3} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Tell the AI what you want written. Example: Draft a professional meeting summary from these notes…"/><button type="submit" disabled={busy||!prompt.trim()}>{busy?<LoaderCircle size={16}/>:<Send size={16}/>} Generate draft</button></form>
+   <form onSubmit={generate}><textarea rows={3} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Tell the AI what you want written. Example: Draft a professional meeting summary from these notes…" maxLength={6500}/><button type="submit" disabled={busy||!prompt.trim()}>{busy?<LoaderCircle size={16}/>:<Send size={16}/>} Generate draft</button></form>
    {busy&&!answer&&<div className="academic-entry-wait"><LoaderCircle size={15}/> Preparing your draft…</div>}
    {answer&&<div className="academic-entry-result"><label>GENERATED DRAFT</label><p>{answer}</p><button type="button" onClick={insert}><Check size={16}/> Insert into selected field</button></div>}
    {notice&&<small className="academic-entry-notice" role="status">{notice}</small>}
