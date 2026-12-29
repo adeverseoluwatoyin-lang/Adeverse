@@ -7,7 +7,8 @@ import './adeverse-ai.css'
 type Assistant = { key: string; label: string; description: string }
 type Conversation = { id: string; title: string; assistant_key: string; updated_at: string }
 type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
-type Companion = { id: string; display_name: string; companion_type: 'friend' | 'girlfriend'; relationship_stage: string }\n
+type Companion = { id: string; display_name: string; companion_type: 'friend' | 'girlfriend'; relationship_stage: string }
+
 function renderPlainAnswer(value:string) {
   const inline=(line:string):ReactNode[]=>{
     const parts=line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\`[^\`]+\`)/g)
