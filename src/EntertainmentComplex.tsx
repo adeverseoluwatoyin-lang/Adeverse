@@ -238,7 +238,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const gameIcons:Record<string,string> = {'Pattern Rush':'🧠','Tic-Tac-Toe':'⭕','Number Sprint':'✖️','Grammar Quest':'📚','Word Bakery':'🍪','Neon Lane Dash':'⚡','Spelling Showdown':'✍️','Word Scramble':'🔤','Snake Classic':'🐍','Memory Match':'🃏','Connect Four':'🔴','Penalty Shootout':'⚽','Checkers':'♟️','Pong Arena':'🏓','Breakout Blitz':'🧱','Ludo Kingdom':'🎲','Racing Championship':'🏎️','Basketball Shootout':'🏀','Football Penalty League':'🥅','Whot':'🃏','2048':'🔢','Tetris':'🧱','Sudoku':'🔢','Speed Tap':'⚡','Star Defender':'🚀','Chess Master':'♟️'}
   const launchGame = (name:string) => {
     setRecentGames(old=>{const next=[name,...old.filter(item=>item!==name)].slice(0,8);try{localStorage.setItem('adeverse-game-recent',JSON.stringify(next))}catch{};return next})
-    if(name==='Ludo Kingdom'||name==='Whot'||name==='2048'||name==='Tetris'||name==='Sudoku'||name==='Speed Tap'||name==='Star Defender'||name==='Chess Master'){setFocusedGame(null);setActiveGame(name);return}
+    if(name==='Ludo Kingdom'||name==='Whot'||name==='2048'||name==='Tetris'||name==='Sudoku'||name==='Speed Tap'||name==='Star Defender'||name==='Chess Master'||name==='Penalty Shootout'||name==='Basketball Shootout'||name==='Football Penalty League'){setFocusedGame(null);setActiveGame(name);return}
     setFocusedGame(name)
   }
   function recordBrainResult(name:string,score:number,max:number){const result={score,max,completedAt:new Date().toISOString()};setBrainResults(old=>{const previous=old[name];const next={...old,[name]:!previous||score/max>=previous.score/previous.max?result:previous};localStorage.setItem('adeverse-brain-results',JSON.stringify(next));return next})}
