@@ -240,6 +240,13 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Spoken reactions cover Pattern Rush, Tic-Tac-Toe, Number Sprint feedback, Grammar Quest feedback, and Neon Lane Dash run endings.
 - This first release uses local text-to-speech; it requires no API key and sends no gameplay data to a voice provider.
 - Online multiplayer voice chat and cloud/AI-generated live commentary remain separate future milestones. Browser speech support and available voices vary by device.
+### Game Library mobile launch and level progression
+- The 16 playable titles are presented as compact, phone-style app icons rather than long white catalogue buttons.
+- Each launcher scrolls directly to its corresponding playable game card, including the three games inside the Arcade Expansion.
+- Launcher tiles, favourite controls and filter chips use the active ADEVERSE theme instead of hard-coded white surfaces.
+- Pattern Rush is an endless progressive sequence challenge, not a single fixed level: every correctly repeated sequence advances the level and adds another tile. The HUD now explicitly shows the current level and personal-best levels.
+- The 27 genre labels remain discovery categories; they are not falsely presented as 27 completed playable games.
+
 ### Arcade voice reactions — second release
 - Connected the optional game commentator to Pong Arena, Breakout Blitz and Ludo Kingdom.
 - Pong speaks at match start, player scoring moments and missed-ball endings.
