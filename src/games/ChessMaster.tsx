@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, RotateCcw, Crown, Bot, Users, Lightbulb } from 'lucide-react'
 import './chess-master.css'
 
@@ -63,6 +63,7 @@ function legalMoves(board:(Piece|null)[],side:Side):Move[]{
 }
 function material(board:(Piece|null)[]){const v:Record<Kind,number>={P:1,N:3,B:3,R:5,Q:9,K:0};return board.reduce((s,p)=>s+(p?(p.side==='w'?1:-1)*v[p.kind]:0),0)}
 export default function ChessMaster({onBack}:{onBack:()=>void}){
+  const cpuTimer=useRef<number|null>(null)
   const [board,setBoard]=useState<(Piece|null)[]>(initialBoard)
   const [turn,setTurn]=useState<Side>('w')
   const [selected,setSelected]=useState<number|null>(null)
@@ -102,12 +103,13 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     if(!remaining.length){setFinished(true);setNotice(inCheck(move.board,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
     else setNotice(inCheck(move.board,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
   }
+  useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current)},[])
   function chooseSquare(index:number){
     if(finished||(mode==='cpu'&&turn==='b'))return
-    if(selected!==null){const move=moves.find(m=>m.to===index);if(move){playMove(move);if(mode==='cpu'){const resulting=move.board;window.setTimeout(()=>cpuMove(resulting,'b'),380)}return}}
+    if(selected!==null){const move=moves.find(m=>m.to===index);if(move){playMove(move);if(mode==='cpu'){const resulting=move.board;if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(resulting,'b'),380)}return}}
     if(board[index]?.side===turn)setSelected(index);else setSelected(null)
   }
-  function reset(){setBoard(initialBoard());setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
+  function reset(){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=null;setBoard(initialBoard());setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
   const capturedWhite=initialBoard().filter(p=>p?.side==='w').length-board.filter(p=>p?.side==='w').length
   const capturedBlack=initialBoard().filter(p=>p?.side==='b').length-board.filter(p=>p?.side==='b').length
   return <section className="chess-master">

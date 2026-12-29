@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Volume2, VolumeX, MessageCircle, BookOpen, Pause, Play, RotateCcw } from 'lucide-react'
 
 type Player = { name: string; colour: string; start: number; key: string; avatar: string }
@@ -41,6 +41,8 @@ function legalMoves(row:number[], roll:number) { return row.map((p,i)=>({p,i})).
 
 export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSpeak?:(line:string)=>void }) {
   const [mode,setMode] = useState<'cpu'|'local'>('cpu')
+  const cpuTimer = useRef<number | null>(null)
+  const cpuMoveTimer = useRef<number | null>(null)
   const [tokens,setTokens] = useState<number[][]>([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]])
   const [turn,setTurn] = useState(0)
   const [die,setDie] = useState<number|null>(null)
@@ -64,7 +66,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
     if(!sound) return
     try { const Ctx = window.AudioContext || (window as any).webkitAudioContext; const ctx = new Ctx(); const osc=ctx.createOscillator(); const gain=ctx.createGain(); osc.frequency.value=frequency; gain.gain.value=.035; osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.stop(ctx.currentTime+.1);osc.onended=()=>ctx.close() } catch {}
   }
-  function reset() { setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([]);setBonusTurnEarned(false);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
+  function reset() { if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);if(cpuMoveTimer.current!==null)window.clearTimeout(cpuMoveTimer.current);setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([]);setBonusTurnEarned(false);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
   function roll() {
     if(paused||winner!==null||die!==null||(mode==='cpu'&&turn!==0)) return
     const values=Array.from({length:diceMode==='double'?2:1},()=>Math.floor(Math.random()*6)+1)
@@ -123,9 +125,10 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
         return score(b)-score(a)
       })[0]
       setSelectedDieIndex(dieIndex);setDie(value)
-      window.setTimeout(()=>moveToken(turn,selected,value,dieIndex),450)
+      cpuMoveTimer.current=window.setTimeout(()=>moveToken(turn,selected,value,dieIndex),450)
     },remainingDice.length?500:750)
-    return ()=>window.clearTimeout(timer)
+    cpuTimer.current=timer
+    return ()=>{window.clearTimeout(timer);if(cpuMoveTimer.current!==null)window.clearTimeout(cpuMoveTimer.current)}
   },[mode,turn,die,winner,paused,tokens,diceMode,remainingDice])
 
   return <section className="ent-dedicated-game ludo-experience">
