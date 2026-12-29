@@ -10,6 +10,8 @@ import * as QRCode from 'qrcode'
 import html2canvas from 'html2canvas'
 import { downloadAndroidScreenPages } from './lib/androidScreenPng'
 import AcademicOfficeAI from './AcademicOfficeAI'
+import AcademicEntryAssistant from './AcademicEntryAssistant'
+import { downloadSinglePng } from './lib/downloadSinglePng'
 import { loadAcademicLogo, saveAcademicLogo } from './lib/academicBranding'
 
 type Letter = { date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
@@ -81,7 +83,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
     try{
       const fullHeight=Math.max(node.scrollHeight,node.getBoundingClientRect().height);const documentCanvas=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,windowWidth:node.scrollWidth,windowHeight:fullHeight,height:fullHeight,scrollX:0,scrollY:0})
       const filename=tab==='letter'?'U25-Academic-Team-Letter-android-screen.png':'U25-Tutorial-Timetable-android-screen.png'
-      await downloadAndroidScreenPages(documentCanvas,filename)
+      await downloadSinglePng(documentCanvas,filename)
       setMessage('PNG downloaded from the same live document layout used for the PDF preview.')
     }catch(error){setMessage('PNG export failed: '+(error instanceof Error?error.message:'Unable to render the document.'))}
   }
@@ -145,6 +147,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
           {tab==='letter'?<div className="u25-letter-footer"><div className="u25-footer-art">{u25Logo?<img src={u25Logo} alt="Uploaded U25 Microbiology logo"/>:<span>U25</span>}</div><div className="u25-footer-copy"><strong>{templateSettings.footerTitle}</strong><i></i><b>{templateSettings.footerName}</b><em>{templateSettings.footerRole}</em></div><div className="u25-footer-science">{abuLogo?<img src={abuLogo} alt="Uploaded ABU logo"/>:<span>ABU</span>}<small>{templateSettings.footerTagline}</small></div></div>:<div className="paper-footer"><div className="paper-footer-logos"><div>{u25Logo?<img src={u25Logo}/>:<b>U25</b>}</div><strong>U25 MICROBIOLOGY · ACADEMIC TEAM<br/><span>AHMADU BELLO UNIVERSITY, ZARIA</span></strong><div>{abuLogo?<img src={abuLogo}/>:<b>ABU</b>}</div></div></div>}
         </article><p className="academic-preview-note">Formal letters use your editable letterhead wording, colour palette and signature area. Changes are saved automatically on this device.</p></section>
       </div>
+      <AcademicEntryAssistant section="Formal letter and tutorial timetable"/>
     </div>
   </div>
 }
@@ -311,7 +314,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
  const heading=nav.find(n=>n[0]===section)
  if(section==='documents') return <DocumentStudio onClose={()=>setSection('overview')}/>
   if(section==='templates') return <AcademicTemplateCentre onBack={()=>setSection('overview')}/>
-  if(section==='tutors') return <div className="academic-overlay" role="dialog" aria-modal="true" aria-label="Academic Director Office — Tutor Allocation"><div className="academic-workspace academic-command"><TutorAllocation onBack={()=>setSection('overview')}/></div></div>
+  if(section==='tutors') return <div className="academic-overlay" role="dialog" aria-modal="true" aria-label="Academic Director Office — Tutor Allocation"><div className="academic-workspace academic-command"><TutorAllocation onBack={()=>setSection('overview')}/><AcademicEntryAssistant section="Tutor allocation and scheduling"/></div></div>
  return <div className="academic-overlay" role="dialog" aria-modal="true" aria-label="Academic Director Office">
   <div className="academic-workspace academic-command">
    <header className="academic-top"><button onClick={onClose} className="academic-back"><ArrowLeft size={17}/> Back to ADEVERSE</button><div className="academic-brand"><GraduationCap size={22}/><div><strong>ACADEMIC DIRECTOR'S OFFICE</strong><small>U25 MICROBIOLOGY · AHMADU BELLO UNIVERSITY, ZARIA</small></div></div><button className="academic-close" onClick={onClose}><X size={18}/></button></header>
@@ -345,6 +348,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
      {editingRecord&&<div className="academic-inline-notice" role="status"><span>Editing {editingRecord.type} record.</span><button onClick={cancelRecordEdit}>Cancel editing</button></div>}{notice&&<div className="academic-inline-notice" role="status">{notice}<button onClick={()=>setNotice('')}>Dismiss</button></div>}
     </main>
    </div>
+   <AcademicEntryAssistant section={heading?.[1]||String(section)}/>
   </div>
  </div>
 }
