@@ -13,11 +13,14 @@ export default function StarDefender({onBack}:{onBack:()=>void}){
  const [hud,setHud]=useState<Hud>({score:0,lives:3,wave:1})
  const [best,setBest]=useState(()=>{try{return Number(localStorage.getItem('adeverse-star-defender-best')||0)}catch{return 0}})
  const [muted,setMuted]=useState(true)
+ const mutedRef=useRef(true)
+ const waveRef=useRef(1)
+ const resetGame=useRef<(()=>void)|null>(null)
  const audio=useRef<AudioContext|null>(null)
  function changeMode(next:Mode){modeRef.current=next;setMode(next)}
- function start(){setHud({score:0,lives:3,wave:1});keys.current={};changeMode('running')}
+ function start(){setHud({score:0,lives:3,wave:1});keys.current={};resetGame.current?.();changeMode('running')}
  function pause(){if(modeRef.current==='running')changeMode('paused');else if(modeRef.current==='paused')changeMode('running')}
- function sound(frequency:number){if(muted)return;try{const Ctx=window.AudioContext||(window as any).webkitAudioContext;if(!audio.current)audio.current=new Ctx();const ctx=audio.current;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=frequency;gain.gain.setValueAtTime(.045,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.1)}catch{}}
+ function sound(frequency:number){if(mutedRef.current)return;try{const Ctx=window.AudioContext||(window as any).webkitAudioContext;if(!audio.current)audio.current=new Ctx();const ctx=audio.current;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=frequency;gain.gain.setValueAtTime(.045,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.1)}catch{}}
  useEffect(()=>{
   const canvas=canvasRef.current;if(!canvas)return
   const ctx=canvas.getContext('2d');if(!ctx)return
@@ -28,6 +31,7 @@ export default function StarDefender({onBack}:{onBack:()=>void}){
   const stars=Array.from({length:75},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,a:Math.random()*.55+.2}))
   const spawn=(wave:number)=>{invaders=[];for(let r=0;r<Math.min(3+Math.floor((wave-1)/2),5);r++)for(let c=0;c<8;c++)invaders.push({x:55+c*52,y:75+r*42,alive:true});enemySpeed=34+wave*5;direction=1}
   spawn(1)
+  resetGame.current=()=>{player.x=W/2;bullets=[];enemyShots=[];waveRef.current=1;spawn(1);direction=1;fireClock=0;enemyFireClock=0}
   const keydown=(e:KeyboardEvent)=>{if(['ArrowLeft','ArrowRight',' ','a','d','A','D'].includes(e.key))e.preventDefault();keys.current[e.key.toLowerCase()]=true;if(e.key==='Escape')pause()}
   const keyup=(e:KeyboardEvent)=>{keys.current[e.key.toLowerCase()]=false}
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup)
@@ -55,16 +59,16 @@ export default function StarDefender({onBack}:{onBack:()=>void}){
     let edge=false
     invaders.forEach(e=>{if(e.alive){e.x+=direction*enemySpeed*dt;if(e.x>W-25||e.x<25)edge=true}})
     if(edge){direction*=-1;invaders.forEach(e=>{if(e.alive)e.y+=13})}
-    if(enemyFireClock<=0){const alive=invaders.filter(e=>e.alive);if(alive.length){const shooter=alive[Math.floor(Math.random()*alive.length)];enemyShots.push({x:shooter.x,y:shooter.y+12,vy:190+hud.wave*10})}enemyFireClock=Math.max(.35,1.25-hud.wave*.05)}
+    if(enemyFireClock<=0){const alive=invaders.filter(e=>e.alive);if(alive.length){const shooter=alive[Math.floor(Math.random()*alive.length)];enemyShots.push({x:shooter.x,y:shooter.y+12,vy:190+waveRef.current*10})}enemyFireClock=Math.max(.35,1.25-waveRef.current*.05)}
     bullets.forEach(b=>{const target=invaders.find(e=>e.alive&&Math.abs(e.x-b.x)<17&&Math.abs(e.y-b.y)<15);if(target){target.alive=false;b.y=-100;setHud(old=>({...old,score:old.score+10}));sound(280)}})
     if(invaders.some(e=>e.alive&&e.y>player.y-35)){setHud(old=>{const lives=Math.max(0,old.lives-1);if(lives===0){changeMode('over');setBest(prev=>{const value=Math.max(prev,old.score);try{localStorage.setItem('adeverse-star-defender-best',String(value))}catch{};return value})}else{invaders.forEach(e=>{if(e.alive)e.y=Math.min(e.y,H-100)})}return {...old,lives}})}
-    if(invaders.length&&invaders.every(e=>!e.alive)){const next=hud.wave+1;spawn(next);enemyShots=[];setHud(old=>({...old,wave:next,score:old.score+100}))}
+    if(invaders.length&&invaders.every(e=>!e.alive)){const next=waveRef.current+1;waveRef.current=next;spawn(next);enemyShots=[];setHud(old=>({...old,wave:next,score:old.score+100}))}
     hudClock+=dt;if(hudClock>.12){hudClock=0}
    }
    draw();raf=requestAnimationFrame(frame)
   }
   raf=requestAnimationFrame(frame)
-  return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup)}
+  return()=>{cancelAnimationFrame(raf);resetGame.current=null;window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup)}
  },[])
  const hold=(key:string,on:boolean)=>{keys.current[key]=on}
  const overlay=mode!=='running'
@@ -73,6 +77,6 @@ export default function StarDefender({onBack}:{onBack:()=>void}){
   <div className="stardefender-hud"><article><span>SCORE</span><b>{hud.score.toLocaleString()}</b></article><article><span>WAVE</span><b>{hud.wave}</b></article><article><span>HULL</span><b>{Array.from({length:3},(_,i)=><Heart key={i} size={15} fill={i<hud.lives?'currentColor':'none'} />)}</b></article><button onClick={pause} disabled={mode==='ready'||mode==='over'}>{mode==='paused'?<Play size={16}/>:<Pause size={16}/>}</button></div>
   <div className="stardefender-stage"><canvas ref={canvasRef} width="480" height="640" aria-label="Star Defender game field"/>{overlay&&<div className="stardefender-overlay"><div>{mode==='over'?<Trophy size={38}/>:<Crosshair size={38}/>}</div><span>{mode==='ready'?'DEFEND THE SECTOR':mode==='paused'?'MISSION PAUSED':'SHIP DESTROYED'}</span><h2>{mode==='ready'?'The stars need a defender.':mode==='paused'?'Take a breath.':'Mission complete.'}</h2><p>{mode==='ready'?'Pilot your ship, clear each wave and protect your hull.':mode==='paused'?'Your mission is frozen. Resume when ready.':'Your final score is '+hud.score.toLocaleString()+'. Re-enter the sector and beat your record.'}</p><button onClick={()=>mode==='paused'?changeMode('running'):start()}>{mode==='ready'?<Play size={16}/>:mode==='paused'?<Play size={16}/>:<RotateCcw size={16}/>} {mode==='ready'?'Start mission':mode==='paused'?'Resume mission':'Play again'}</button></div>}</div>
   <div className="stardefender-controls"><button onPointerDown={()=>hold('arrowleft',true)} onPointerUp={()=>hold('arrowleft',false)} onPointerLeave={()=>hold('arrowleft',false)} onPointerCancel={()=>hold('arrowleft',false)}>◀</button><button onPointerDown={()=>hold('arrowright',true)} onPointerUp={()=>hold('arrowright',false)} onPointerLeave={()=>hold('arrowright',false)} onPointerCancel={()=>hold('arrowright',false)}>▶</button><button className="fire" onPointerDown={()=>hold(' ',true)} onPointerUp={()=>hold(' ',false)} onPointerLeave={()=>hold(' ',false)} onPointerCancel={()=>hold(' ',false)}><Zap size={17}/> FIRE</button></div>
-  <footer className="stardefender-foot"><span><Shield size={14}/> Protect your hull</span><span><Sparkles size={14}/> Clear every wave</span><button onClick={()=>setMuted(v=>!v)}>{muted?'Sound off':'Sound on'}</button></footer>
+  <footer className="stardefender-foot"><span><Shield size={14}/> Protect your hull</span><span><Sparkles size={14}/> Clear every wave</span><button onClick={()=>setMuted(v=>{mutedRef.current=!v;return !v})}>{muted?'Sound off':'Sound on'}</button></footer>
  </section>
 }
