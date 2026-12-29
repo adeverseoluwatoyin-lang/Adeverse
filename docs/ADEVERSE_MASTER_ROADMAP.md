@@ -361,13 +361,7 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 ### Game Library — no-scroll launcher and individual session views (29 December 2026)
 - Reworked game discovery with compact genre shortcuts, a searchable launcher, favourites, and a device-local recently played strip. Players can jump directly to a title without browsing a long single-column list.
 - Every currently released browser title now opens in an isolated gameplay view. Legacy embedded game boards are filtered to the selected title, with a persistent return-to-library control; Ludo Kingdom, Whot and 2048 retain their dedicated game components.
-- This is an individual play view for each of the 21 previously released titles; it does not mean the 55 planned concepts have been implemented. Game sessions and recent history remain browser-local where supported.
-
-### Tetris Arena — dedicated puzzle release (29 December 2026)
-- Added a dedicated 10×20 Tetris playfield with seven tetromino shapes, rotation with wall-kick offsets, collision checks, soft drop, hard drop, automatic gravity, line clearing, score multipliers, progressive levels and game-over detection.
-- Added next-piece preview, pause/resume, restart, keyboard controls and touch-friendly directional/drop controls. Personal best is stored on the current device.
-- Registered Tetris as a playable title in the Game Library and Game Foundry. No online leaderboard, cloud save or multiplayer service is claimed.
-
+- All 23 currently released titles now have an individual launch destination: 18 legacy games use an isolated gameplay view, while Ludo Kingdom, Whot, 2048, Tetris and Sudoku use dedicated game components. The 54 planned concepts have not been implemented. Game sessions and recent history remain browser-local where supported.
 
 ### Tetris Arena — dedicated puzzle release (29 December 2026)
 - Added a dedicated 10×20 Tetris playfield with seven tetromino shapes, rotation with wall-kick offsets, collision checks, soft drop, hard drop, automatic gravity, line clearing, score multipliers, progressive levels and game-over detection.
