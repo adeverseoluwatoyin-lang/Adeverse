@@ -34,3 +34,11 @@
 .ai-clear-history{margin-top:15px;border-color:#e8797955;background:#e8797910;color:#e87979}
 .ai-main{position:relative}
 @media(max-width:760px){.ai-privacy-panel{inset:8px;width:calc(100% - 16px);max-height:calc(100% - 16px)}}
+
+.ai-answer-content{display:flex;flex-direction:column;gap:9px;min-width:0}
+.ai-answer-content p{margin:0;white-space:pre-wrap;line-height:1.72;overflow-wrap:anywhere}
+.ai-answer-content h4{margin:7px 0 0;font-size:14px;font-weight:750;color:var(--ai-text,#f4f7fb)}
+.ai-answer-content ul{margin:0;padding-left:22px;display:grid;gap:6px}
+.ai-answer-content li{padding-left:3px;line-height:1.65}
+.ai-answer-content code{padding:2px 5px;border-radius:5px;background:rgba(127,145,170,.16);font-size:.92em;overflow-wrap:anywhere}
+.ai-answer-content strong{font-weight:750;color:inherit}
