@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Film, Plus, Search, Star, Trash2, Clapperboard, PlayCircle, CheckCircle2 } from 'lucide-react'
 import './cinema-centre.css'
 type FilmItem={id:string;title:string;genre:string;year:string;status:'Watchlist'|'Watching'|'Watched';rating:number;notes:string;addedAt:string}
@@ -9,7 +10,7 @@ export default function CinemaCentre({onOpenVideo}:{onOpenVideo:()=>void}){
  useEffect(()=>{try{localStorage.setItem('adeverse-cinema-library',JSON.stringify(items))}catch{}},[items])
  const shown=useMemo(()=>items.filter(x=>(filter==='All'||x.status===filter)&&[x.title,x.genre,x.year].join(' ').toLowerCase().includes(query.toLowerCase())),[items,filter,query])
  const watching=items.filter(x=>x.status==='Watching').length,watched=items.filter(x=>x.status==='Watched').length
- function add(e:React.FormEvent){e.preventDefault();if(!title.trim())return;setItems(old=>[{id:crypto.randomUUID(),title:title.trim(),genre,year:year.trim(),status:'Watchlist',rating:0,notes:'',addedAt:new Date().toISOString()},...old]);setTitle('');setYear('')}
+ function add(e:FormEvent){e.preventDefault();if(!title.trim())return;setItems(old=>[{id:crypto.randomUUID(),title:title.trim(),genre,year:year.trim(),status:'Watchlist',rating:0,notes:'',addedAt:new Date().toISOString()},...old]);setTitle('');setYear('')}
  function patch(id:string,changes:Partial<FilmItem>){setItems(old=>old.map(x=>x.id===id?{...x,...changes}:x))}
  return <section className="cinema-centre">
   <header className="cinema-hero"><div><span>ADEVERSE · FILM & SCREEN ENTERTAINMENT</span><h1>Your Cinema Journal</h1><p>Build a personal watchlist, track what you are watching and keep ratings and notes for films you have completed.</p></div><Film size={48}/></header>
