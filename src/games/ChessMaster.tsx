@@ -77,6 +77,16 @@ function updatedCastlingRights(rights:CastlingRights,board:(Piece|null)[],move:M
 }
 function positionKey(board:(Piece|null)[],turn:Side,rights:CastlingRights,ep:number|null){return board.map(p=>p?`${p.side}${p.kind}`:'--').join('')+`|${turn}|${rights.wk?'K':''}${rights.wq?'Q':''}${rights.bk?'k':''}${rights.bq?'q':''}|${ep??'-'}`}
 function material(board:(Piece|null)[]){const v:Record<Kind,number>={P:1,N:3,B:3,R:5,Q:9,K:0};return board.reduce((s,p)=>s+(p?(p.side==='w'?1:-1)*v[p.kind]:0),0)}
+function insufficientMaterial(board:(Piece|null)[]):boolean{
+  const pieces=board.map((piece,square)=>({piece,square})).filter(item=>item.piece&&item.piece.kind!=='K') as {piece:Piece;square:number}[]
+  if(pieces.some(({piece})=>['P','R','Q'].includes(piece.kind)))return false
+  if(pieces.length<=1)return true
+  if(pieces.every(({piece})=>piece.kind==='B')){
+    const colours=pieces.map(({square})=>(Math.floor(square/8)+square%8)%2)
+    return colours.every(colour=>colour===colours[0])
+  }
+  return false
+}
 function searchPosition(board:(Piece|null)[],side:Side,rights:CastlingRights,ep:number|null,depth:number,alpha:number,beta:number):number{
   const moves=legalMoves(board,side,rights,ep)
   if(!moves.length)return inCheck(board,side)?(side==='w'?-10000-depth:10000+depth):0
@@ -111,11 +121,11 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
   const allMoves=useMemo(()=>legalMoves(board,turn,rights,enPassantTarget),[board,turn,rights,enPassantTarget])
   const check=inCheck(board,turn)
   const status=finished?(allMoves.length===0?(check?'Checkmate':'Stalemate'):'Game complete'):allMoves.length===0?(check?'Checkmate':'Stalemate'):check?'King in check':turn==='w'?'White to move':'Black to move'
-  function canContinue(next:(Piece|null)[],nextTurn:Side,nextRights:CastlingRights,nextEp:number|null,nextHalfmove:number){const key=positionKey(next,nextTurn,nextRights,nextEp),repetitions=positionHistoryRef.current.filter(item=>item===key).length;return legalMoves(next,nextTurn,nextRights,nextEp).length>0&&nextHalfmove<100&&repetitions<3}
+  function canContinue(next:(Piece|null)[],nextTurn:Side,nextRights:CastlingRights,nextEp:number|null,nextHalfmove:number){const key=positionKey(next,nextTurn,nextRights,nextEp),repetitions=positionHistoryRef.current.filter(item=>item===key).length;return legalMoves(next,nextTurn,nextRights,nextEp).length>0&&nextHalfmove<100&&repetitions<3&&!insufficientMaterial(next)}
   function finishOrContinue(next:(Piece|null)[],nextTurn:Side,notation:string,from:number,to:number,nextRights:CastlingRights,nextEp:number|null,resetHalfmove:boolean){
     const nextHalfmove=resetHalfmove?0:halfmoveClock+1;const nextKey=positionKey(next,nextTurn,nextRights,nextEp),nextPositions=[...positionHistoryRef.current,nextKey],repeated=nextPositions.filter(key=>key===nextKey).length>=3;positionHistoryRef.current=nextPositions;const remaining=legalMoves(next,nextTurn,nextRights,nextEp);setHalfmoveClock(nextHalfmove);setBoard(next);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([from,to]);setHistory(old=>[...old,notation].slice(-40))
     if(remaining.length===0){setFinished(true);setNotice(inCheck(next,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
-    else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else if(repeated){setFinished(true);setNotice('Draw by threefold repetition: the same position has occurred three times.')}else setNotice(inCheck(next,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
+    else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else if(repeated){setFinished(true);setNotice('Draw by threefold repetition: the same position has occurred three times.')}else if(insufficientMaterial(next)){setFinished(true);setNotice('Draw by insufficient material: neither side has enough material to checkmate.')}else setNotice(inCheck(next,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
   }
   function playMove(move:Move){
     const piece=board[move.from];if(!piece)return
@@ -150,7 +160,7 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     const nextTurn:Side=side==='w'?'b':'w',remaining=legalMoves(move.board,nextTurn,nextRights,nextEp)
     const capturedSquare=move.enPassantCapture??move.to;const nextHalfmove=p?.kind==='P'||!!current[capturedSquare]?0:currentHalfmove+1;const nextKey=positionKey(move.board,nextTurn,nextRights,nextEp),nextPositions=[...positionHistoryRef.current,nextKey],repeated=nextPositions.filter(key=>key===nextKey).length>=3;positionHistoryRef.current=nextPositions;setHalfmoveClock(nextHalfmove);setBoard(move.board);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([move.from,move.to]);setHistory(old=>[...old,notation].slice(-40))
     if(!remaining.length){setFinished(true);setNotice(inCheck(move.board,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
-    else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else if(repeated){setFinished(true);setNotice('Draw by threefold repetition: the same position has occurred three times.')}else setNotice(inCheck(move.board,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
+    else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else if(repeated){setFinished(true);setNotice('Draw by threefold repetition: the same position has occurred three times.')}else if(insufficientMaterial(move.board)){setFinished(true);setNotice('Draw by insufficient material: neither side has enough material to checkmate.')}else setNotice(inCheck(move.board,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
   }
   useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current)},[])
   function chooseSquare(index:number){
