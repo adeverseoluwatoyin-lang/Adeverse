@@ -85,7 +85,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
     if(next[player].every(v=>v===57)){setWinner(player);setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setMessage(players[player].name+' wins the kingdom! All four tokens reached home.');onSpeak?.(players[player].name+' wins Ludo Kingdom!');return}
     const usedIndex=selectedDieIndex
     const remaining=usedIndex===null?[]:usedIndex===-2?[]:remainingDice.filter((_,i)=>i!==usedIndex)
-    if(usedIndex!==null&&remaining.length){setRemainingDice(remaining);setDie(null);setSelectedDieIndex(null);setMessage('Move completed. Choose your remaining die ('+remaining.join(' or ')+') for another legal move.');return}
+    if(usedIndex!==null&&remaining.length){setRemainingDice(remaining);setDiceValues(remaining);setDie(null);setSelectedDieIndex(null);setMessage('Move completed. Choose your remaining die ('+remaining.join(' or ')+') for another legal move.');return}
     setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null)
     const bonus=value===6||captured
     const nextTurn=bonus?player:(player+1)%4
