@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {AudioLines,Mic2,Play,Volume2,X} from 'lucide-react'
+import {AudioLines,Play,X} from 'lucide-react'
 import {ADEVERSE_VOICE_PROFILES,ADEVERSE_VOICE_KEY,ADEVERSE_DEVICE_VOICE_KEY,getADEVERSEVoices,makeADEVERSEUtterance} from './lib/adeverse-voice'
 import './adeverse-voice.css'
 export default function ADEVERSEVoiceControl(){
