@@ -1,17 +1,18 @@
 /**
- * Fit a complete exported document onto a standard modern Android portrait
- * screen image. Output is always 1080 × 2400 (20:9); the full source is
- * contained without cropping or introducing a second scrollable page.
+ * Shared PNG export frame for ADEVERSE mobile-screen downloads.
+ * The output is exactly 360 × 800 CSS-pixel proportions (9:20), with
+ * a 20px safe margin on every side. The complete source is contained
+ * without cropping or creating a second scrollable page.
  */
 export function fitCanvasToAndroidScreen(source: HTMLCanvasElement): HTMLCanvasElement {
-  const width = 1080;
-  const height = 2400;
-  const padding = 44;
+  const width = 360;
+  const height = 800;
+  const padding = 20;
   const output = document.createElement('canvas');
   output.width = width;
   output.height = height;
   const context = output.getContext('2d');
-  if (!context) throw new Error('Could not prepare the Android-sized PNG.');
+  if (!context) throw new Error('Could not prepare the 360 × 800 PNG.');
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, width, height);
   const availableWidth = width - padding * 2;
