@@ -9,6 +9,8 @@ import AcademicTemplateCentre from './AcademicTemplateCentre'
 import * as QRCode from 'qrcode'
 import html2canvas from 'html2canvas'
 import { downloadAndroidScreenPages } from './lib/androidScreenPng'
+import AcademicOfficeAI from './AcademicOfficeAI'
+import { loadAcademicLogo, saveAcademicLogo } from './lib/academicBranding'
 
 type Letter = { date: string; recipient: string; address: string; subject: string; salutation: string; body: string; closing: string; signer: string; designation: string }
 type TutorialRow = { day: string; time: string; course: string; topic: string; tutor: string; venue: string }
@@ -26,7 +28,6 @@ const initialRows: TutorialRow[] = [
   { day:'Thursday', time:'4:00 PM – 5:30 PM', course:'PHY 101', topic:'General Physics', tutor:'To be assigned', venue:'To be announced' },
   { day:'Friday', time:'4:00 PM – 5:00 PM', course:'MICROBIOLOGY', topic:'Group revision and questions', tutor:'Academic Team', venue:'To be announced' },
 ]
-const readFile = (file: File, setter: (value:string)=>void) => { const reader = new FileReader(); reader.onload = () => setter(String(reader.result)); reader.readAsDataURL(file) }
 
 function DocumentStudio({ onClose }: { onClose: () => void }) {
   const [tab,setTab] = useState<'letter'|'timetable'>('letter')
@@ -37,7 +38,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   const [u25Logo,setU25Logo] = useState(()=>localStorage.getItem('adeverse-u25-logo')||'')
   const [abuLogo,setAbuLogo] = useState(()=>localStorage.getItem('adeverse-abu-logo')||'')
   const [signatureImage,setSignatureImage] = useState(()=>localStorage.getItem('adeverse-letter-signature')||'')
-  useEffect(()=>{const syncBranding=(event:Event)=>{const detail=(event as CustomEvent<{u25?:string;abu?:string}>).detail;if(detail?.u25!==undefined)setU25Logo(detail.u25);if(detail?.abu!==undefined)setAbuLogo(detail.abu)};window.addEventListener('adeverse-academic-branding-change',syncBranding);return()=>window.removeEventListener('adeverse-academic-branding-change',syncBranding)},[])
+  useEffect(()=>{const syncBranding=(event:Event)=>{const detail=(event as CustomEvent<{u25?:string;abu?:string}>).detail;if(detail?.u25!==undefined)setU25Logo(detail.u25);if(detail?.abu!==undefined)setAbuLogo(detail.abu)};window.addEventListener('adeverse-academic-branding-change',syncBranding);let live=true;void Promise.all([loadAcademicLogo('u25'),loadAcademicLogo('abu')]).then(([u25,abu])=>{if(live){if(u25)setU25Logo(u25);if(abu)setAbuLogo(abu)}});return()=>{live=false;window.removeEventListener('adeverse-academic-branding-change',syncBranding)}},[])
   useEffect(()=>{ if(signatureImage)localStorage.setItem('adeverse-letter-signature',signatureImage);else localStorage.removeItem('adeverse-letter-signature') },[signatureImage])
   const uploadSignature = (e:ChangeEvent<HTMLInputElement>) => {
     const file=e.target.files?.[0]; if(!file)return;
@@ -70,7 +71,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
   const updateTemplate = (key:keyof LetterTemplateSettings,value:string)=>setTemplateSettings(old=>({...old,[key]:value}))
   const resetTemplate = ()=>setTemplateSettings(defaultTemplateSettings)
   const updateLetter = (key:keyof Letter,value:string)=>setLetter(old=>({...old,[key]:value}))
-  const uploadLogo = (which:'u25'|'abu') => (e:ChangeEvent<HTMLInputElement>) => { const f=e.target.files?.[0]; if(!f)return; if(!f.type.startsWith('image/')){setMessage('Please choose an image file.');return} readFile(f,which==='u25'?setU25Logo:setAbuLogo) }
+  const uploadLogo = (which:'u25'|'abu') => async (e:ChangeEvent<HTMLInputElement>) => { const input=e.target;const file=input.files?.[0];if(!file)return;setMessage('Optimising and saving logo…');try{const result=await saveAcademicLogo(which,file);if(which==='u25')setU25Logo(result.dataUrl);else setAbuLogo(result.dataUrl);setMessage(result.cloudSaved?'Logo compressed and securely synced to your academic cloud storage.':'Logo saved on this device. Cloud sync: '+result.cloudError)}catch(error){setMessage(error instanceof Error?error.message:'Logo upload failed.')}finally{input.value=''} }
   useEffect(()=>{ if(u25Logo)localStorage.setItem('adeverse-u25-logo',u25Logo);else localStorage.removeItem('adeverse-u25-logo') },[u25Logo])
   useEffect(()=>{ if(abuLogo)localStorage.setItem('adeverse-abu-logo',abuLogo);else localStorage.removeItem('adeverse-abu-logo') },[abuLogo])
   const print = () => { void printElement(document.getElementById('academic-export-sheet'),tab==='letter'?'Academic Letter':'Academic Timetable').catch(e=>setMessage(e.message)) }
@@ -149,7 +150,7 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
 }
 
 
-type AcademicSection = 'overview'|'calendar'|'courses'|'assignments'|'team'|'directory'|'idcards'|'resources'|'journal'|'attendance'|'assessments'|'reports'|'presentations'|'documents'|'tutors'|'announcements'|'support'|'templates'
+type AcademicSection = 'overview'|'calendar'|'courses'|'assignments'|'team'|'directory'|'idcards'|'resources'|'journal'|'attendance'|'assessments'|'reports'|'presentations'|'documents'|'tutors'|'announcements'|'support'|'templates'|'ai'
 type AcademicCourse = { code:string; title:string; units:string; lecturer:string; note:string }
 type AcademicTask = { title:string; course:string; due:string; status:'Not started'|'In progress'|'Completed'; priority:'Normal'|'High' }
 type TeamMember = { name:string; role:string; responsibility:string; shortNote?:string; contact:string; memberId?:string; photo?:string; email?:string; level?:string }
@@ -288,7 +289,7 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
   },700)
   return()=>window.clearTimeout(timer)
  },[cloudReady,courses,tasks,team,journal,events,resources,reports,slides,attendance,assessments,announcements,supportRecords])
- const nav:[AcademicSection,string,string][]=[['overview','Overview','Your academic command centre'],['calendar','Calendar & tutorials','Plan sessions and deadlines'],['courses','Courses','Manage course information'],['assignments','Tasks & assignments','Track academic work'],['team','Academic team','Register and manage team members'],['directory','Member directory','Official academic team member register'],['idcards','ID card generator','Generate U25 Microbiology team identity cards'],['resources','Resource hub','Organise learning materials'],['journal','Academic journal','Record reflections and progress'],['attendance','Attendance register','Record tutorial participation'],['assessments','Quizzes & assessments','Plan academic challenges'],['reports','Performance & reports','Review engagement and outcomes'],['presentations','Presentation studio','Prepare tutorials and briefings'],['documents','Letters & templates','Official documents and timetables'],['tutors','Tutor allocation & scheduling','Allocate tutors and organise fixed or urgent tutorials'],['announcements','Personal plans & reminders','Keep private academic notices, reminders and engagement plans'],['support','Student Support & NSLB','Coordinate carryover mentorship and freshers integration'],['templates','Template Centre','Calendars, registers, plans, presentations, students, recognition and certificates']]
+ const nav:[AcademicSection,string,string][]=[['overview','Overview','Your academic command centre'],['calendar','Calendar & tutorials','Plan sessions and deadlines'],['courses','Courses','Manage course information'],['assignments','Tasks & assignments','Track academic work'],['team','Academic team','Register and manage team members'],['directory','Member directory','Official academic team member register'],['idcards','ID card generator','Generate U25 Microbiology team identity cards'],['resources','Resource hub','Organise learning materials'],['journal','Academic journal','Record reflections and progress'],['attendance','Attendance register','Record tutorial participation'],['assessments','Quizzes & assessments','Plan academic challenges'],['reports','Performance & reports','Review engagement and outcomes'],['presentations','Presentation studio','Prepare tutorials and briefings'],['documents','Letters & templates','Official documents and timetables'],['tutors','Tutor allocation & scheduling','Allocate tutors and organise fixed or urgent tutorials'],['announcements','Personal plans & reminders','Keep private academic notices, reminders and engagement plans'],['support','Student Support & NSLB','Coordinate carryover mentorship and freshers integration'],['templates','Template Centre','Calendars, registers, plans, presentations, students, recognition and certificates'],['ai','AI Director Partner','Draft entries, review progress, prepare reports and troubleshoot errors']]
  const today=new Date().toISOString().slice(0,10)
  const pending=tasks.filter(t=>t.status!=='Completed').length
  const upcoming=[...events].filter(e=>e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5)
@@ -319,7 +320,8 @@ function AcademicWorkspace({onClose}:{onClose:()=>void}){
     <aside className="academic-side-nav">{nav.map(([id,label,desc])=><button key={id} className={String(section)===id?'active':''} onClick={()=>setSection(id)}><span>{label}</span><small>{desc}</small></button>)}</aside>
     <main className="academic-main">
      <div className="academic-cloud-status" role="status">{cloudStatus==='loading'?'Syncing academic records…':cloudStatus==='saved'?'Cloud records synchronised':cloudStatus==='offline'?'Cloud sync unavailable — local backup only':'Cloud sync needs attention'}{cloudError&&<small>{cloudError}</small>}</div>
-     <div className="academic-section-heading"><div><span>ACADEMIC DIRECTOR'S WORKSPACE</span><h2>{heading?.[1]}</h2><p>{heading?.[2]}</p></div>{section!=='overview'&&String(section)!=='documents'&&<button className="academic-export-btn" onClick={()=>exportList('U25-'+section+'.json',section==='courses'?courses:section==='assignments'?tasks:section==='team'?team:section==='journal'?journal:section==='calendar'?events:section==='reports'?reports:section==='presentations'?slides:section==='attendance'?attendance:section==='assessments'?assessments:resources)}><Download size={15}/> Export records</button>}</div>
+     <div className="academic-section-heading"><div><span>ACADEMIC DIRECTOR'S WORKSPACE</span><h2>{heading?.[1]}</h2><p>{heading?.[2]}</p></div>{section!=='overview'&&String(section)!=='documents'&&section!=='ai'&&<button className="academic-export-btn" onClick={()=>exportList('U25-'+section+'.json',section==='courses'?courses:section==='assignments'?tasks:section==='team'?team:section==='journal'?journal:section==='calendar'?events:section==='reports'?reports:section==='presentations'?slides:section==='attendance'?attendance:section==='assessments'?assessments:resources)}><Download size={15}/> Export records</button>}</div>
+     {section==='ai'&&<AcademicOfficeAI onBack={()=>setSection('overview')} snapshot={{courses:courses.map(x=>({code:x.code,title:x.title})),tasks:tasks.map(x=>({title:x.title,course:x.course,due:x.due,status:x.status,priority:x.priority})),teamCount:team.length,events:events.map(x=>({date:x.date,title:x.title,type:x.type,venue:x.venue})),journal:journal.map(x=>({date:x.date,title:x.title})),attendance:attendance.map(x=>({date:x.date,session:x.session,status:x.status})),assessments:assessments.map(x=>({title:x.title,course:x.course,date:x.date,kind:x.kind})),reports:reports.map(x=>({title:x.title,period:x.period,summary:x.summary,actions:x.actions})),support:supportRecords.map(x=>({status:x.status,programme:x.programme})),resources:resources.map(x=>({title:x.title,type:x.type}))}}/>}
      {section==='overview'&&<div className="academic-overview">
       <div className="academic-welcome-card"><div><span>DIRECTOR'S DESK</span><h3>Good work begins with a clear plan.</h3><p>Coordinate structured tutorials, academic resources, team engagement, assessments and scientific development for U25 Microbiology.</p></div><GraduationCap size={42}/></div>
       <div className="academic-kpi-grid"><article><span>COURSES TRACKED</span><strong>{courses.length}</strong><small>In your course register</small></article><article><span>OPEN TASKS</span><strong>{pending}</strong><small>Assignments and follow-ups</small></article><article><span>TEAM MEMBERS</span><strong>{team.length}</strong><small>People in the directory</small></article><article><span>PLANNED ACTIVITIES</span><strong>{events.length}</strong><small>Calendar records</small></article></div>
