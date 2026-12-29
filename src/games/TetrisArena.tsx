@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, Pause, Play, RotateCw, Sparkles, Trophy, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, Pause, Play, RotateCw, Sparkles, Trophy } from 'lucide-react'
 
 type Piece={name:string;color:string;shape:number[][]}
 type Cell=string|null
@@ -96,11 +97,11 @@ export default function TetrisArena({onBack}:{onBack:()=>void}){
   }
   window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)
  },[move,step,rotate,hardDrop])
- const display=useMemo(()=>board.map(row=>[...row]),[board])
+ const display=board.map(row=>[...row])
  if(piece)piece.shape.forEach((row,r)=>row.forEach((cell,c)=>{const y=position.y+r,x=position.x+c;if(cell&&y>=0&&y<H&&x>=0&&x<W)display[y][x]=piece.color}))
  return <section className="tetris-arena">
   <header className="tetris-top"><button onClick={onBack} aria-label="Back to Game Library"><ArrowLeft size={18}/></button><div><span>ADEVERSE ARCADE</span><h1>Tetris Arena</h1></div><div className="tetris-best"><Trophy size={16}/><b>{best.toLocaleString()}</b><small>BEST</small></div></header>
-  <div className="tetris-layout"><div className="tetris-board-wrap"><div className="tetris-board" role="grid" aria-label="Tetris playfield">{display.flatMap((row,r)=>row.map((cell,col)=><span key={r+'-'+col} role="gridcell" className={cell?'filled':''} style={cell?{'--piece-color':cell} as React.CSSProperties:undefined}/>))}</div>
+  <div className="tetris-layout"><div className="tetris-board-wrap"><div className="tetris-board" role="grid" aria-label="Tetris playfield">{display.flatMap((row,r)=>row.map((cell,col)=><span key={r+'-'+col} role="gridcell" className={cell?'filled':''} style={cell?{'--piece-color':cell} as CSSProperties:undefined}/>))}</div>
    {status!=='playing'&&<div className="tetris-overlay">{status==='ready'?<><Sparkles size={30}/><h2>Ready to stack?</h2><p>Complete lines, build combos and climb the levels.</p><button onClick={start}><Play size={16}/> Start game</button></>:status==='paused'?<><Pause size={30}/><h2>Game paused</h2><button onClick={()=>setStatus('playing')}><Play size={16}/> Resume</button></>:<><Trophy size={30}/><h2>Game over</h2><p>{score.toLocaleString()} points · {lines} lines cleared</p><button onClick={start}>Play again</button></>}</div>}
   </div><aside className="tetris-side"><div><span>SCORE</span><strong>{score.toLocaleString()}</strong></div><div><span>LINES</span><strong>{lines}</strong></div><div><span>LEVEL</span><strong>{level}</strong></div><section><span>NEXT PIECE</span><div className="tetris-next">{next.shape.flatMap((row,r)=>row.map((cell,c)=><i key={r+'-'+c} style={cell?{background:next.color}:undefined}/>))}</div></section><button onClick={()=>setStatus(s=>s==='playing'?'paused':s==='paused'?'playing':s)} disabled={status==='ready'||status==='over'}>{status==='paused'?<Play size={15}/>:<Pause size={15}/>} {status==='paused'?'Resume':'Pause'}</button><button onClick={start}><RotateCw size={15}/> Restart</button><small>← → Move · ↓ Soft drop · ↑ Rotate · Space Hard drop · Esc Pause</small></aside></div>
   <div className="tetris-touch-controls"><button onClick={()=>move(-1)} disabled={status!=='playing'}><ArrowLeft/></button><button onClick={rotate} disabled={status!=='playing'}><RotateCw/></button><button onClick={()=>move(1)} disabled={status!=='playing'}><ArrowRight/></button><button onClick={step} disabled={status!=='playing'}><ArrowDown/></button><button onClick={hardDrop} disabled={status!=='playing'}>DROP</button></div>
