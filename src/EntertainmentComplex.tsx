@@ -5,6 +5,7 @@ import SportsArcadeExpansion from './SportsArcadeExpansion'
 import GameExperience from './games/GameExperience'
 import GamingLounge from './GamingLounge'
 import CinemaCentre from './CinemaCentre'
+import ComedyArena from './ComedyArena'
 import GameRoadmapCentre from './GameRoadmapCentre'
 import {makeADEVERSEUtterance} from './lib/adeverse-voice'
 import {
@@ -799,7 +800,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
             <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>RECOGNITION</span><h2>Competitive badges</h2></div><small>{competitionBadges.filter(badge=>badge.earned).length}/{competitionBadges.length} EARNED</small></div><div className="ent-comp-badges">{competitionBadges.map(badge=><article key={badge.name} className={badge.earned?'earned':''}><span>{badge.icon}</span><div><strong>{badge.name}</strong><small>{badge.detail}</small></div><b>{badge.earned?'EARNED':'LOCKED'}</b></article>)}</div></section>
             <p className="ent-comp-disclaimer">Competition records are stored in this browser on this device. They are not online rankings, verified esports results or cross-device records.</p>
           </div>}
-          {!activeGame && section==='comedy' && <div className="ent-placeholder"><Sparkles size={38}/><span>LAUGHTER & LIGHT MOMENTS</span><h1>Comedy Arena</h1><p>Comedy collections, funny stories, light-hearted challenges and entertainment sessions are planned for this space.</p></div>}
+          {!activeGame && section==='comedy' && <ComedyArena/>}
           {!activeGame && section==='recreation' && <div className="ent-placeholder"><Compass size={38}/><span>REST · PLAY · RECHARGE</span><h1>Recreation Centre</h1><p>A dedicated home for relaxing activities, social recreation and interactive experiences.</p></div>}
           {message && <div className="ent-message" role="status">{message}<button onClick={()=>setMessage('')} aria-label="Dismiss"><X size={14}/></button></div>}
         </main>
