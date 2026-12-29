@@ -61,7 +61,7 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
   else setMessage('Good placement. Keep building the grid.')
   if(next.every(row=>row.every(Boolean))&&next.every((row,rr)=>row.every((v,cc)=>v===Number(solution[rr][cc])))){
    setWon(true);setMessage('Puzzle solved. Excellent concentration!')
-   setBest(old=>{const value=old?Math.min(old,seconds):seconds;try{localStorage.setItem('adeverse-sudoku-best',String(value))}catch{};return value})
+   saveBest()
   }
  }
  function hint(){
@@ -70,7 +70,7 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
   if(givens[r][c]){setMessage('Choose an empty square for a hint.');return}
   const next=clone(board);next[r][c]=Number(solution[r][c]);setBoard(next);setHints(n=>n-1);setNotes(old=>{const copy={...old};delete copy[selected];return copy});setMessage('A correct number has been revealed.')
   if(next.every(row=>row.every((v,rr)=>row.every(Boolean)&&v===Number(solution[rr][row.indexOf(v)])))){}
-  if(next.every((row,rr)=>row.every((v,cc)=>v===Number(solution[rr][cc])))){setWon(true);setMessage('Puzzle solved. Excellent concentration!')}
+  if(next.every((row,rr)=>row.every((v,cc)=>v===Number(solution[rr][cc])))){setWon(true);saveBest();setMessage('Puzzle solved. Excellent concentration!')}
  }
  function check(){
   setChecked(true)
@@ -79,6 +79,7 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
   else setMessage('No visible duplicates. Keep filling the remaining squares.')
  }
  const formatTime=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+ function saveBest(){setBest(old=>{const value=old?Math.min(old,Math.max(1,seconds)):Math.max(1,seconds);try{localStorage.setItem('adeverse-sudoku-best',String(value))}catch{};return value})}
  return <section className="sudoku-studio">
   <header className="sudoku-head"><button onClick={onBack}><ArrowLeft size={18}/></button><div><span>ADEVERSE · LOGIC PUZZLES</span><h1>Sudoku Studio</h1></div><div className="sudoku-timer"><Clock3 size={15}/>{formatTime(seconds)}</div></header>
   <div className="sudoku-intro"><div><span>FOCUS · LOGIC · PATIENCE</span><h2>Fill the grid. Trust the logic.</h2><p>Every row, column and 3×3 box must contain each number from 1 to 9 exactly once.</p></div><div className="sudoku-best"><Trophy size={17}/><strong>{best?formatTime(best):'—'}</strong><small>BEST TIME</small></div></div>
