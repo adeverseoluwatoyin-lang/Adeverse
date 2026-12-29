@@ -84,6 +84,7 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
   const [enPassantTarget,setEnPassantTarget]=useState<number|null>(null)
   const [halfmoveClock,setHalfmoveClock]=useState(0)
   const [positionHistory,setPositionHistory]=useState<string[]>(()=>[positionKey(initialBoard(),'w',initialRights(),null)])
+  const positionHistoryRef=useRef<string[]>([positionKey(initialBoard(),'w',initialRights(),null)])
   const [turn,setTurn]=useState<Side>('w')
   const [selected,setSelected]=useState<number|null>(null)
   const [lastMove,setLastMove]=useState<[number,number]|null>(null)
@@ -98,7 +99,7 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
   const check=inCheck(board,turn)
   const status=finished?(allMoves.length===0?(check?'Checkmate':'Stalemate'):'Game complete'):allMoves.length===0?(check?'Checkmate':'Stalemate'):check?'King in check':turn==='w'?'White to move':'Black to move'
   function finishOrContinue(next:(Piece|null)[],nextTurn:Side,notation:string,from:number,to:number,nextRights:CastlingRights,nextEp:number|null,resetHalfmove:boolean){
-    const nextHalfmove=resetHalfmove?0:halfmoveClock+1;const nextKey=positionKey(next,nextTurn,nextRights,nextEp),nextPositions=[...positionHistory,nextKey],repeated=nextPositions.filter(key=>key===nextKey).length>=3;setPositionHistory(nextPositions);const remaining=legalMoves(next,nextTurn,nextRights,nextEp);setHalfmoveClock(nextHalfmove);setBoard(next);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([from,to]);setHistory(old=>[...old,notation].slice(-40))
+    const nextHalfmove=resetHalfmove?0:halfmoveClock+1;const nextKey=positionKey(next,nextTurn,nextRights,nextEp),nextPositions=[...positionHistoryRef.current,nextKey],repeated=nextPositions.filter(key=>key===nextKey).length>=3;positionHistoryRef.current=nextPositions;setPositionHistory(nextPositions);const remaining=(next,nextTurn,nextRights,nextEp);setHalfmoveClock(nextHalfmove);setBoard(next);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([from,to]);setHistory(old=>[...old,notation].slice(-40))
     if(remaining.length===0){setFinished(true);setNotice(inCheck(next,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
     else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else if(repeated){setFinished(true);setNotice('Draw by threefold repetition: the same position has occurred three times.')}else setNotice(inCheck(next,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
   }
@@ -139,7 +140,7 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     if(selected!==null){const move=moves.find(m=>m.to===index);if(move){const movingPiece=board[move.from];playMove(move);if(mode==='cpu'&&!(movingPiece?.kind==='P'&&(move.to<8||move.to>=56))){const resulting=move.board,nextRights=updatedCastlingRights(rights,board,move,'w'),nextEp=move.pawnDouble?(move.from+move.to)/2:null;if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(resulting,'b',nextRights,nextEp,(movingPiece?.kind==='P'||!!board[move.to]||move.enPassantCapture!==undefined)?0:halfmoveClock+1),380)}return}}
     if(board[index]?.side===turn)setSelected(index);else setSelected(null)
   }
-  function reset(){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=null;setPromotion(null);setBoard(initialBoard());setRights(initialRights());setEnPassantTarget(null);setHalfmoveClock(0);setPositionHistory([positionKey(initialBoard(),'w',initialRights(),null)]);setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
+  function reset(){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=null;setPromotion(null);setBoard(initialBoard());setRights(initialRights());setEnPassantTarget(null);setHalfmoveClock(0);positionHistoryRef.current=[positionKey(initialBoard(),'w',initialRights(),null)];setPositionHistory(positionHistoryRef.current);setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
   const capturedWhite=initialBoard().filter(p=>p?.side==='w').length-board.filter(p=>p?.side==='w').length
   const capturedBlack=initialBoard().filter(p=>p?.side==='b').length-board.filter(p=>p?.side==='b').length
   return <section className="chess-master">
