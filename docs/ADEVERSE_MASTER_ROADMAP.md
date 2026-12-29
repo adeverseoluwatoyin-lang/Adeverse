@@ -348,3 +348,11 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 - Added live/planned status labels, genre filters, gameplay-style summaries and explicit platform direction. The register distinguishes existing browser titles from ideas that have not yet been implemented.
 - Responsive card layout supports phone and desktop widths. Search covers title, genre and gameplay style.
 - Unity remains the native engine for advanced 2D/3D productions. This register is a production tracker, not a claim that all listed games have been built. Online multiplayer, cross-device cloud saves and public rankings remain separate engineering milestones.
+
+
+### 2048 — dedicated playable puzzle release (29 December 2026)
+- Added 2048 as a dedicated full-screen game experience, rather than a decorative catalogue card.
+- Implemented four-direction tile movement, one-merge-per-tile behaviour, random 2/4 tile spawning, score accumulation, best-score persistence on the device, win detection, continue-after-win, no-moves detection and one-step undo.
+- Added keyboard arrow controls and touch-swipe controls for mobile, with responsive board sizing and tile-value styling.
+- Integrated the game into Game Library quick launch and the Game Foundry register. It is counted as playable only after its dedicated component and launch route were added.
+- Score and best score are device-local. No online leaderboard or cross-device synchronisation is claimed.
