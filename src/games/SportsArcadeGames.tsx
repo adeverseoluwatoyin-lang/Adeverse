@@ -23,12 +23,11 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
   const [sound,setSound]=useState(true)
   const [lastResult,setLastResult]=useState('Set your shot and take your first attempt.')
   const [best,setBest]=useState(()=>{try{return Number(localStorage.getItem('adeverse-'+(basketball?'basketball':'penalty')+'-best')||0)}catch{return 0}})
-  const [flightResult,setFlightResult]=useState(false)
   const total=basketball?10:5
   const title=basketball?'Basketball Shootout':'Football Penalty Shootout'
 
   function tone(freq=560){if(!sound)return;try{const C=window.AudioContext||(window as any).webkitAudioContext;const c=new C();const o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;g.gain.value=.035;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.18);o.stop(c.currentTime+.19);o.onended=()=>c.close()}catch{}}
-  function reset(){scene.current={ball:null,keeperX:.5,keeperTarget:.5,particles:[],shake:0,result:''};setPhase('ready');setRound(0);setScore(0);setAim(basketball?52:50);setPower(72);setPaused(false);setFlightResult(false);setLastResult(basketball?'Ten shots. Drag your aim and tune the power.':'Five penalties. Pick a corner and beat the goalkeeper.')}
+  function reset(){scene.current={ball:null,keeperX:.5,keeperTarget:.5,particles:[],shake:0,result:''};setPhase('ready');setRound(0);setScore(0);setAim(basketball?52:50);setPower(72);setPaused(false);setLastResult(basketball?'Ten shots. Drag your aim and tune the power.':'Five penalties. Pick a corner and beat the goalkeeper.')}
   function burst(x:number,y:number){scene.current.particles=Array.from({length:22},()=>({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.8)*260,life:.65+Math.random()*.45}))}
   function takeShot(){
     if(phase==='flight'||phase==='complete'||paused)return
@@ -48,13 +47,13 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
       scene.current.ball={x:startX,y:startY,vx:Math.cos(angle)*speed,vy:-Math.sin(angle)*speed,r:Math.max(9,w*.022)}
       scene.current.result=''
     }
-    setFlightResult(false);setPhase('flight');tone(360)
+    setPhase('flight');tone(360)
   }
   function finishShot(made:boolean,label:string){
     const nextRound=round+1,nextScore=score+(made?1:0)
-    setRound(nextRound);setScore(nextScore);setFlightResult(made);setPhase(nextRound>=total?'complete':'result')
+    setRound(nextRound);setScore(nextScore);setPhase(nextRound>=total?'complete':'result')
     setLastResult(label);scene.current.result=label
-    if(made){tone(basketball?820:740);burst(canvasRef.current?.clientWidth*.5||180,canvasRef.current?.clientHeight*.25||100)}
+    if(made){tone(basketball?820:740);(()=>{const canvas=canvasRef.current;burst(canvas?canvas.clientWidth*.5:180,canvas?canvas.clientHeight*.25:100)})()}
     else {tone(190);scene.current.shake=9}
     if(nextRound>=total){
       if(nextScore>best){setBest(nextScore);try{localStorage.setItem('adeverse-'+(basketball?'basketball':'penalty')+'-best',String(nextScore))}catch{}}
