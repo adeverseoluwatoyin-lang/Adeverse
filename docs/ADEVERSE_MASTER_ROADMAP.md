@@ -384,3 +384,11 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 - Added a canvas-rendered space shooter with a player-controlled ship, formation-based invaders, enemy fire, collision detection, hull/lives, scoring, wave progression and escalating enemy pressure.
 - Added keyboard movement and firing, mobile touch controls, pause/resume, restart, sound toggle, visual game-over state and a device-local best score.
 - Registered Star Defender as a playable Action title with its own game component and launch route. This is a local browser arcade game; online leaderboards and multiplayer are not claimed.
+
+
+### Entertainment & Recreation — Chess Master and Gaming Lounge (29 December 2026)
+- Added Chess Master as a dedicated browser-playable title, connected through the Game Library's isolated game launcher.
+- Chess Master supports local two-player and ADEVERSE CPU modes, three CPU difficulty settings, legal move highlighting, king-safety filtering, check/checkmate/stalemate detection, automatic queen promotion, move history, capture counts and match reset.
+- Chess Master is registered as a playable Board Games title in the Game Foundry. The overall portfolio remains 35 entries by treating the existing Game Creator Studio as a creator facility rather than a separate game concept.
+- Replaced the Gaming Lounge placeholder with a functional player workspace: saved game shelf, live session timer, end-session records, session notes/highlights, play-time totals and most-played title summary. Records are device-local in browser storage.
+- Scope honesty: Chess Master currently does not implement castling or en passant. Gaming Lounge session tracking is browser-local and only runs while the workspace is open; no cloud sync or online multiplayer is claimed.
