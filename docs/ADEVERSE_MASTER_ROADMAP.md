@@ -392,3 +392,10 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 - Chess Master is registered as a playable Board Games title in the Game Foundry. The overall portfolio remains 35 entries by treating the existing Game Creator Studio as a creator facility rather than a separate game concept.
 - Replaced the Gaming Lounge placeholder with a functional player workspace: saved game shelf, live session timer, end-session records, session notes/highlights, play-time totals and most-played title summary. Records are device-local in browser storage.
 - Scope honesty: Chess Master currently does not implement castling or en passant. Gaming Lounge session tracking is browser-local and only runs while the workspace is open; no cloud sync or online multiplayer is claimed.
+
+
+### Entertainment & Recreation — Cinema, Comedy and Recreation release (29 December 2026)
+- Replaced the Cinema Centre placeholder with a personal film journal: add titles, classify genre/year, track Watchlist / Watching / Watched, save personal ratings and notes, search/filter the collection, and jump to the existing Video Centre for local playback.
+- Replaced the Comedy Arena placeholder with an interactive family-friendly joke, riddle and wordplay deck, reveal controls, shuffle/next actions, personal reactions and locally saved favourites.
+- Replaced the Recreation Centre placeholder with a guided 70-second breathing timer, pause/resume/restart controls, phase guidance, a rotating catalogue of gentle break ideas and local completion tracking.
+- All three facilities are browser-local experiences. Cinema Centre is a watchlist and journal, not a streaming service; Comedy Arena uses a curated offline deck; Recreation Centre is a general wellness break tool, not medical care.
