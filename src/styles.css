@@ -422,3 +422,21 @@
 
 /* Keep the ADEVERSE workspace fitted to the device width; vertical scrolling remains available. */
 html,body,#root{width:100%;max-width:100%;min-width:320px;overflow-x:clip}#root,.app-shell{min-width:0;max-width:100%;overflow-x:clip}.app-shell>*{min-width:0;max-width:100%}img,video,canvas,svg{max-width:100%}@media(max-width:760px){.app-shell{width:100%;overflow-x:clip}.topbar{max-width:100%;min-width:0;gap:10px;padding-left:12px;padding-right:12px}.desktop-nav{min-width:0;overflow:hidden;flex-wrap:wrap}.main-content,.dashboard-content,.page-content,.workspace-content{min-width:0;max-width:100%;width:100%}}
+
+
+/* Entertainment game launcher: compact, phone-style app icons (not long white buttons). */
+.ent-game-catalogue{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin:14px 0 28px}
+.ent-game-catalogue article.ent-game-launcher{position:relative;display:flex;align-items:stretch;justify-content:center;min-width:0;min-height:112px;padding:8px 5px 7px;border:1px solid var(--line);border-radius:15px;background:var(--panel);box-shadow:0 5px 16px rgba(0,0,0,.08);transition:transform .18s,border-color .18s,background .18s}
+.ent-game-catalogue article.ent-game-launcher:active{transform:scale(.96)}
+.ent-game-launch{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:0!important;background:transparent!important;color:var(--text)!important;padding:4px 2px!important;text-align:center}
+.ent-game-launch-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,rgba(40,123,255,.2),rgba(54,217,232,.12));border:1px solid rgba(54,217,232,.2);font-size:25px;line-height:1}
+.ent-game-launch strong{font:700 10px/1.2 'DM Sans',sans-serif;max-width:100%;overflow-wrap:anywhere}
+.ent-game-launch small{font-size:7px;letter-spacing:1px;color:var(--blue);font-weight:800}
+.ent-game-favourite{position:absolute;right:4px;top:3px;width:23px;height:23px;padding:0;border:0!important;border-radius:50%;background:var(--surface)!important;color:var(--gold)!important;font-size:16px;line-height:1}
+.ent-library-tools button{border-color:var(--line);background:var(--panel);color:var(--text)}
+.ent-library-tools button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.ent-game-focus{scroll-margin-top:22px;animation:entGameFocus 1.4s ease}
+@keyframes entGameFocus{0%,100%{border-color:var(--line);box-shadow:none}35%{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(54,217,232,.2),0 0 28px rgba(40,123,255,.2)}}
+.ent-playable-card .ent-game-stats{display:flex;flex-wrap:wrap;gap:8px}
+.ent-playable-card .ent-game-stats span{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 10px}
+@media(max-width:420px){.ent-game-catalogue{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ent-game-catalogue article.ent-game-launcher{min-height:104px;padding:7px 3px}.ent-game-launch-icon{width:44px;height:44px}.ent-game-launch strong{font-size:9px}}
