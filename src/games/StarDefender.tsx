@@ -58,7 +58,8 @@ export default function StarDefender({onBack}:{onBack:()=>void}){
     fireClock-=dt;enemyFireClock-=dt
     if((keys.current[' ']||keys.current.space)&&fireClock<=0){bullets.push({x:player.x,y:player.y-16,vy:-470});fireClock=.24;sound(640)}
     bullets=bullets.filter(b=>{b.y+=b.vy*dt;return b.y>-15})
-    let playerHit=false\n    enemyShots=enemyShots.filter(b=>{b.y+=b.vy*dt;if(Math.abs(b.x-player.x)<19&&Math.abs(b.y-player.y)<18){if(!playerHit){playerHit=true;livesRef.current=Math.max(0,livesRef.current-1);setHud(old=>({...old,lives:livesRef.current}));sound(130);if(livesRef.current===0){changeMode('over');setBest(prev=>{const value=Math.max(prev,scoreRef.current);try{localStorage.setItem('adeverse-star-defender-best',String(value))}catch{};return value})}}return false}return b.y<H+10})
+    let playerHit=false
+    enemyShots=enemyShots.filter(b=>{b.y+=b.vy*dt;if(Math.abs(b.x-player.x)<19&&Math.abs(b.y-player.y)<18){if(!playerHit){playerHit=true;livesRef.current=Math.max(0,livesRef.current-1);setHud(old=>({...old,lives:livesRef.current}));sound(130);if(livesRef.current===0){changeMode('over');setBest(prev=>{const value=Math.max(prev,scoreRef.current);try{localStorage.setItem('adeverse-star-defender-best',String(value))}catch{};return value})}}return false}return b.y<H+10})
     let edge=false
     invaders.forEach(e=>{if(e.alive){e.x+=direction*enemySpeed*dt;if(e.x>W-25||e.x<25)edge=true}})
     if(edge){direction*=-1;invaders.forEach(e=>{if(e.alive)e.y+=13})}
