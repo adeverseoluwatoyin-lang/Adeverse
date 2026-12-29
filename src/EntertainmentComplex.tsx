@@ -701,7 +701,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
           {facilities.map(item => <button key={item.id} className={!activeGame && section===item.id?'selected':''} onClick={()=>openSection(item.id)}><item.icon size={17}/>{item.label}</button>)}
           <div className="ent-side-note"><Sparkles size={15}/><span>Unity is ADEVERSE's official interactive game engine.</span></div>
         </aside>
-        <main className="ent-main">
+        <main className="ent-main">\n          <style>{'.ent-playable-card,.ent-brain-awards,.ent-section-title,.ent-quick-games,.ent-expanded-games,.ent-category-grid{display:none!important}'}</style>
           <div className="ent-game-voice" role="region" aria-label="Game voice commentator">
             <div><span className="ent-voice-pulse">●</span><strong>Game Voice Commentator</strong><small>{gameVoiceStatus} · Spoken game tips and reactions</small></div>
             <button type="button" className={gameVoiceEnabled ? 'active' : ''} onClick={toggleGameVoice}>{gameVoiceEnabled ? '🔊 Voice on' : '🔇 Turn voice on'}</button>
