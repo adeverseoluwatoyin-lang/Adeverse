@@ -756,3 +756,98 @@ html,body,#root{width:100%;max-width:100%;min-width:320px;overflow-x:clip}#root,
  .ludo-action-tray .game-secondary-button{padding:9px 8px;font-size:9px}
 }
 @media(max-width:390px){.ludo-player-pod small{display:none}.ludo-stage{margin-top:8px}.ludo-dice-mode{margin-left:38px}.ludo-centre-dice{min-width:68px}.ludo-die-face{width:29px;height:29px;font-size:18px}}
+
+
+/* Whot Championship: wooden-card table with a compact tournament rail */
+.whot-experience{position:relative;isolation:isolate;overflow:hidden;max-width:1500px;margin:0 auto;padding:clamp(10px,1.5vw,22px);border:1px solid #c69a58;border-radius:24px;background:radial-gradient(ellipse at 38% 30%,#80502f 0,#4c3021 57%,#211a19 100%);color:#fff}
+.whot-experience:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.19;pointer-events:none;background:repeating-linear-gradient(3deg,transparent 0 19px,#f2d39a16 20px 21px,transparent 22px 39px)}
+.whot-experience .game-topbar{display:flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid #d5b16b;border-radius:17px;background:linear-gradient(105deg,#153e64,#0c2948 65%,#17496c);box-shadow:inset 0 1px #ffffff45,0 8px 22px #160d0a70}
+.whot-experience .game-top-title{flex:1;text-align:center}
+.whot-experience .game-top-title span{color:#edca7c}
+.whot-experience .game-top-title strong{color:#fff0c6;font-size:clamp(17px,2vw,25px);letter-spacing:.04em}
+.whot-experience .game-top-actions{display:flex;gap:5px}
+.whot-experience .game-icon-button{border:1px solid #ffffff2c;background:linear-gradient(145deg,#32658a,#123b61);box-shadow:0 3px 8px #06192c99}
+.whot-championship-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,260px);gap:12px;max-width:1180px;margin:14px auto 0;align-items:stretch}
+.whot-table{max-width:none;margin:0;padding:clamp(10px,1.4vw,18px);border:2px solid #c49452;border-radius:23px;background:radial-gradient(ellipse at center,#246c55,#174c3c 67%,#0d3028);box-shadow:inset 0 0 50px #041c18aa,0 15px 35px #170d09aa}
+.whot-opponents{gap:8px}
+.whot-opponent{padding:9px 8px;border:1px solid #c9a56855;background:linear-gradient(145deg,#123e55dd,#082a39ee);box-shadow:0 5px 12px #061b19aa}
+.whot-opponent-avatar{width:36px;height:36px;border:2px solid #d8b56e;background:linear-gradient(145deg,#fff0cb,#d2b47c)}
+.whot-opponent-info b{font-size:11px}.whot-opponent-info small{font-size:8px}
+.whot-opponent.opponent-active{border-color:#ffe18a;box-shadow:0 0 0 2px #ffe18a44,0 0 20px #ffe18a38}
+.whot-center-stage{min-height:245px;gap:clamp(28px,7vw,85px);padding:25px 8px}
+.whot-deck{width:clamp(72px,8vw,94px);height:clamp(103px,11vw,132px);border-color:#f0dcae;background:repeating-linear-gradient(135deg,#80362e 0,#80362e 7px,#a65340 7px,#a65340 12px);box-shadow:7px 8px 0 #42231d,0 14px 24px #031b14a8}
+.whot-call-card{width:clamp(85px,9vw,105px);height:clamp(120px,13vw,145px);border:4px solid #f0dfbd;box-shadow:0 10px 24px #031b14a8,0 0 0 4px #d8b46a33}
+.whot-call-card strong{font-size:clamp(42px,5vw,56px)}
+.whot-status-line{max-width:100%;padding:11px 13px;border:1px solid #d2ad6a55;background:#06291fe0;font-size:11px}
+.whot-commentator{display:flex;align-items:center;gap:10px;margin:12px auto 0;padding:10px 12px;border:1px solid #d8b56b;border-radius:14px;background:linear-gradient(105deg,#f9f0db,#e5d3ae);color:#302419;box-shadow:0 7px 16px #061b19aa}
+.whot-commentator-avatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:2px solid #b98b44;background:linear-gradient(145deg,#fff,#dfc28a);font-size:23px}
+.whot-commentator>div:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.whot-commentator small{font-size:8px;letter-spacing:1px;font-weight:1000;color:#91652c}
+.whot-commentator strong{font-size:11px;line-height:1.4;color:#332619}
+.whot-waveform{display:flex;align-items:center;gap:3px;height:28px}
+.whot-waveform i{display:block;width:3px;height:8px;border-radius:4px;background:#1c8c6a;animation:whotWave .75s ease-in-out infinite alternate}
+.whot-waveform i:nth-child(2n){height:18px;animation-delay:.12s}.whot-waveform i:nth-child(3n){height:24px;animation-delay:.25s}
+@keyframes whotWave{to{transform:scaleY(.35);opacity:.5}}
+.whot-side-panel{display:flex;flex-direction:column;gap:11px;padding:12px;border:1px solid #c59a58;border-radius:20px;background:linear-gradient(155deg,#174d6c,#0b2c47 72%,#09263b);box-shadow:inset 0 1px #ffffff2c,0 12px 28px #170d09aa}
+.whot-side-player{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #ffffff2b;border-radius:14px;background:#ffffff12}
+.whot-player-avatar{display:grid;place-items:center;width:43px;height:43px;border:2px solid #e7c47c;border-radius:50%;background:#f3e5c7;font-size:23px}
+.whot-side-player>div:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.whot-side-player small,.whot-side-deck>span{font-size:8px;letter-spacing:1px;color:#c7d8e3;font-weight:900}
+.whot-side-player strong{font-size:13px;color:#fff}.whot-side-player span{font-size:9px;color:#b5c9d4}
+.whot-side-player>b{display:flex;align-items:center;gap:4px;color:#ffdf8a;font-size:8px}
+.whot-shape-guide{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:11px;border:1px solid #ffffff24;border-radius:14px;background:#061f35a8}
+.whot-shape-guide>strong{grid-column:1/-1;color:#f2d58f;font-size:9px;letter-spacing:1.3px}
+.whot-shape-guide>div{display:flex;align-items:center;gap:7px;padding:7px;border-radius:9px;background:#ffffff12}
+.whot-shape-guide i{font-style:normal;font-size:20px;color:var(--shape-colour)}
+.whot-shape-guide span{font-size:9px;color:#e3edf3}
+.whot-side-deck{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:125px;padding:12px;border:1px solid #ffffff24;border-radius:14px;background:linear-gradient(145deg,#0c3552,#071f37)}
+.whot-side-deck>strong{font-size:38px;color:#ffe29a;text-shadow:0 3px 12px #f1c76a66}
+.whot-side-deck>small{font-size:9px;color:#b8ccd7}
+.whot-side-deck button{margin-top:6px;padding:9px 17px;border:1px solid #f3d48e;border-radius:10px;background:linear-gradient(145deg,#ffe6a5,#c58d3d);color:#432c13;font-size:9px;font-weight:1000}
+.whot-check-up{padding:9px 12px;border:1px solid #f4d68d;border-radius:10px;background:#f4d68d;color:#4a3014;font-size:10px;font-weight:1000}
+.whot-setting-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:11px 0;border-bottom:1px solid #ffffff1c;color:#e7eff4;font-size:12px}
+.whot-setting-row input{width:18px;height:18px;accent-color:#e2b65e}
+.whot-hand-zone{max-width:1180px;margin:13px auto 0;border:1px solid #c39452;background:linear-gradient(145deg,#0b392e,#08271f)}
+.whot-hand-heading>div>span{font-size:9px;letter-spacing:1.3px;color:#e6c879;font-weight:900}
+.whot-hand-heading strong{font-size:12px}
+.whot-card{border:2px solid #e8d5ac;box-shadow:0 7px 13px #0007}
+.whot-card.is-playable{box-shadow:0 0 0 2px #ffe28b,0 8px 19px #0007}
+.whot-card.is-playable:hover{transform:translateY(-15px) rotate(0)}
+.whot-last-call{background:linear-gradient(135deg,#ffe8a2,#d69b3e);box-shadow:0 5px 0 #85561e}
+@media(max-width:760px){
+ .whot-experience{padding:8px;border-radius:0}
+ .whot-experience .game-topbar{flex-wrap:wrap;gap:6px;padding:8px}
+ .whot-experience .game-top-title{order:0;flex:1;text-align:left;min-width:calc(100% - 50px)}
+ .whot-experience .game-top-actions{order:2;width:100%;justify-content:flex-end}
+ .whot-experience .game-icon-button{width:34px;height:34px}
+ .whot-championship-layout{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:9px}
+ .whot-table{padding:9px;border-radius:16px}
+ .whot-side-panel{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px;border-radius:14px}
+ .whot-side-player{grid-column:1/-1}
+ .whot-side-deck{min-height:90px}
+ .whot-side-deck>strong{font-size:27px}
+ .whot-shape-guide{gap:4px;padding:8px}
+ .whot-shape-guide>div{padding:4px}.whot-shape-guide i{font-size:16px}
+ .whot-center-stage{min-height:180px;gap:clamp(25px,10vw,65px);padding:18px 5px}
+ .whot-commentator{margin-top:8px;padding:8px}
+ .whot-commentator-avatar{width:34px;height:34px;flex-basis:34px;font-size:19px}
+ .whot-commentator strong{font-size:10px}
+ .whot-waveform{gap:2px}
+ .whot-hand-zone{margin-top:9px;padding:10px 8px}
+ .whot-hand{justify-content:flex-start;min-height:137px;padding-top:15px;padding-bottom:8px}
+ .whot-card{width:clamp(57px,15vw,72px);height:clamp(96px,25vw,116px);margin-left:calc(clamp(57px,15vw,72px)*-.13)}
+ .whot-card strong{font-size:clamp(25px,8vw,34px)}
+}
+@media(max-width:390px){
+ .whot-opponents{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .whot-opponent{padding:6px 4px;gap:4px}
+ .whot-opponent-avatar{width:27px;height:27px;font-size:14px}
+ .whot-opponent-info b{font-size:9px}
+ .whot-opponent-info small{font-size:7px}
+ .whot-count{width:19px;height:19px;font-size:9px}
+ .whot-center-stage{min-height:160px}
+ .whot-deck{width:66px;height:95px}
+ .whot-call-card{width:77px;height:110px}
+ .whot-call-card strong{font-size:37px}
+ .whot-shape-guide span{font-size:8px}
+}
