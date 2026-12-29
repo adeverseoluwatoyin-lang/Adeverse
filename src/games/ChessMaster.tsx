@@ -113,28 +113,28 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     const piece=board[promotion.from];if(!piece)return
     const next=[...promotion.board];next[promotion.to]={side:piece.side,kind}
     const files='abcdefgh',from=files[promotion.from%8]+(8-Math.floor(promotion.from/8)),to=files[promotion.to%8]+(8-Math.floor(promotion.to/8)),capture=board[promotion.to]?'x':'-'
-    finishOrContinue(next,turn==='w'?'b':'w',from+capture+to+'='+kind,promotion.from,promotion.to,{...rights},null,true);setPromotion(null);if(mode==='cpu'&&turn==='w'){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(next,'b',rights,null),380)}
+    finishOrContinue(next,turn==='w'?'b':'w',from+capture+to+'='+kind,promotion.from,promotion.to,{...rights},null,true);setPromotion(null);if(mode==='cpu'&&turn==='w'){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(next,'b',rights,null,0),380)}
   }
-  function cpuMove(nextBoard:(Piece|null)[],side:Side,currentRights:CastlingRights,currentEp:number|null){
+  function cpuMove(nextBoard:(Piece|null)[],side:Side,currentRights:CastlingRights,currentEp:number|null,currentHalfmove:number){
     const options=legalMoves(nextBoard,side,currentRights,currentEp)
     if(!options.length)return
     const ranked=options.map(m=>({move:m,score:(material(m.board)-material(nextBoard))*(side==='w'?1:-1)+(Math.random()*(difficulty==='easy'?8:difficulty==='standard'?3:1))}))
       .sort((a,b)=>b.score-a.score)
-    playMoveForBoard(ranked[0].move,nextBoard,side,currentRights)
+    playMoveForBoard(ranked[0].move,nextBoard,side,currentRights,currentHalfmove)
   }
-  function playMoveForBoard(move:Move,current:(Piece|null)[],side:Side,currentRights:CastlingRights){
+  function playMoveForBoard(move:Move,current:(Piece|null)[],side:Side,currentRights:CastlingRights,currentHalfmove:number){
     const p=current[move.from];if(!p)return
     const files='abcdefgh',notation=move.rookMove?'O-O'+(move.to%8===2?'-O':''):(p.kind==='P'?'':p.kind)+files[move.from%8]+(8-Math.floor(move.from/8))+((current[move.to]||move.enPassantCapture!==undefined)?'x':'-')+files[move.to%8]+(8-Math.floor(move.to/8))
     const nextRights=updatedCastlingRights(currentRights,current,move,side);const nextEp=move.pawnDouble?(move.from+move.to)/2:null
     const nextTurn:Side=side==='w'?'b':'w',remaining=legalMoves(move.board,nextTurn,nextRights,nextEp)
-    const nextHalfmove=p?.kind==='P'||!!current[capturedSquare]?0:halfmoveClock+1;setHalfmoveClock(nextHalfmove);setBoard(move.board);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([move.from,move.to]);setHistory(old=>[...old,notation].slice(-40))
+    const nextHalfmove=p?.kind==='P'||!!current[capturedSquare]?0:currentHalfmove+1;setHalfmoveClock(nextHalfmove);setBoard(move.board);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([move.from,move.to]);setHistory(old=>[...old,notation].slice(-40))
     if(!remaining.length){setFinished(true);setNotice(inCheck(move.board,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
     else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else setNotice(inCheck(move.board,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
   }
   useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current)},[])
   function chooseSquare(index:number){
     if(finished||promotion||(mode==='cpu'&&turn==='b'))return
-    if(selected!==null){const move=moves.find(m=>m.to===index);if(move){const movingPiece=board[move.from];playMove(move);if(mode==='cpu'&&!(movingPiece?.kind==='P'&&(move.to<8||move.to>=56))){const resulting=move.board,nextRights=updatedCastlingRights(rights,board,move,'w'),nextEp=move.pawnDouble?(move.from+move.to)/2:null;if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(resulting,'b',nextRights,nextEp),380)}return}}
+    if(selected!==null){const move=moves.find(m=>m.to===index);if(move){const movingPiece=board[move.from];playMove(move);if(mode==='cpu'&&!(movingPiece?.kind==='P'&&(move.to<8||move.to>=56))){const resulting=move.board,nextRights=updatedCastlingRights(rights,board,move,'w'),nextEp=move.pawnDouble?(move.from+move.to)/2:null;if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(resulting,'b',nextRights,nextEp,(movingPiece?.kind==='P'||!!board[move.to]||move.enPassantCapture!==undefined)?0:halfmoveClock+1),380)}return}}
     if(board[index]?.side===turn)setSelected(index);else setSelected(null)
   }
   function reset(){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=null;setPromotion(null);setBoard(initialBoard());setRights(initialRights());setEnPassantTarget(null);setHalfmoveClock(0);setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
