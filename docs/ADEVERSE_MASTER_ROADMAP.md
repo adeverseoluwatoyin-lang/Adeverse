@@ -318,3 +318,11 @@ Every requirement is tracked as **Planned**, **In progress**, **Implemented**, *
 - Added Basketball Shootout as a ten-attempt accuracy game with adjustable aim and power, live score and round reset.
 - Integrated both titles into the Game Library quick-launch catalogue with icon launch targets and responsive game cards.
 - These are local browser games; their scores are not yet synchronised to cloud competition records. The next expansion still includes deeper board/strategy titles, Gaming Lounge sessions, competition integration and the other entertainment facilities.
+
+
+### Entertainment & Recreation — Football Penalty League
+- Added a five-kick penalty league as a third sports arcade release alongside Racing Championship and Basketball Shootout.
+- Players choose a target direction and shot power for each attempt; a hidden goalkeeper direction determines whether the attempt is saved, while power influences execution accuracy.
+- Tracks goals, attempts, kick-by-kick outcomes and full-time results, with a fresh-match reset.
+- Integrated the game into the searchable Game Library catalogue with a dedicated launch target and responsive goal/shot controls.
+- Results remain local to the browser and are not yet verified or synchronised to the Competition Centre.
