@@ -64,7 +64,8 @@ export async function exportAcademicDocument(kind:AcademicDocumentKind,record:Ac
  if(format==='pdf'){
   const popup=window.open('','_blank')
   if(!popup)throw new Error('Allow pop-ups for ADEVERSE to export this document.')
-  popup.document.open();popup.document.write(html.replace('</head>','<style>@page{size:A4;margin:0}</style></head>'));popup.document.close()
+  const printHtml=kind==='calendar'?html.replace('</head>','<style>@page{size:A4 landscape;margin:0}</style></head>'):html.replace('</head>','<style>@page{size:A4;margin:0}</style></head>')
+  popup.document.open();popup.document.write(printHtml);popup.document.close()
   await new Promise(resolve=>window.setTimeout(resolve,500))
   try{await popup.document.fonts.ready}catch{}
   popup.focus();popup.print();return
