@@ -30,14 +30,16 @@ const live:Entry[] = [
 ['Star Defender','Action','Wave-based space shooter','Browser'],
 ].map(([name,genre,style,platform])=>({name,genre,style,status:'Playable now' as const,platform}))
 const proposed:Entry[] = [
-['Jigsaw Puzzle','Puzzle','Picture assembly'],['Block Breaker','Arcade','Precision brick breaking'],['Coin Quest','Adventure','Collect-and-explore arcade'],['Sky Jumper','Platformer','Precision jumping'],['Neon Dash','Arcade','Endless runner'],
-['Royal Chess','Board Games','Classical chess with CPU levels'],['Draughts Arena','Board Games','Full-rule draughts'],['Tactical Empire','Strategy','Turn-based territory strategy'],['Battle of Minds','Strategy','Competitive decision strategy'],['Tower Commander','Strategy','Tower defence'],
-['Lost Kingdom','Adventure','Exploration campaign'],['Mystery Island','Adventure','Discovery and survival puzzles'],['The Hidden Temple','Adventure','Puzzle exploration'],['Shadow Mission','Story-Based Games','Narrative stealth missions'],['Quest of Legends','Role-Playing Games (RPG)','Character progression and quests'],['Platform Adventure','Platformer','Level-based platforming'],['Mission-Based Action','Action','Objective-driven combat'],['Open-World Explorer','Open World','Free-roam discovery'],
-['Football Manager Challenge','Sports','Team and tactics management'],['Football Career','Sports','Player career simulation'],['Basketball Championship','Sports','Season-based basketball'],['Tennis Clash','Sports','Racket-sport matches'],['Boxing Championship','Fighting','Boxing career and bouts'],['Penalty Challenge','Sports','Precision football challenge'],['Olympic Challenge','Sports','Multi-event athletics'],
-['Turbo Racing','Racing','Circuit racing'],['Drift Masters','Racing','Drift scoring'],['Street Racing','Racing','Urban sprint racing'],['Off-Road Challenge','Racing','Terrain driving'],['Motorbike Racing','Racing','Motorcycle competition'],['Formula Championship','Racing','Open-wheel motorsport'],
-['Battle Arena','Fighting','Arena combat'],['Combat Legends','Action','Action combat campaign'],['Shadow Fighter','Fighting','One-on-one fighter'],['Survival Arena','Survival','Last-player-standing survival'],['Space Shooter','Action','Arcade space combat'],['Mission Assault','Action','Tactical mission action'],
-['City Builder','Simulation','City planning and services'],['Business Tycoon','Tycoon & Management','Business growth simulation'],['Restaurant Manager','Simulation','Hospitality operations'],['Farm Life','Simulation','Farming and resource cycles'],['Life Simulator','Simulation','Everyday life choices'],['Creative Studio','Creative Games','Build and share creations'],
-['Rhythm Master','Music & Rhythm','Timing-based music play'],['Music Challenge','Music & Rhythm','Audio recognition quiz'],['Mystery Detective','Mystery & Detective','Clue-based investigations'],['Crime Scene Investigator','Mystery & Detective','Evidence analysis cases'],['Vocabulary Master','Word Games','Vocabulary mastery'],['Number Quest','Educational Games','Progressive mathematics'],['Mind Grid','Brain Games','Grid logic puzzles'],['Sequence Detective','Brain Games','Pattern deduction'],['Brain Vault','Brain Games','Mixed reasoning trials'],
+['Coin Quest','Adventure','Exploration, collectibles and level challenges'],
+['Tactical Empire','Strategy','Turn-based territory and resource strategy'],
+['Quest of Legends','Role-Playing Games (RPG)','Character progression, quests and story choices'],
+['City Builder','Simulation','Build and manage a growing city'],
+['Survival Arena','Survival','Resource management and survival challenges'],
+['Rhythm Master','Music & Rhythm','Timing-based music and rhythm play'],
+['Mystery Detective','Mystery & Detective','Clue-based investigations and case solving'],
+['Shadow Fighter','Fighting','One-on-one combat and skill-based battles'],
+['Sky Jumper','Platformer','Precision jumps, hazards and level progression'],
+['Creative Studio','Creative Games','Build, customise and share original creations'],
 ].map(([name,genre,style])=>({name,genre,style,status:'Planned' as const,platform:'Browser / Unity candidate'}))
 
 export default function GameRoadmapCentre(){
