@@ -54,6 +54,7 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
  }
  function enter(value:number){
   if(selected===null||won)return
+  setStarted(true)
   const r=Math.floor(selected/9),c=selected%9
   if(givens[r][c])return
   if(noteMode){setNotes(old=>{const current=old[selected]||[];return {...old,[selected]:current.includes(value)?current.filter(n=>n!==value):[...current,value].sort()}});return}
@@ -67,16 +68,17 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
  }
  function hint(){
   if(selected===null||hints<=0||won)return
+  setStarted(true)
   const r=Math.floor(selected/9),c=selected%9
   if(givens[r][c]){setMessage('Choose an empty square for a hint.');return}
   const next=clone(board);next[r][c]=Number(solution[r][c]);setBoard(next);setHints(n=>n-1);setNotes(old=>{const copy={...old};delete copy[selected];return copy});setMessage('A correct number has been revealed.')
-  if(next.every(row=>row.every((v,rr)=>row.every(Boolean)&&v===Number(solution[rr][row.indexOf(v)])))){}
   if(next.every((row,rr)=>row.every((v,cc)=>v===Number(solution[rr][cc])))){setWon(true);saveBest();setMessage('Puzzle solved. Excellent concentration!')}
  }
  function check(){
   setChecked(true)
   if(conflicts.size){setMessage('There are duplicate numbers in a row, column or box. Review the highlighted squares.')}
-  else if(complete&&board.every((row,r)=>row.every((v,c)=>v===Number(solution[r][c])))){setWon(true);setMessage('Puzzle solved. Excellent concentration!')}
+  else if(complete&&board.every((row,r)=>row.every((v,c)=>v===Number(solution[r][c])))){setWon(true);saveBest();setMessage('Puzzle solved. Excellent concentration!')}
+  else if(complete)setMessage('The grid is filled, but some values do not match the solution.')
   else setMessage('No visible duplicates. Keep filling the remaining squares.')
  }
  const formatTime=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
