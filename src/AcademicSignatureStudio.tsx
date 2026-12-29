@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Eraser, PenLine, RefreshCw } from 'lucide-react'
+import { Check, Eraser, PenLine } from 'lucide-react'
 import './academic-signature-studio.css'
 const readDefaultName=()=>{try{return localStorage.getItem('adeverse-letter-signature-name')||JSON.parse(localStorage.getItem('adeverse-letter-template-settings')||'{}').footerName||''}catch{return ''}}
 const styles=[{id:'great-vibes',name:'Elegant Script',font:'Great Vibes'},{id:'allura',name:'Classic Signature',font:'Allura'},{id:'parisienne',name:'Formal Cursive',font:'Parisienne'},{id:'dancing',name:'Modern Flow',font:'Dancing Script'}]
