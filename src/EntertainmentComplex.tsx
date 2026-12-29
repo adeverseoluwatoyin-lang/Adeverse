@@ -226,6 +226,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const visibleGames = playableGames.filter(name=>(gameFilter==='All'||(gameFilter==='Favourites'&&favourites.includes(name)))&&name.toLowerCase().includes(categoryQuery.toLowerCase()))
   const gameIcons:Record<string,string> = {'Pattern Rush':'🧠','Tic-Tac-Toe':'⭕','Number Sprint':'✖️','Grammar Quest':'📚','Word Bakery':'🍪','Neon Lane Dash':'⚡','Spelling Showdown':'✍️','Word Scramble':'🔤','Snake Classic':'🐍','Memory Match':'🃏','Connect Four':'🔴','Penalty Shootout':'⚽','Checkers':'♟️','Pong Arena':'🏓','Breakout Blitz':'🧱','Ludo Kingdom':'🎲','Racing Championship':'🏎️','Basketball Shootout':'🏀','Football Penalty League':'🥅','Whot':'🃏'}
   const launchGame = (name:string) => {
+    if(name==='Ludo Kingdom'||name==='Whot'){setActiveGame(name);return}
     const target=document.querySelector<HTMLElement>(`[data-game-card="${name}"]`)
     target?.scrollIntoView({behavior:'smooth',block:'start'})
     if(target){target.classList.add('ent-game-focus');window.setTimeout(()=>target.classList.remove('ent-game-focus'),1500)}
