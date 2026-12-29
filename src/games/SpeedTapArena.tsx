@@ -9,7 +9,6 @@ export default function SpeedTapArena({onBack}:{onBack:()=>void}){
  const [times,setTimes]=useState<number[]>([])
  const [reaction,setReaction]=useState<number|null>(null)
  const [best,setBest]=useState<number|null>(()=>{try{const n=Number(localStorage.getItem('adeverse-speedtap-best'));return n>0?n:null}catch{return null}})
- const [countdown,setCountdown]=useState(0)
  const startAt=useRef(0)
  const timer=useRef<number|undefined>(undefined)
  const phaseRef=useRef<Phase>('ready')
@@ -18,7 +17,7 @@ export default function SpeedTapArena({onBack}:{onBack:()=>void}){
  const scoreLabel=(n:number)=>n<180?'Lightning fast':n<240?'Excellent reflexes':n<300?'Sharp reaction':n<380?'Getting warmed up':'Keep practising'
  function clearTimer(){if(timer.current!==undefined){window.clearTimeout(timer.current);timer.current=undefined}}
  function begin(){
-  clearTimer();setTimes([]);setReaction(null);setRound(1);setCountdown(0);set('waiting')
+  clearTimer();setTimes([]);setReaction(null);setRound(1);set('waiting')
   const delay=1400+Math.floor(Math.random()*2600)
   timer.current=window.setTimeout(()=>{startAt.current=performance.now();set('go')},delay)
  }
