@@ -44,6 +44,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   const [mode,setMode] = useState<'cpu'|'local'>('cpu')
   const cpuTimer = useRef<number | null>(null)
   const cpuMoveTimer = useRef<number | null>(null)
+  const diceAnimationTimer = useRef<number | null>(null)
   const [tokens,setTokens] = useState<number[][]>([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]])
   const [turn,setTurn] = useState(0)
   const [die,setDie] = useState<number|null>(null)
@@ -67,11 +68,12 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
     if(!sound) return
     try { const Ctx = window.AudioContext || (window as any).webkitAudioContext; const ctx = new Ctx(); const osc=ctx.createOscillator(); const gain=ctx.createGain(); osc.frequency.value=frequency; gain.gain.value=.035; osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.stop(ctx.currentTime+.1);osc.onended=()=>ctx.close() } catch {}
   }
-  function reset() { if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);if(cpuMoveTimer.current!==null)window.clearTimeout(cpuMoveTimer.current);setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([]);setBonusTurnEarned(false);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
+  function animateDice(duration:number) { if(diceAnimationTimer.current!==null)window.clearTimeout(diceAnimationTimer.current);setDiceRolling(true);diceAnimationTimer.current=window.setTimeout(()=>{setDiceRolling(false);diceAnimationTimer.current=null},duration) }
+  function reset() { if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);if(cpuMoveTimer.current!==null)window.clearTimeout(cpuMoveTimer.current);if(diceAnimationTimer.current!==null)window.clearTimeout(diceAnimationTimer.current);setDiceRolling(false);setTokens([[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]);setTurn(0);setDie(null);setRemainingDice([]);setSelectedDieIndex(null);setDiceValues([]);setBonusTurnEarned(false);setWinner(null);setMessage('New match. Tap the die to roll.');setPaused(false);onSpeak?.('A new Ludo Kingdom match begins!') }
   function roll() {
     if(paused||winner!==null||die!==null||(mode==='cpu'&&turn!==0)) return
     const values=Array.from({length:diceMode==='double'?2:1},()=>Math.floor(Math.random()*6)+1)
-    setDiceValues(values);setRemainingDice(values);setSelectedDieIndex(null);setDie(null);setDiceRolling(true);window.setTimeout(()=>setDiceRolling(false),720)
+    setDiceValues(values);setRemainingDice(values);setSelectedDieIndex(null);setDie(null);animateDice(720)
     fx(340+values.reduce((sum,n)=>sum+n,0)*20)
     setMessage('You rolled '+values.join(' + ')+' = '+values.reduce((sum,n)=>sum+n,0)+'. Select a die, or use the total if a token can legally move that distance.')
   }
@@ -103,15 +105,14 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   function chooseToken(index:number) { if(die===null||!possible.includes(index)||paused||(mode==='cpu'&&turn!==0))return;moveToken(turn,index,die) }
   function passTurn() { if(winner!==null)return;if(die!==null&&possible.length)return;if(remainingDice.some(value=>legalMoves(tokens[turn],value).length>0)){setMessage('You still have a legal move. Select a die before passing.');return}if(remainingDice.length){setDie(null);setRemainingDice([]);setDiceValues([]);setSelectedDieIndex(null);setBonusTurnEarned(false);setTurn(v=>(v+1)%4);setMessage('No legal move remains. Turn passed.')} }
 
-  useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);if(cpuMoveTimer.current!==null)window.clearTimeout(cpuMoveTimer.current)},[])
+  useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);if(cpuMoveTimer.current!==null)window.clearTimeout(cpuMoveTimer.current);if(diceAnimationTimer.current!==null)window.clearTimeout(diceAnimationTimer.current)},[])
 
   useEffect(()=>{
     if(mode!=='cpu'||turn===0||die!==null||winner!==null||paused)return
     const timer=window.setTimeout(()=>{
       if(remainingDice.length===0){
         const values=Array.from({length:diceMode==='double'?2:1},()=>Math.floor(Math.random()*6)+1)
-        setDiceValues(values);setRemainingDice(values);setDiceRolling(true)
-        window.setTimeout(()=>setDiceRolling(false),650)
+        setDiceValues(values);setRemainingDice(values);animateDice(650)
         setMessage(players[turn].name+' rolled '+values.join(' + ')+' = '+values.reduce((a,b)=>a+b,0)+'. Playing each die separately.')
         return
       }
