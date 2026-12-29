@@ -729,14 +729,14 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
             </div>
             <div className="ent-section-title"><div><span>WORD, SPELLING & VOCABULARY CHALLENGES</span><h2>Train your language skills</h2></div><small>WORD CHALLENGES</small></div>
             <div className="ent-expanded-games">
-              <article className="ent-quick-game">
+              <article className="ent-quick-game" data-game-card="Spelling Showdown">
                 <div className="ent-quick-game-top"><span className="ent-quick-icon">✍️</span><span>EDUCATION · SPELLING</span></div><h3>Spelling Showdown</h3><details className="ent-how-to"><summary>How to play</summary><p>Read the definition clue, type the word it describes, and tap Check. Complete all five rounds to finish the challenge.</p></details><p>Five spelling rounds. Read the clue and enter the correctly spelled word.</p>
                 {spellingDone?<div className="ent-game-complete"><strong>Challenge complete!</strong><span>Final score: {spellingScore}/{spellingRounds.length}</span><button onClick={resetSpellingGame}>Play again</button></div>:<>
                   <div className="ent-grammar-progress">ROUND {spellingIndex+1} OF {spellingRounds.length} · SCORE {spellingScore}</div><strong className="ent-grammar-prompt">{spellingRounds[spellingIndex].clue}</strong>
                   <form className="ent-number-form" onSubmit={event=>{event.preventDefault();submitSpellingRound()}}><input value={spellingAnswer} onChange={event=>setSpellingAnswer(event.target.value)} placeholder="Spell the word..." aria-label="Spelling answer"/><button className="ent-primary" type="submit">Check</button></form><div className="ent-grammar-feedback">{spellingFeedback}</div>
                 </>}
               </article>
-              <article className="ent-quick-game">
+              <article className="ent-quick-game" data-game-card="Word Scramble">
                 <div className="ent-quick-game-top"><span className="ent-quick-icon">🔤</span><span>WORD PUZZLE · BRAIN TRAINING</span></div><h3>Word Scramble</h3><details className="ent-how-to"><summary>How to play</summary><p>Use the clue and mixed-up letters to work out the word. Enter the correct spelling and tap Submit. Complete all five puzzles.</p></details><p>Rearrange the mixed-up letters and uncover the word that matches the clue.</p>
                 <div className="ent-scramble-letters">{scrambleRounds[scrambleIndex].word.split('').reverse().join('')}</div><div className="ent-grammar-progress">PUZZLE {scrambleIndex+1} OF {scrambleRounds.length} · SCORE {scrambleScore}</div>
                 <strong className="ent-grammar-prompt">{scrambleRounds[scrambleIndex].clue}</strong>
