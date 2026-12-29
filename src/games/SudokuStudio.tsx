@@ -31,12 +31,12 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
  const [noteMode,setNoteMode]=useState(false)
  const [mistakes,setMistakes]=useState(0)
  const [hints,setHints]=useState(3)
- const [seconds,setSeconds]=useState(0)
+ const [seconds,setSeconds]=useState(0)\n const [started,setStarted]=useState(false)
  const [checked,setChecked]=useState(false)
  const [won,setWon]=useState(false)
  const [message,setMessage]=useState('Choose a square, then enter a number.')
  const [best,setBest]=useState(()=>{try{return Number(localStorage.getItem('adeverse-sudoku-best')||0)}catch{return 0}})
- useEffect(()=>{if(won)return;const timer=window.setInterval(()=>setSeconds(s=>s+1),1000);return()=>window.clearInterval(timer)},[won])
+ useEffect(()=>{if(!started||won)return;const timer=window.setInterval(()=>setSeconds(s=>s+1),1000);return()=>window.clearInterval(timer)},[started,won])
  const conflicts=useMemo(()=>{
   const bad=new Set<number>()
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
@@ -49,7 +49,7 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
  },[board])
  const complete=board.every(row=>row.every(Boolean))
  function reset(level:Difficulty){
-  const puzzle=buildPuzzle(level);setDifficulty(level);setGivens(clone(puzzle));setBoard(clone(puzzle));setSelected(null);setNotes({});setNoteMode(false);setMistakes(0);setHints(3);setSeconds(0);setChecked(false);setWon(false);setMessage('New puzzle ready. Fill every row, column and 3×3 box with 1–9.')
+  const puzzle=buildPuzzle(level);setDifficulty(level);setGivens(clone(puzzle));setBoard(clone(puzzle));setSelected(null);setNotes({});setNoteMode(false);setMistakes(0);setHints(3);setSeconds(0);setStarted(false);setChecked(false);setWon(false);setMessage('New puzzle ready. Fill every row, column and 3×3 box with 1–9.')
  }
  function enter(value:number){
   if(selected===null||won)return
@@ -84,7 +84,7 @@ export default function SudokuStudio({onBack}:{onBack:()=>void}){
   <header className="sudoku-head"><button onClick={onBack}><ArrowLeft size={18}/></button><div><span>ADEVERSE · LOGIC PUZZLES</span><h1>Sudoku Studio</h1></div><div className="sudoku-timer"><Clock3 size={15}/>{formatTime(seconds)}</div></header>
   <div className="sudoku-intro"><div><span>FOCUS · LOGIC · PATIENCE</span><h2>Fill the grid. Trust the logic.</h2><p>Every row, column and 3×3 box must contain each number from 1 to 9 exactly once.</p></div><div className="sudoku-best"><Trophy size={17}/><strong>{best?formatTime(best):'—'}</strong><small>BEST TIME</small></div></div>
   <div className="sudoku-levels">{(['Easy','Medium','Hard'] as Difficulty[]).map(level=><button key={level} className={difficulty===level?'active':''} onClick={()=>reset(level)}>{level}</button>)}</div>
-  <div className="sudoku-main"><div className="sudoku-grid" role="grid" aria-label="Sudoku puzzle">{board.flatMap((row,r)=>row.map((value,c)=>{const index=r*9+c,selectedValue=selected===index,related=selected!==null&&(Math.floor(selected/9)===r||selected%9===c||(Math.floor(Math.floor(selected/9)/3)===Math.floor(r/3)&&Math.floor((selected%9)/3)===Math.floor(c/3))),same=selected!==null&&value!==0&&value===board[Math.floor(selected/9)][selected%9];return <button key={index} role="gridcell" className={['sudoku-cell',givens[r][c]?'given':'editable',selectedValue?'selected':'',related?'related':'',same?'same':'',checked&&conflicts.has(index)?'conflict':''].filter(Boolean).join(' ')} onClick={()=>setSelected(index)}>{value||<small>{(notes[index]||[]).join(' ')}</small>}</button>}))}</div>
+  <div className="sudoku-main"><div className="sudoku-grid" role="grid" aria-label="Sudoku puzzle">{board.flatMap((row,r)=>row.map((value,c)=>{const index=r*9+c,selectedValue=selected===index,related=selected!==null&&(Math.floor(selected/9)===r||selected%9===c||(Math.floor(Math.floor(selected/9)/3)===Math.floor(r/3)&&Math.floor((selected%9)/3)===Math.floor(c/3))),same=selected!==null&&value!==0&&value===board[Math.floor(selected/9)][selected%9];return <button key={index} role="gridcell" className={['sudoku-cell',givens[r][c]?'given':'editable',selectedValue?'selected':'',related?'related':'',same?'same':'',checked&&conflicts.has(index)?'conflict':''].filter(Boolean).join(' ')} onClick={()=>{setSelected(index);setStarted(true)}}>{value||<small>{(notes[index]||[]).join(' ')}</small>}</button>}))}</div>
    <aside className="sudoku-panel"><div className="sudoku-stats"><span>MISTAKES <b>{mistakes}</b></span><span>HINTS <b>{hints}</b></span></div><div className="sudoku-numbers">{[1,2,3,4,5,6,7,8,9].map(n=><button key={n} onClick={()=>enter(n)} disabled={won}>{n}</button>)}</div><button className={noteMode?'active':''} onClick={()=>setNoteMode(v=>!v)}><Pencil size={15}/>{noteMode?'Notes on':'Notes off'}</button><button onClick={hint} disabled={hints===0||won}><Lightbulb size={15}/>Reveal selected</button><button onClick={check}><CheckCircle2 size={15}/>Check board</button><button onClick={()=>reset(difficulty)}><RotateCcw size={15}/>Restart puzzle</button></aside>
   </div>
   <div className={'sudoku-message '+(won?'won':'')} role="status">{won?<Trophy size={17}/>:<Lightbulb size={16}/>}<span>{won?'Puzzle completed! '+formatTime(seconds)+' elapsed.':message}</span></div>
