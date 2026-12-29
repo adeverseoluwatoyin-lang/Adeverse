@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Gamepad2, Play, Square, Star, Clock3, BookmarkPlus, Trash2, Trophy, ArrowUpRight, NotebookPen } from 'lucide-react'
+import { Gamepad2, Play, Square, Star, Clock3, BookmarkPlus, Trophy, ArrowUpRight, NotebookPen } from 'lucide-react'
 import './gaming-lounge.css'
 type Session={id:string;game:string;startedAt:string;endedAt:string;duration:number;note:string}
 export default function GamingLounge({games,onLaunch}:{games:string[];onLaunch:(name:string)=>void}){
