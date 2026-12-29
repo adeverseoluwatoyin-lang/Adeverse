@@ -74,7 +74,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   function roll() {
     if(paused||winner!==null||die!==null||(mode==='cpu'&&turn!==0)) return
     const values=Array.from({length:diceMode==='double'?2:1},()=>Math.floor(Math.random()*6)+1)
-    setDiceValues(values);setRemainingDice(values);setSelectedDieIndex(null);setDie(null);animateDice(720)
+    setDiceValues(values);setRemainingDice(values);setSelectedDieIndex(null);setDie(null);setBonusTurnEarned(values.some(value=>value===6));animateDice(720)
     fx(340+values.reduce((sum,n)=>sum+n,0)*20)
     setMessage('You rolled '+values.join(' + ')+' = '+values.reduce((sum,n)=>sum+n,0)+'. Tap a die to select it, then tap one of your glowing tokens to move.')
   }
@@ -114,7 +114,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
     const timer=window.setTimeout(()=>{
       if(remainingDice.length===0){
         const values=Array.from({length:diceMode==='double'?2:1},()=>Math.floor(Math.random()*6)+1)
-        setDiceValues(values);setRemainingDice(values);animateDice(650)
+        setDiceValues(values);setRemainingDice(values);setBonusTurnEarned(values.some(value=>value===6));animateDice(650)
         setMessage(players[turn].name+' rolled '+values.join(' + ')+' = '+values.reduce((a,b)=>a+b,0)+'. Playing each die separately.')
         return
       }
