@@ -578,3 +578,7 @@ html,body,#root{width:100%;max-width:100%;min-width:320px;overflow-x:clip}#root,
  .whot-hand-zone{padding:10px 7px}.whot-hand{justify-content:flex-start;min-height:130px;padding-top:17px}.whot-hand-heading small{font-size:8px}.whot-card{width:clamp(51px,13vw,68px);height:clamp(88px,23vw,110px);margin-left:-11px}.whot-card strong{font-size:28px}.whot-shape-wheel>div{grid-template-columns:repeat(3,1fr)}
 }
 @media(min-width:900px){.ent-dedicated-game{padding:18px 24px 28px}.ludo-board-wrap{width:min(100%,600px)}.whot-table,.whot-hand-zone{padding:18px}.whot-center-stage{min-height:280px}}
+
+/* Dedicated Ludo page replaces the old embedded card; keep arcade catalogue focused. */
+.ent-ludo-game{display:none!important}
+.ent-body:has(.ent-dedicated-game){grid-template-columns:1fr!important}
