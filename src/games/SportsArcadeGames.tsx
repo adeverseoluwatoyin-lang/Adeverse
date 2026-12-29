@@ -17,7 +17,7 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
   const [phase,setPhase]=useState<Phase>('ready')
   const [round,setRound]=useState(0)
   const [score,setScore]=useState(0)
-  const [aim,setAim]=useState(basketball?67:50)
+  const [aim,setAim]=useState(basketball?52:50)
   const [power,setPower]=useState(72)
   const [paused,setPaused]=useState(false)
   const [sound,setSound]=useState(true)
@@ -42,7 +42,7 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
       scene.current.result=''
     }else{
       const startX=w*.18,startY=h*.82
-      const angle=(20+aim*.48)*Math.PI/180
+      const angle=aim*Math.PI/180
       const speed=500+power*4.5
       scene.current.ball={x:startX,y:startY,vx:Math.cos(angle)*speed,vy:-Math.sin(angle)*speed,r:Math.max(9,w*.022)}
       scene.current.result=''
@@ -116,7 +116,7 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
     <div className="ade-sport-hud"><div><small>SCORE</small><strong>{score}<i> / {total}</i></strong></div><div><small>ATTEMPT</small><strong>{Math.min(round+1,total)}<i> / {total}</i></strong></div><div><small>PERSONAL BEST</small><strong>{best}<i> / {total}</i></strong></div><span className={phase==='flight'?'live':''}>{phase==='complete'?'FULL TIME':paused?'PAUSED':phase==='flight'?'IN PLAY':'READY'}</span></div>
     <div className="ade-sport-canvas-wrap"><canvas ref={canvasRef} aria-label={basketball?'Interactive basketball court and hoop':'Interactive football goal and goalkeeper'}/>{paused&&<div className="ade-sport-pause"><strong>GAME PAUSED</strong><button onClick={()=>setPaused(false)}><Play size={16}/> Resume</button></div>}{phase==='complete'&&<div className="ade-sport-end"><span>FINAL SCORE</span><strong>{score} / {total}</strong><p>{score===total?'PERFECT PERFORMANCE!':score>=total*.6?'Strong match. Keep sharpening your game.':'The next match is yours to win.'}</p><button onClick={reset}><RotateCcw size={16}/> Play another match</button></div>}</div>
     <div className="ade-sport-controls">
-      {basketball?<><label>Shot angle <b>{aim}°</b><input type="range" min="0" max="100" value={aim} onChange={e=>setAim(Number(e.target.value))} disabled={phase==='flight'||phase==='complete'||paused}/></label><label>Shot power <b>{power}%</b><input type="range" min="25" max="100" value={power} onChange={e=>setPower(Number(e.target.value))} disabled={phase==='flight'||phase==='complete'||paused}/></label></>:<><div className="ade-sport-direction"><span>CHOOSE YOUR CORNER</span><div>{['LEFT','CENTRE','RIGHT'].map((v,i)=><button key={v} className={aim===[15,50,85][i]?'selected':''} onClick={()=>setAim([15,50,85][i])} disabled={phase==='flight'||phase==='complete'||paused}>{v}</button>)}</div></div><label>Shot power <b>{power}%</b><input type="range" min="30" max="100" value={power} onChange={e=>setPower(Number(e.target.value))} disabled={phase==='flight'||phase==='complete'||paused}/></label></>}
+      {basketball?<><label>Shot angle <b>{aim}°</b><input type="range" min="20" max="70" value={aim} onChange={e=>setAim(Number(e.target.value))} disabled={phase==='flight'||phase==='complete'||paused}/></label><label>Shot power <b>{power}%</b><input type="range" min="25" max="100" value={power} onChange={e=>setPower(Number(e.target.value))} disabled={phase==='flight'||phase==='complete'||paused}/></label></>:<><div className="ade-sport-direction"><span>CHOOSE YOUR CORNER</span><div>{['LEFT','CENTRE','RIGHT'].map((v,i)=><button key={v} className={aim===[15,50,85][i]?'selected':''} onClick={()=>setAim([15,50,85][i])} disabled={phase==='flight'||phase==='complete'||paused}>{v}</button>)}</div></div><label>Shot power <b>{power}%</b><input type="range" min="30" max="100" value={power} onChange={e=>setPower(Number(e.target.value))} disabled={phase==='flight'||phase==='complete'||paused}/></label></>}
       <div className="ade-sport-action"><button className="ade-sport-primary" onClick={phase==='result'?nextAttempt:takeShot} disabled={paused||phase==='flight'||phase==='complete'}>{phase==='result'?'NEXT ATTEMPT':basketball?'SHOOT BALL':'TAKE PENALTY'}</button><button className="ade-sport-reset" onClick={reset}><RotateCcw size={16}/> Restart</button></div><p aria-live="polite">{lastResult}</p>
     </div>
   </section>
