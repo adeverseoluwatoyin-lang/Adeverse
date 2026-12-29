@@ -1,0 +1,120 @@
+import { useMemo, useState } from 'react'
+import { ArrowLeft, RotateCcw, Crown, Bot, Users, Lightbulb } from 'lucide-react'
+import './chess-master.css'
+
+type Side = 'w' | 'b'
+type Kind = 'K' | 'Q' | 'R' | 'B' | 'N' | 'P'
+type Piece = { side: Side; kind: Kind }
+type Move = { from: number; to: number; board: (Piece | null)[] }
+const glyph: Record<Side, Record<Kind, string>> = {
+  w: { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' },
+  b: { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' },
+}
+const initialBoard = (): (Piece | null)[] => {
+  const row: Kind[] = ['R','N','B','Q','K','B','N','R']
+  return [...row.map(kind => ({ side: 'b' as Side, kind })), ...Array.from({length:8},()=>({side:'b' as Side,kind:'P' as Kind})), ...Array.from({length:32},()=>null), ...Array.from({length:8},()=>({side:'w' as Side,kind:'P' as Kind})), ...row.map(kind => ({side:'w' as Side,kind}))]
+}
+const inside = (r:number,c:number) => r>=0&&r<8&&c>=0&&c<8
+function attacks(board:(Piece|null)[], target:number, by:Side) {
+  const tr=Math.floor(target/8),tc=target%8
+  for(let i=0;i<64;i++){
+    const p=board[i];if(!p||p.side!==by)continue
+    const r=Math.floor(i/8),c=i%8,dr=tr-r,dc=tc-c
+    if(p.kind==='P'&&dr===(by==='w'?-1:1)&&Math.abs(dc)===1)return true
+    if(p.kind==='N'&&((Math.abs(dr)===2&&Math.abs(dc)===1)||(Math.abs(dr)===1&&Math.abs(dc)===2)))return true
+    if(p.kind==='K'&&Math.max(Math.abs(dr),Math.abs(dc))===1)return true
+    if(p.kind==='B'||p.kind==='R'||p.kind==='Q'){
+      const diagonal=Math.abs(dr)===Math.abs(dc)&&dr!==0
+      const straight=(dr===0)!==(dc===0)
+      if((p.kind==='B'&&!diagonal)||(p.kind==='R'&&!straight)||(p.kind==='Q'&&!diagonal&&!straight))continue
+      const sr=Math.sign(dr),sc=Math.sign(dc);let rr=r+sr,cc=c+sc,clear=true
+      while(rr!==tr||cc!==tc){if(board[rr*8+cc]){clear=false;break}rr+=sr;cc+=sc}
+      if(clear)return true
+    }
+  }
+  return false
+}
+function kingSquare(board:(Piece|null)[],side:Side){return board.findIndex(p=>p?.side===side&&p.kind==='K')}
+function inCheck(board:(Piece|null)[],side:Side){const k=kingSquare(board,side);return k>=0&&attacks(board,k,side==='w'?'b':'w')}
+function pseudoMoves(board:(Piece|null)[],from:number):Move[]{
+  const p=board[from];if(!p)return []
+  const r=Math.floor(from/8),c=from%8,out:Move[]=[]
+  const add=(to:number)=>{const target=board[to];if(!target||target.side!==p.side){const next=[...board];next[to]=next[from];next[from]=null;if(p.kind==='P'&&(Math.floor(to/8)===0||Math.floor(to/8)===7))next[to]={side:p.side,kind:'Q'};out.push({from,to,board:next})}}
+  if(p.kind==='P'){
+    const d=p.side==='w'?-1:1,nr=r+d
+    if(inside(nr,c)&&!board[nr*8+c]){add(nr*8+c);const start=p.side==='w'?6:1;if(r===start&&!board[(r+2*d)*8+c])add((r+2*d)*8+c)}
+    for(const dc of [-1,1]){const rr=r+d,cc=c+dc;if(inside(rr,cc)&&board[rr*8+cc]&&board[rr*8+cc]?.side!==p.side)add(rr*8+cc)}
+  } else if(p.kind==='N'){
+    for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){const rr=r+dr,cc=c+dc;if(inside(rr,cc))add(rr*8+cc)}
+  } else if(p.kind==='K'){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if((dr||dc)&&inside(r+dr,c+dc))add((r+dr)*8+c+dc)
+  } else {
+    const dirs:number[][]=[]
+    if(p.kind==='B'||p.kind==='Q')dirs.push([-1,-1],[-1,1],[1,-1],[1,1])
+    if(p.kind==='R'||p.kind==='Q')dirs.push([-1,0],[1,0],[0,-1],[0,1])
+    for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(inside(rr,cc)){const to=rr*8+cc;if(board[to]){if(board[to]?.side!==p.side)add(to);break}add(to);rr+=dr;cc+=dc}}
+  }
+  return out
+}
+function legalMoves(board:(Piece|null)[],side:Side):Move[]{
+  const moves:Move[]=[]
+  board.forEach((p,from)=>{if(p?.side===side)for(const move of pseudoMoves(board,from))if(!inCheck(move.board,side))moves.push(move)})
+  return moves
+}
+function material(board:(Piece|null)[]){const v:Record<Kind,number>={P:1,N:3,B:3,R:5,Q:9,K:0};return board.reduce((s,p)=>s+(p?(p.side==='w'?1:-1)*v[p.kind]:0),0)}
+export default function ChessMaster({onBack}:{onBack:()=>void}){
+  const [board,setBoard]=useState<(Piece|null)[]>(initialBoard)
+  const [turn,setTurn]=useState<Side>('w')
+  const [selected,setSelected]=useState<number|null>(null)
+  const [lastMove,setLastMove]=useState<[number,number]|null>(null)
+  const [mode,setMode]=useState<'cpu'|'local'>('cpu')
+  const [difficulty,setDifficulty]=useState<'easy'|'standard'|'challenging'>('standard')
+  const [history,setHistory]=useState<string[]>([])
+  const [finished,setFinished]=useState(false)
+  const [notice,setNotice]=useState('Your move. Choose a white piece.')
+  const moves=useMemo(()=>selected===null?[]:legalMoves(board,turn).filter(m=>m.from===selected),[board,turn,selected])
+  const allMoves=useMemo(()=>legalMoves(board,turn),[board,turn])
+  const check=inCheck(board,turn)
+  const status=finished?(allMoves.length===0?(check?'Checkmate':'Stalemate'):'Game complete'):allMoves.length===0?(check?'Checkmate':'Stalemate'):check?'King in check':turn==='w'?'White to move':'Black to move'
+  function finishOrContinue(next:(Piece|null)[],nextTurn:Side,notation:string,from:number,to:number){
+    const remaining=legalMoves(next,nextTurn);setBoard(next);setTurn(nextTurn);setSelected(null);setLastMove([from,to]);setHistory(old=>[...old,notation].slice(-40))
+    if(remaining.length===0){setFinished(true);setNotice(inCheck(next,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
+    else setNotice(inCheck(next,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
+  }
+  function playMove(move:Move){
+    const piece=board[move.from];if(!piece)return
+    const target=board[move.to],files='abcdefgh',from=files[move.from%8]+(8-Math.floor(move.from/8)),to=files[move.to%8]+(8-Math.floor(move.to/8))
+    const notation=(piece.kind==='P'?'':piece.kind)+from+(target?'x':'-')+to+(piece.kind==='P'&&(move.to<8||move.to>=56)?'=Q':'')
+    finishOrContinue(move.board,turn==='w'?'b':'w',notation,move.from,move.to)
+  }
+  function cpuMove(nextBoard:(Piece|null)[],side:Side){
+    const options=legalMoves(nextBoard,side)
+    if(!options.length)return
+    const ranked=options.map(m=>({move:m,score:(material(m.board)-material(nextBoard))*(side==='w'?1:-1)+(Math.random()*(difficulty==='easy'?8:difficulty==='standard'?3:1))}))
+      .sort((a,b)=>b.score-a.score)
+    playMoveForBoard(ranked[0].move,nextBoard,side)
+  }
+  function playMoveForBoard(move:Move,current:(Piece|null)[],side:Side){
+    const p=current[move.from];if(!p)return
+    const files='abcdefgh',notation=(p.kind==='P'?'':p.kind)+files[move.from%8]+(8-Math.floor(move.from/8))+(current[move.to]?'x':'-')+files[move.to%8]+(8-Math.floor(move.to/8))
+    const nextTurn:Side=side==='w'?'b':'w',remaining=legalMoves(move.board,nextTurn)
+    setBoard(move.board);setTurn(nextTurn);setSelected(null);setLastMove([move.from,move.to]);setHistory(old=>[...old,notation].slice(-40))
+    if(!remaining.length){setFinished(true);setNotice(inCheck(move.board,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
+    else setNotice(inCheck(move.board,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
+  }
+  function chooseSquare(index:number){
+    if(finished||(mode==='cpu'&&turn==='b'))return
+    if(selected!==null){const move=moves.find(m=>m.to===index);if(move){playMove(move);if(mode==='cpu'){const resulting=move.board;window.setTimeout(()=>cpuMove(resulting,'b'),380)}return}}
+    if(board[index]?.side===turn)setSelected(index);else setSelected(null)
+  }
+  function reset(){setBoard(initialBoard());setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
+  const capturedWhite=initialBoard().filter(p=>p?.side==='w').length-board.filter(p=>p?.side==='w').length
+  const capturedBlack=initialBoard().filter(p=>p?.side==='b').length-board.filter(p=>p?.side==='b').length
+  return <section className="chess-master">
+    <header className="chess-top"><button onClick={onBack}><ArrowLeft size={16}/> Game Library</button><div><span>ADEVERSE · STRATEGY CLASSICS</span><h1>Chess Master</h1><p>Think ahead. Protect your king. Own the board.</p></div><button onClick={reset}><RotateCcw size={16}/> New game</button></header>
+    <div className="chess-controls"><label>Game mode<select value={mode} onChange={e=>{setMode(e.target.value as 'cpu'|'local');reset()}}><option value="cpu">Play vs computer</option><option value="local">Two players · local</option></select></label>{mode==='cpu'&&<label>Computer level<select value={difficulty} onChange={e=>setDifficulty(e.target.value as typeof difficulty)}><option value="easy">Easy</option><option value="standard">Standard</option><option value="challenging">Challenging</option></select></label>}<span className={check?'chess-check':''}>{status}</span></div>
+    <div className="chess-layout"><div className="chess-board-wrap"><div className="chess-player"><span>♚</span><div><b>Black</b><small>{mode==='cpu'?'ADEVERSE CPU':'Player 2'} · {capturedWhite} captured</small></div></div><div className="chess-board" role="grid" aria-label="Chess board">{board.map((piece,index)=>{const row=Math.floor(index/8),col=index%8,legal=moves.some(m=>m.to===index),last=lastMove?.includes(index);return <button key={index} role="gridcell" aria-label={String.fromCharCode(97+col)+(8-row)+(piece?' '+piece.side+' '+piece.kind:' empty')} className={['chess-square',(row+col)%2===0?'light':'dark',selected===index?'selected':'',legal?'legal':'',last?'last':'',check&&piece?.kind==='K'&&piece.side===turn?'in-check':''].filter(Boolean).join(' ')} onClick={()=>chooseSquare(index)}>{piece&&<span className={piece.side==='w'?'white-piece':'black-piece'}>{glyph[piece.side][piece.kind]}</span>}{legal&&!piece&&<i/>}{legal&&piece&&<em/>}</button>})}</div><div className="chess-player bottom"><span>♔</span><div><b>White</b><small>You · {capturedBlack} captured</small></div></div></div>
+      <aside className="chess-side"><article className="chess-status"><Crown size={19}/><b>{status}</b><p>{notice}</p>{mode==='cpu'&&turn==='b'&&!finished&&<small><Bot size={13}/> ADEVERSE is considering its move…</small>}</article><article><h3><Lightbulb size={16}/> How to play</h3><p>Select a piece, then choose a highlighted legal destination. The game prevents moves that leave your own king in check. Pawns promote to queens automatically.</p><small>Core rules include legal movement, check, checkmate and stalemate. Castling and en passant are not yet supported.</small></article><article className="chess-history"><h3>Move history</h3>{history.length?history.map((move,i)=><span key={i}>{i+1}. {move}</span>):<p>Moves will appear here.</p>}</article><button className="chess-reset" onClick={reset}><RotateCcw size={15}/> Restart match</button></aside></div>
+    <footer className="chess-footer"><span><Users size={14}/> {mode==='cpu'?'Solo vs computer':'Local two-player'}</span><span>Local match · Results stay on this device</span></footer>
+  </section>
+}
