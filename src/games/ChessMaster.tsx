@@ -81,6 +81,7 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
   const [board,setBoard]=useState<(Piece|null)[]>(initialBoard)
   const [rights,setRights]=useState<CastlingRights>(initialRights)
   const [enPassantTarget,setEnPassantTarget]=useState<number|null>(null)
+  const [halfmoveClock,setHalfmoveClock]=useState(0)
   const [turn,setTurn]=useState<Side>('w')
   const [selected,setSelected]=useState<number|null>(null)
   const [lastMove,setLastMove]=useState<[number,number]|null>(null)
@@ -94,10 +95,10 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
   const allMoves=useMemo(()=>legalMoves(board,turn,rights,enPassantTarget),[board,turn,rights,enPassantTarget])
   const check=inCheck(board,turn)
   const status=finished?(allMoves.length===0?(check?'Checkmate':'Stalemate'):'Game complete'):allMoves.length===0?(check?'Checkmate':'Stalemate'):check?'King in check':turn==='w'?'White to move':'Black to move'
-  function finishOrContinue(next:(Piece|null)[],nextTurn:Side,notation:string,from:number,to:number,nextRights:CastlingRights,nextEp:number|null){
-    const remaining=legalMoves(next,nextTurn,nextRights,nextEp);setBoard(next);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([from,to]);setHistory(old=>[...old,notation].slice(-40))
+  function finishOrContinue(next:(Piece|null)[],nextTurn:Side,notation:string,from:number,to:number,nextRights:CastlingRights,nextEp:number|null,resetHalfmove:boolean){
+    const nextHalfmove=resetHalfmove?0:halfmoveClock+1;const remaining=legalMoves(next,nextTurn,nextRights,nextEp);setHalfmoveClock(nextHalfmove);setBoard(next);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([from,to]);setHistory(old=>[...old,notation].slice(-40))
     if(remaining.length===0){setFinished(true);setNotice(inCheck(next,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
-    else setNotice(inCheck(next,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
+    else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else setNotice(inCheck(next,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
   }
   function playMove(move:Move){
     const piece=board[move.from];if(!piece)return
@@ -105,14 +106,14 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     const target=board[move.to],files='abcdefgh',from=files[move.from%8]+(8-Math.floor(move.from/8)),to=files[move.to%8]+(8-Math.floor(move.to/8))
     const notation=move.rookMove?'O-O'+(move.to%8===2?'-O':''):(piece.kind==='P'?'':piece.kind)+from+((target||move.enPassantCapture!==undefined)?'x':'-')+to
     const nextRights=updatedCastlingRights(rights,board,move,piece.side);const nextEp=move.pawnDouble?(move.from+move.to)/2:null
-    finishOrContinue(move.board,turn==='w'?'b':'w',notation,move.from,move.to,nextRights,nextEp)
+    finishOrContinue(move.board,turn==='w'?'b':'w',notation,move.from,move.to,nextRights,nextEp,piece.kind==='P'||!!target||move.enPassantCapture!==undefined)
   }
   function choosePromotion(kind:Kind){
     if(!promotion)return
     const piece=board[promotion.from];if(!piece)return
     const next=[...promotion.board];next[promotion.to]={side:piece.side,kind}
     const files='abcdefgh',from=files[promotion.from%8]+(8-Math.floor(promotion.from/8)),to=files[promotion.to%8]+(8-Math.floor(promotion.to/8)),capture=board[promotion.to]?'x':'-'
-    finishOrContinue(next,turn==='w'?'b':'w',from+capture+to+'='+kind,promotion.from,promotion.to,{...rights},null);setPromotion(null);if(mode==='cpu'&&turn==='w'){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(next,'b',rights,null),380)}
+    finishOrContinue(next,turn==='w'?'b':'w',from+capture+to+'='+kind,promotion.from,promotion.to,{...rights},null,true);setPromotion(null);if(mode==='cpu'&&turn==='w'){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(next,'b',rights,null),380)}
   }
   function cpuMove(nextBoard:(Piece|null)[],side:Side,currentRights:CastlingRights,currentEp:number|null){
     const options=legalMoves(nextBoard,side,currentRights,currentEp)
@@ -126,9 +127,9 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     const files='abcdefgh',notation=move.rookMove?'O-O'+(move.to%8===2?'-O':''):(p.kind==='P'?'':p.kind)+files[move.from%8]+(8-Math.floor(move.from/8))+((current[move.to]||move.enPassantCapture!==undefined)?'x':'-')+files[move.to%8]+(8-Math.floor(move.to/8))
     const nextRights=updatedCastlingRights(currentRights,current,move,side);const nextEp=move.pawnDouble?(move.from+move.to)/2:null
     const nextTurn:Side=side==='w'?'b':'w',remaining=legalMoves(move.board,nextTurn,nextRights,nextEp)
-    setBoard(move.board);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([move.from,move.to]);setHistory(old=>[...old,notation].slice(-40))
+    const nextHalfmove=p?.kind==='P'||!!current[capturedSquare]?0:halfmoveClock+1;setHalfmoveClock(nextHalfmove);setBoard(move.board);setRights(nextRights);setEnPassantTarget(nextEp);setTurn(nextTurn);setSelected(null);setLastMove([move.from,move.to]);setHistory(old=>[...old,notation].slice(-40))
     if(!remaining.length){setFinished(true);setNotice(inCheck(move.board,nextTurn)?'Checkmate. The king has no legal escape.':'Stalemate. The position is a draw.')}
-    else setNotice(inCheck(move.board,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
+    else if(nextHalfmove>=100){setFinished(true);setNotice('Draw by the 50-move rule: 100 half-moves without a pawn move or capture.')}else setNotice(inCheck(move.board,nextTurn)?(nextTurn==='w'?'White is in check.':'Black is in check.'):(nextTurn==='w'?'White to move.':'Black to move.'))
   }
   useEffect(()=>()=>{if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current)},[])
   function chooseSquare(index:number){
@@ -136,14 +137,14 @@ export default function ChessMaster({onBack}:{onBack:()=>void}){
     if(selected!==null){const move=moves.find(m=>m.to===index);if(move){const movingPiece=board[move.from];playMove(move);if(mode==='cpu'&&!(movingPiece?.kind==='P'&&(move.to<8||move.to>=56))){const resulting=move.board,nextRights=updatedCastlingRights(rights,board,move,'w'),nextEp=move.pawnDouble?(move.from+move.to)/2:null;if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=window.setTimeout(()=>cpuMove(resulting,'b',nextRights,nextEp),380)}return}}
     if(board[index]?.side===turn)setSelected(index);else setSelected(null)
   }
-  function reset(){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=null;setPromotion(null);setBoard(initialBoard());setRights(initialRights());setEnPassantTarget(null);setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
+  function reset(){if(cpuTimer.current!==null)window.clearTimeout(cpuTimer.current);cpuTimer.current=null;setPromotion(null);setBoard(initialBoard());setRights(initialRights());setEnPassantTarget(null);setHalfmoveClock(0);setTurn('w');setSelected(null);setLastMove(null);setHistory([]);setFinished(false);setNotice('New match. White moves first.')}
   const capturedWhite=initialBoard().filter(p=>p?.side==='w').length-board.filter(p=>p?.side==='w').length
   const capturedBlack=initialBoard().filter(p=>p?.side==='b').length-board.filter(p=>p?.side==='b').length
   return <section className="chess-master">
     <header className="chess-top"><button onClick={onBack}><ArrowLeft size={16}/> Game Library</button><div><span>ADEVERSE · STRATEGY CLASSICS</span><h1>Chess Master</h1><p>Think ahead. Protect your king. Own the board.</p></div><button onClick={reset}><RotateCcw size={16}/> New game</button></header>
     <div className="chess-controls"><label>Game mode<select value={mode} onChange={e=>{setMode(e.target.value as 'cpu'|'local');reset()}}><option value="cpu">Play vs computer</option><option value="local">Two players · local</option></select></label>{mode==='cpu'&&<label>Computer level<select value={difficulty} onChange={e=>setDifficulty(e.target.value as typeof difficulty)}><option value="easy">Easy</option><option value="standard">Standard</option><option value="challenging">Challenging</option></select></label>}<span className={check?'chess-check':''}>{status}</span></div>
     <div className="chess-layout"><div className="chess-board-wrap"><div className="chess-player"><span>♚</span><div><b>Black</b><small>{mode==='cpu'?'ADEVERSE CPU':'Player 2'} · {capturedWhite} captured</small></div></div><div className="chess-board" role="grid" aria-label="Chess board">{board.map((piece,index)=>{const row=Math.floor(index/8),col=index%8,legal=moves.some(m=>m.to===index),last=lastMove?.includes(index);return <button key={index} role="gridcell" aria-label={String.fromCharCode(97+col)+(8-row)+(piece?' '+piece.side+' '+piece.kind:' empty')} className={['chess-square',(row+col)%2===0?'light':'dark',selected===index?'selected':'',legal?'legal':'',last?'last':'',check&&piece?.kind==='K'&&piece.side===turn?'in-check':''].filter(Boolean).join(' ')} onClick={()=>chooseSquare(index)}>{piece&&<span className={piece.side==='w'?'white-piece':'black-piece'}>{glyph[piece.side][piece.kind]}</span>}{legal&&!piece&&<i/>}{legal&&piece&&<em/>}</button>})}</div><div className="chess-player bottom"><span>♔</span><div><b>White</b><small>You · {capturedBlack} captured</small></div></div></div>
-      <aside className="chess-side"><article className="chess-status"><Crown size={19}/><b>{status}</b><p>{notice}</p>{mode==='cpu'&&turn==='b'&&!finished&&<small><Bot size={13}/> ADEVERSE is considering its move…</small>}</article><article><h3><Lightbulb size={16}/> How to play</h3><p>Select a piece, then choose a highlighted legal destination. The game prevents moves that leave your own king in check. When a pawn reaches the far edge, choose a queen, rook, bishop or knight.</p><small>Core rules include legal movement, check, checkmate and stalemate. Castling and en passant are supported, including rights lost when a king or rook moves.</small></article><article className="chess-history"><h3>Move history</h3>{history.length?history.map((move,i)=><span key={i}>{i+1}. {move}</span>):<p>Moves will appear here.</p>}</article><button className="chess-reset" onClick={reset}><RotateCcw size={15}/> Restart match</button></aside></div>
+      <aside className="chess-side"><article className="chess-status"><Crown size={19}/><b>{status}</b><p>{notice}</p>{mode==='cpu'&&turn==='b'&&!finished&&<small><Bot size={13}/> ADEVERSE is considering its move…</small>}</article><article><h3><Lightbulb size={16}/> How to play</h3><p>Select a piece, then choose a highlighted legal destination. The game prevents moves that leave your own king in check. When a pawn reaches the far edge, choose a queen, rook, bishop or knight.</p><small>Rules include legal movement, check, checkmate, stalemate, castling, en passant and the 50-move draw rule.</small></article><article className="chess-history"><h3>Move history</h3>{history.length?history.map((move,i)=><span key={i}>{i+1}. {move}</span>):<p>Moves will appear here.</p>}</article><button className="chess-reset" onClick={reset}><RotateCcw size={15}/> Restart match</button></aside></div>
     {promotion&&<div className="chess-promotion-overlay"><div className="chess-promotion-card"><h2>Promote your pawn</h2><p>Choose the piece your pawn becomes.</p><div>{(['Q','R','B','N'] as Kind[]).map(kind=><button key={kind} onClick={()=>choosePromotion(kind)} aria-label={"Promote to "+kind}>{glyph[turn][kind]}<small>{({Q:'Queen',R:'Rook',B:'Bishop',N:'Knight'} as Record<string,string>)[kind]}</small></button>)}</div></div></div>}<footer className="chess-footer"><span><Users size={14}/> {mode==='cpu'?'Solo vs computer':'Local two-player'}</span><span>Local match · Results stay on this device</span></footer>
   </section>
 }
