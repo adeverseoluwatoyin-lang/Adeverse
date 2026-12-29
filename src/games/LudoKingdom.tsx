@@ -15,11 +15,13 @@ const track: [number, number][] = [
   [5,0],[4,0],[3,0],[2,0],
 ]
 const safeSquares = [0,8,13,21,26,34,39,47]
+// Home-lane order follows the player quadrants: red (bottom-left),
+// blue (bottom-right), gold (top-right), then green (top-left).
 const homeLanes: [number, number][][] = [
-  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
   [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
   [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
   [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
 ]
 const bases: [number, number][][] = [
   [[2,10],[4,10],[2,12],[4,12]],
