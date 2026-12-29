@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Compass, Wind, RefreshCw, CheckCircle2, Sparkles, Play, Pause } from 'lucide-react'
 import './recreation-centre.css'
 const activities=[
