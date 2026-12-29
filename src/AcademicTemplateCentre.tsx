@@ -3,6 +3,7 @@ import type { ChangeEvent } from 'react'
 import { ArrowLeft, Award, Download, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { exportAcademicDocument } from './lib/academicDocumentExport'
+import { loadAcademicLogo, saveAcademicLogo } from './lib/academicBranding'
 const database = supabase
 
 type RecordItem = { id:string; [key:string]:string }
@@ -44,33 +45,13 @@ export default function AcademicTemplateCentre({onBack}:{onBack:()=>void}){
  const [abuLogo,setAbuLogo]=useState(()=>localStorage.getItem('adeverse-abu-logo')||'')
  const uploadBrandLogo=(which:'u25'|'abu')=>(event:ChangeEvent<HTMLInputElement>)=>{
   const input=event.target,file=input.files?.[0];if(!file)return;
-  const maxLogoBytes=3*1024*1024;
-  if(file.size>maxLogoBytes){setMessage('Logo upload rejected: the file is larger than the 3 MB maximum. Choose a smaller image.');input.value='';return}
-  if(!file.type.startsWith('image/')){setMessage('Please choose a valid image file.');input.value='';return}
-  const reader=new FileReader();
-  reader.onerror=()=>{setMessage('The logo could not be read. Please try another image.');input.value=''};
-  reader.onload=()=>{
-   const image=new Image();
-   image.onerror=()=>{setMessage('This image format could not be opened. Try PNG or JPG.');input.value=''};
-   image.onload=()=>{
-    try{
-     const scale=Math.min(1,900/Math.max(image.naturalWidth,image.naturalHeight));
-     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-     const context=canvas.getContext('2d');if(!context)throw new Error('Image processor unavailable');
-     context.drawImage(image,0,0,canvas.width,canvas.height);
-     const value=canvas.toDataURL('image/png');
-     const key=which==='u25'?'adeverse-u25-logo':'adeverse-abu-logo';
-     localStorage.setItem(key,value);
-     if(which==='u25')setU25Logo(value);else setAbuLogo(value);
-     window.dispatchEvent(new CustomEvent('adeverse-academic-branding-change',{detail:{[which]:value}}));
-     setMessage(which==='u25'?'Academic Team logo saved and applied to the document header.':'ABU logo saved and applied to the document header.');
-    }catch(error){setMessage(error instanceof Error&&error.name==='QuotaExceededError'?'Browser storage is full. Remove an older large logo or use a smaller PNG.':'Could not save this logo. Please try a smaller PNG or JPG.')}
-    input.value='';
-   };
-   image.src=String(reader.result||'');
-  };
-  reader.readAsDataURL(file);
+  setMessage('Optimising logo and saving a secure copy…');
+  void saveAcademicLogo(which,file).then(result=>{
+   if(which==='u25')setU25Logo(result.dataUrl);else setAbuLogo(result.dataUrl);
+   setMessage(result.cloudSaved?'Logo compressed, uploaded to private academic storage and applied to your templates.':'Logo saved on this device. Cloud sync: '+result.cloudError);
+  }).catch(error=>setMessage(error instanceof Error?error.message:'Logo upload failed.')).finally(()=>{input.value=''});
  }
+ useEffect(()=>{let live=true;void Promise.all([loadAcademicLogo('u25'),loadAcademicLogo('abu')]).then(([u25,abu])=>{if(live){if(u25)setU25Logo(u25);if(abu)setAbuLogo(abu)}});return()=>{live=false}},[])
  useEffect(()=>{if(u25Logo)localStorage.setItem('adeverse-u25-logo',u25Logo);else localStorage.removeItem('adeverse-u25-logo')},[u25Logo])
  useEffect(()=>{if(abuLogo)localStorage.setItem('adeverse-abu-logo',abuLogo);else localStorage.removeItem('adeverse-abu-logo')},[abuLogo])
  useEffect(()=>{let live=true;const load=async()=>{const local=localStorage.getItem('adeverse-academic-template-centre');if(local){try{if(live)setData({...emptyData,...JSON.parse(local)})}catch{}}if(!database){if(live)setMessage('Local device storage only — sign-in/cloud connection unavailable.');return}const client=database;const {data:user,error:userError}=await client.auth.getUser();if(userError||!user.user){if(live)setMessage('Local device storage only — sign in to synchronise.');return}if(live)setOwner(user.user.id);const {data:rows,error}=await client.from('academic_office_records').select('record_data').eq('record_type','template_centre').maybeSingle();if(error){if(live)setMessage('Cloud sync requires the Template Centre database migration. Local records remain available.');return}if(rows?.record_data&&live){const cloud=rows.record_data as Partial<Record<Bucket,RecordItem[]>>;setData({...emptyData,...cloud})}if(live)setMessage('Records loaded. Changes save locally and synchronise to your private cloud workspace.')} ;void load();return()=>{live=false}},[])
