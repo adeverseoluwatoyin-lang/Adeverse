@@ -582,3 +582,35 @@ html,body,#root{width:100%;max-width:100%;min-width:320px;overflow-x:clip}#root,
 /* Dedicated Ludo page replaces the old embedded card; keep arcade catalogue focused. */
 .ent-ludo-game{display:none!important}
 .ent-body:has(.ent-dedicated-game){grid-template-columns:1fr!important}
+
+
+/* ADEVERSE Game Foundry — production register */
+.game-roadmap{max-width:1240px;margin:0 auto;padding:8px 0 36px;color:var(--text,#17231f)}
+.game-roadmap-hero{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:clamp(22px,4vw,42px);border-radius:26px;background:radial-gradient(circle at 85% 15%,rgba(65,190,151,.22),transparent 32%),linear-gradient(125deg,#102b27,#173f38 58%,#205c4d);color:#fff;overflow:hidden}
+.game-roadmap-eyebrow{font-size:10px;font-weight:900;letter-spacing:.18em;color:#9ce5c9}
+.game-roadmap-hero h1{font-size:clamp(30px,5vw,48px);line-height:1.04;margin:12px 0}
+.game-roadmap-hero p{max-width:600px;color:#d2e7df;margin:0;line-height:1.6}
+.game-roadmap-mark{width:116px;height:116px;flex:0 0 116px;border:1px solid #ffffff35;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ffffff12}
+.game-roadmap-mark b{font-size:27px;line-height:1.1;margin-top:4px}.game-roadmap-mark small{font-size:8px;letter-spacing:.13em;color:#b8d9ce}
+.game-roadmap-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.game-roadmap-stats article{padding:17px;border:1px solid var(--border,#e4e9e6);border-radius:17px;background:var(--panel,#fff);display:grid;grid-template-columns:28px 1fr;align-items:center;column-gap:8px}
+.game-roadmap-stats svg{grid-row:span 2;width:20px;color:#16856a}.game-roadmap-stats strong{font-size:21px}.game-roadmap-stats span{font-size:11px;color:var(--muted,#718078)}
+.game-roadmap-controls{display:grid;grid-template-columns:minmax(200px,1fr) auto minmax(150px,190px);gap:10px;align-items:center;margin:20px 0 12px}
+.game-roadmap-controls label{height:46px;border:1px solid var(--border,#dfe7e2);border-radius:13px;display:flex;align-items:center;gap:10px;padding:0 13px;background:var(--panel,#fff)}
+.game-roadmap-controls label svg{color:#788980;flex-shrink:0}.game-roadmap-controls input{border:0;outline:0;background:transparent;width:100%;color:inherit;font:inherit;font-size:13px}
+.game-roadmap-filters{display:flex;gap:5px;padding:4px;border:1px solid var(--border,#e2e8e4);border-radius:13px;background:var(--panel,#fff)}
+.game-roadmap-filters button{border:0;background:transparent;color:inherit;border-radius:9px;padding:9px 11px;font-size:11px;font-weight:800;white-space:nowrap}
+.game-roadmap-filters button.active{background:#123f35;color:#fff}
+.game-roadmap-controls select{height:46px;border:1px solid var(--border,#dfe7e2);border-radius:13px;background:var(--panel,#fff);color:inherit;padding:0 10px;min-width:0}
+.game-roadmap-result{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:14px 2px;font-size:12px}.game-roadmap-result span{color:var(--muted,#718078);text-align:right}
+.game-roadmap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.game-roadmap-grid article{min-width:0;padding:17px;border:1px solid var(--border,#e2e8e4);border-radius:17px;background:var(--panel,#fff);transition:transform .18s,border-color .18s}
+.game-roadmap-grid article.is-live{border-color:#9ad9c3;background:linear-gradient(145deg,var(--panel,#fff),rgba(31,169,125,.055))}
+.game-roadmap-grid article:hover{transform:translateY(-2px);border-color:#70bfa4}
+.game-roadmap-card-top{display:flex;justify-content:space-between;align-items:center}.game-roadmap-card-top span{font-size:9px;letter-spacing:.12em;font-weight:900;color:#9a7040}.is-live .game-roadmap-card-top span{color:#16856a}.game-roadmap-card-top b{font-size:10px;color:#9aa69f}
+.game-roadmap-grid h3{font-size:16px;margin:15px 0 5px}.game-roadmap-grid p{font-size:12px;line-height:1.5;color:var(--muted,#718078);min-height:36px;margin:0 0 14px}
+.game-roadmap-grid footer{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border,#edf0ee);padding-top:11px}
+.game-roadmap-grid footer span{font-size:10px;color:var(--muted,#718078)}.game-roadmap-grid footer em{font-style:normal;font-size:9px;font-weight:800;padding:5px 8px;border-radius:99px;background:#f5eee3;color:#916c38;white-space:nowrap}.game-roadmap-grid footer em.live{background:#e3f6ed;color:#147a59}
+.game-roadmap-footnote{margin:18px 0 0;padding:14px 16px;border-left:3px solid #1c9873;border-radius:0 12px 12px 0;background:rgba(30,145,109,.07);font-size:11px;line-height:1.65;color:var(--muted,#68766f)}
+@media(max-width:850px){.game-roadmap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-roadmap-controls{grid-template-columns:1fr 1fr}.game-roadmap-controls label{grid-column:1/-1}.game-roadmap-controls select{grid-column:1/-1}}
+@media(max-width:560px){.game-roadmap{padding-top:0}.game-roadmap-hero{padding:22px 18px;border-radius:19px}.game-roadmap-mark{width:82px;height:82px;flex-basis:82px;border-radius:18px}.game-roadmap-mark svg{width:27px}.game-roadmap-mark b{font-size:21px}.game-roadmap-mark small{font-size:7px}.game-roadmap-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game-roadmap-stats article{padding:12px}.game-roadmap-stats strong{font-size:18px}.game-roadmap-controls{grid-template-columns:1fr}.game-roadmap-controls label,.game-roadmap-controls select{grid-column:auto}.game-roadmap-filters{width:100%}.game-roadmap-filters button{flex:1;padding:9px 6px}.game-roadmap-result{align-items:flex-start;flex-direction:column}.game-roadmap-result span{text-align:left}.game-roadmap-grid{grid-template-columns:1fr 1fr;gap:8px}.game-roadmap-grid article{padding:12px;border-radius:14px}.game-roadmap-grid h3{font-size:14px;margin-top:12px}.game-roadmap-grid p{font-size:11px;min-height:48px}.game-roadmap-grid footer{align-items:flex-start;flex-direction:column}.game-roadmap-grid footer span{font-size:9px}}
