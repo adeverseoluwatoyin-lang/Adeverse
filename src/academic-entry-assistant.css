@@ -1,0 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Allura&family=Dancing+Script:wght@500;600;700&family=Great+Vibes&family=Parisienne&display=swap');
+.academic-entry-assistant{position:fixed;right:18px;bottom:18px;z-index:1200;font-family:Inter,system-ui,sans-serif}
+.academic-entry-launch{display:flex;align-items:center;gap:9px;border:0;border-radius:999px;padding:13px 18px;background:#075b43;color:#fff;font-weight:750;box-shadow:0 12px 34px #062c2244;cursor:pointer}
+.academic-entry-panel{position:absolute;right:0;bottom:58px;width:min(410px,calc(100vw - 28px));max-height:min(75vh,720px);overflow:auto;background:#fff;border:1px solid #dce8df;border-radius:18px;box-shadow:0 20px 65px #102e2240;padding:15px;color:#20392d}
+.academic-entry-panel>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.academic-entry-panel>header>div{display:flex;gap:10px;align-items:center;color:#075b43}
+.academic-entry-panel>header b,.academic-entry-panel>header small{display:block}
+.academic-entry-panel>header small{font-size:11px;color:#738278;margin-top:2px}
+.academic-entry-panel>header button{border:0;background:#eef4ef;border-radius:9px;padding:8px;color:#365448}
+.academic-entry-panel form textarea{width:100%;resize:vertical;border:1px solid #d8e4dc;border-radius:12px;padding:12px;font:13px/1.5 inherit;color:#20392d}
+.academic-entry-panel form>button,.academic-entry-result>button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:9px;padding:11px;border:0;border-radius:10px;background:#075b43;color:white;font-weight:700}
+.academic-entry-panel button:disabled{opacity:.55}
+.academic-entry-result{margin-top:14px;padding:12px;background:#f4f8f4;border-radius:12px}
+.academic-entry-result label{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#8b6a1c}
+.academic-entry-result p{white-space:pre-wrap;max-height:260px;overflow:auto;font-size:13px;line-height:1.6;color:#30483a}
+.academic-entry-wait{display:flex;align-items:center;gap:8px;padding:14px;color:#587064;font-size:12px}
+.academic-entry-notice{display:block;margin-top:9px;color:#8b6422;line-height:1.4}
+.academic-entry-footnote{display:block;margin-top:10px;color:#7d8a80;font-size:10px;line-height:1.4}
+@media(max-width:560px){.academic-entry-assistant{right:12px;bottom:12px}.academic-entry-launch{padding:12px 15px}.academic-entry-panel{right:-3px}}
