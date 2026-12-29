@@ -17,8 +17,8 @@ import {
 
 type MediaItem = { id: string; name: string; url: string; type: 'audio' | 'video'; size: number }
 type GameProject = { id: string; name: string; genre: string; format: '2D' | '3D'; createdAt: string }
-type CompetitionMatch = { id: string; playerA: string; playerB: string; winner: string | 'draw' | null }
-type CompetitionRecord = { playerA: string; playerB: string; winner: string | 'draw'; tournament: string; playedAt: string }
+type CompetitionMatch = { id: string; playerA: string; playerB: string; winner: string | 'draw' | null; resultId?: string }
+type CompetitionRecord = { id?: string; playerA: string; playerB: string; winner: string | 'draw'; tournament: string; playedAt: string }
 
 const categories = [
   'Action','Adventure','Racing','Sports','Simulation','Strategy','Survival','Role-Playing Games (RPG)',
@@ -59,6 +59,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const [projectFormat, setProjectFormat] = useState<'2D' | '3D'>('3D')
   const [message, setMessage] = useState('')
   const [tournamentName,setTournamentName]=useState('ADEVERSE Championship')
+  const [activeTournamentName,setActiveTournamentName]=useState(()=>{try{return localStorage.getItem('adeverse-active-tournament-name')||'ADEVERSE Championship'}catch{return 'ADEVERSE Championship'}})
   const [tournamentPlayers,setTournamentPlayers]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-tournament-players')||'["You","Player 2","Player 3","Player 4"]')}catch{return ['You','Player 2','Player 3','Player 4']}})
   const [tournamentMatches,setTournamentMatches]=useState<CompetitionMatch[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-tournament-matches')||'[]')}catch{return []}})
   const [competitionHistory,setCompetitionHistory]=useState<CompetitionRecord[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-competition-history')||'[]')}catch{return []}})
@@ -227,7 +228,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   }, [gameStatus, gameLevel, gameSequence])
   useEffect(() => () => mediaRef.current.forEach(item => URL.revokeObjectURL(item.url)), [])
   useEffect(() => { try { localStorage.setItem('adeverse-game-projects', JSON.stringify(projects)) } catch { setMessage('Project list could not be saved on this device.') } }, [projects])
-  useEffect(()=>{try{localStorage.setItem('adeverse-tournament-players',JSON.stringify(tournamentPlayers));localStorage.setItem('adeverse-tournament-matches',JSON.stringify(tournamentMatches));localStorage.setItem('adeverse-competition-history',JSON.stringify(competitionHistory))}catch{setMessage('Competition records could not be saved on this device.')}},[tournamentPlayers,tournamentMatches,competitionHistory])
+  useEffect(()=>{try{localStorage.setItem('adeverse-tournament-players',JSON.stringify(tournamentPlayers));localStorage.setItem('adeverse-tournament-matches',JSON.stringify(tournamentMatches));localStorage.setItem('adeverse-competition-history',JSON.stringify(competitionHistory));localStorage.setItem('adeverse-active-tournament-name',activeTournamentName)}catch{setMessage('Competition records could not be saved on this device.')}},[tournamentPlayers,tournamentMatches,competitionHistory,activeTournamentName])
 
   const filteredCategories = useMemo(() => categories.filter(item => item.toLowerCase().includes(categoryQuery.toLowerCase())), [categoryQuery])
   const playableGames = ['Pattern Rush','Tic-Tac-Toe','Number Sprint','Grammar Quest','Word Bakery','Neon Lane Dash','Spelling Showdown','Word Scramble','Snake Classic','Memory Match','Connect Four','Penalty Shootout','Checkers','Pong Arena','Breakout Blitz','Ludo Kingdom','Racing Championship','Basketball Shootout','Football Penalty League','Whot','2048','Tetris','Sudoku','Speed Tap','Star Defender','Chess Master']
@@ -247,15 +248,37 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
     if(players.length<2||players.length>8||new Set(players.map(name=>name.toLowerCase())).size!==players.length){setMessage('Enter 2–8 unique player names before starting.');return}
     const matches:CompetitionMatch[]=[]
     for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++)matches.push({id:`match-${Date.now()}-${i}-${j}`,playerA:players[i],playerB:players[j],winner:null})
-    setTournamentPlayers(players);setTournamentMatches(matches);setMessage(`${tournamentName||'Tournament'} started: ${matches.length} round-robin matches scheduled.`)
+    setTournamentPlayers(players);setTournamentMatches(matches);setActiveTournamentName(tournamentName.trim()||'ADEVERSE Championship');setMessage(`${tournamentName.trim()||'ADEVERSE Championship'} started: ${matches.length} round-robin matches scheduled.`)
   }
   function recordTournamentResult(matchId:string,winner:string|'draw'){
     const match=tournamentMatches.find(item=>item.id===matchId)
     if(!match||match.winner)return
-    const updated=tournamentMatches.map(item=>item.id===matchId?{...item,winner}:item)
+    const resultId=`${matchId}-${Date.now()}`
+    const updated=tournamentMatches.map(item=>item.id===matchId?{...item,winner,resultId}:item)
     setTournamentMatches(updated)
-    setCompetitionHistory(old=>[{playerA:match.playerA,playerB:match.playerB,winner,tournament:tournamentName,playedAt:new Date().toISOString()},...old].slice(0,250))
+    setCompetitionHistory(old=>[{id:resultId,playerA:match.playerA,playerB:match.playerB,winner,tournament:activeTournamentName,playedAt:new Date().toISOString()},...old].slice(0,250))
     speakGameLine(winner==='draw'?'The match ends in a draw.':winner+' wins the match!')
+  }
+  function undoTournamentResult(matchId:string){
+    const match=tournamentMatches.find(item=>item.id===matchId)
+    if(!match?.winner||!match.resultId)return
+    if(!window.confirm('Undo this result? The standings and career record will be recalculated.'))return
+    setTournamentMatches(old=>old.map(item=>item.id===matchId?{...item,winner:null,resultId:undefined}:item))
+    setCompetitionHistory(old=>old.filter(record=>record.id!==match.resultId))
+    setMessage('Match result reversed. Standings have been updated.')
+  }
+  function exportCompetitionHistory(){
+    if(!competitionHistory.length){setMessage('There are no competition results to export yet.');return}
+    const quote=(value:string)=>'"'+String(value).replace(/"/g,'""')+'"'
+    const rows=[['Tournament','Player A','Player B','Result','Played At'],...competitionHistory.map(record=>[record.tournament,record.playerA,record.playerB,record.winner==='draw'?'Draw':record.winner,new Date(record.playedAt).toLocaleString()])]
+    const csv=rows.map(row=>row.map(quote).join(',')).join('\r\n')
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+    const link=document.createElement('a');link.href=url;link.download='adeverse-competition-history.csv';link.click();URL.revokeObjectURL(url)
+  }
+  function clearCompetitionHistory(){
+    if(!competitionHistory.length)return
+    if(!window.confirm('Clear all saved career match records on this device? This cannot be undone.'))return
+    setCompetitionHistory([]);setMessage('Career match history cleared.')
   }
   const tournamentStandings=tournamentPlayers.map(player=>{
     const played=tournamentMatches.filter(match=>match.winner&&[match.playerA,match.playerB].includes(player))
@@ -790,14 +813,15 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
               <div className="ent-comp-actions"><button onClick={()=>setTournamentPlayers(old=>old.length<8?[...old,'Player '+(old.length+1)]:old)} disabled={tournamentPlayers.length>=8}>＋ Add player</button><button onClick={()=>setTournamentPlayers(old=>old.length>2?old.slice(0,-1):old)} disabled={tournamentPlayers.length<=2}>− Remove player</button><button className="ent-comp-primary" onClick={startTournament}>Generate round-robin fixtures</button></div>
               <p className="ent-comp-note">Every player meets every other player once. Win = 3 points · Draw = 1 point · Loss = 0 points. Starting a new tournament replaces the active fixture list; completed results remain in your history.</p>
             </section>
-            {tournamentMatches.length>0&&<section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>ACTIVE EVENT</span><h2>{tournamentName}</h2></div><strong>{tournamentMatches.filter(match=>match.winner).length}/{tournamentMatches.length} played</strong></div>
+            {tournamentMatches.length>0&&<section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>ACTIVE EVENT</span><h2>{activeTournamentName}</h2></div><strong>{tournamentMatches.filter(match=>match.winner).length}/{tournamentMatches.length} played</strong></div>
               <div className="ent-comp-standings"><h3>Live standings</h3><div className="ent-comp-table-wrap"><table><thead><tr><th>Player</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr></thead><tbody>{tournamentStandings.map((row,index)=><tr key={row.player}><td>{index===0?'🏆 ':''}{row.player}</td><td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td><b>{row.points}</b></td></tr>)}</tbody></table></div></div>
-              <div className="ent-comp-fixtures">{tournamentMatches.map((match,index)=><article key={match.id} className={match.winner?'played':''}><span>Match {index+1}</span><strong>{match.playerA} <i>vs</i> {match.playerB}</strong>{match.winner?<b>{match.winner==='draw'?'Draw':match.winner+' won'}</b>:<div><button onClick={()=>recordTournamentResult(match.id,match.playerA)}>{match.playerA} won</button><button onClick={()=>recordTournamentResult(match.id,'draw')}>Draw</button><button onClick={()=>recordTournamentResult(match.id,match.playerB)}>{match.playerB} won</button></div>}</article>)}</div>
+              <div className="ent-comp-fixtures">{tournamentMatches.map((match,index)=><article key={match.id} className={match.winner?'played':''}><span>Match {index+1}</span><strong>{match.playerA} <i>vs</i> {match.playerB}</strong>{match.winner?<div><b>{match.winner==='draw'?'Draw':match.winner+' won'}</b>{match.resultId&&<button type="button" onClick={()=>undoTournamentResult(match.id)}>Undo result</button>}</div>:<div><button onClick={()=>recordTournamentResult(match.id,match.playerA)}>{match.playerA} won</button><button onClick={()=>recordTournamentResult(match.id,'draw')}>Draw</button><button onClick={()=>recordTournamentResult(match.id,match.playerB)}>{match.playerB} won</button></div>}</article>)}</div>
               {tournamentComplete&&<div className="ent-comp-champion"><span>CHAMPIONSHIP COMPLETE</span><h3>🏆 {tournamentStandings[0]?.player} leads the table</h3><p>{tournamentStandings[0]?.points} points · {tournamentStandings[0]?.wins} wins</p></div>}
             </section>}
-            <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>CAREER RECORDS</span><h2>Player statistics</h2></div><small>{competitionHistory.length} MATCHES RECORDED</small></div>
+            <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>CAREER RECORDS</span><h2>Player statistics</h2></div><div><small>{competitionHistory.length} MATCHES RECORDED</small><button type="button" onClick={exportCompetitionHistory}>Export CSV</button><button type="button" onClick={clearCompetitionHistory} disabled={!competitionHistory.length}>Clear history</button></div></div>
               {Object.keys(careerStats).length? <div className="ent-comp-table-wrap"><table><thead><tr><th>Player</th><th>Played</th><th>Wins</th><th>Draws</th><th>Losses</th><th>Win rate</th></tr></thead><tbody>{Object.entries(careerStats).sort((a,b)=>b[1].wins-a[1].wins).map(([player,stats])=><tr key={player}><td>{player}</td><td>{stats.played}</td><td>{stats.wins}</td><td>{stats.draws}</td><td>{stats.losses}</td><td>{Math.round(stats.wins/stats.played*100)}%</td></tr>)}</tbody></table></div>:<p className="ent-comp-empty">No match results yet. Start a tournament and record the first result to build your statistics.</p>}
             </section>
+            <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>RECENT RESULTS</span><h2>Match history</h2></div><small>NEWEST FIRST</small></div>{competitionHistory.length?<div className="ent-comp-fixtures">{competitionHistory.slice(0,12).map((record,index)=><article key={record.id||record.playedAt+'-'+index}><span>{record.tournament} · {new Date(record.playedAt).toLocaleDateString()}</span><strong>{record.playerA} <i>vs</i> {record.playerB}</strong><b>{record.winner==='draw'?'Draw':record.winner+' won'}</b></article>)}</div>:<p className="ent-comp-empty">Recorded results will appear here.</p>}</section>
             <section className="ent-competition-panel"><div className="ent-competition-heading"><div><span>RECOGNITION</span><h2>Competitive badges</h2></div><small>{competitionBadges.filter(badge=>badge.earned).length}/{competitionBadges.length} EARNED</small></div><div className="ent-comp-badges">{competitionBadges.map(badge=><article key={badge.name} className={badge.earned?'earned':''}><span>{badge.icon}</span><div><strong>{badge.name}</strong><small>{badge.detail}</small></div><b>{badge.earned?'EARNED':'LOCKED'}</b></article>)}</div></section>
             <p className="ent-comp-disclaimer">Competition records are stored in this browser on this device. They are not online rankings, verified esports results or cross-device records.</p>
           </div>}
