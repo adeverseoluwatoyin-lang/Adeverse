@@ -1,0 +1,33 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Gamepad2, Play, Square, Star, Clock3, BookmarkPlus, Trash2, Trophy, ArrowUpRight, NotebookPen } from 'lucide-react'
+import './gaming-lounge.css'
+type Session={id:string;game:string;startedAt:string;endedAt:string;duration:number;note:string}
+export default function GamingLounge({games,onLaunch}:{games:string[];onLaunch:(name:string)=>void}){
+ const [collection,setCollection]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-lounge-collection')||'[]')}catch{return []}})
+ const [sessions,setSessions]=useState<Session[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-lounge-sessions')||'[]')}catch{return []}})
+ const [active,setActive]=useState<{game:string;startedAt:string}|null>(null)
+ const [now,setNow]=useState(Date.now())
+ const [selected,setSelected]=useState(games[0]||'')
+ const [note,setNote]=useState('')
+ const [filter,setFilter]=useState<'all'|'saved'>('all')
+ useEffect(()=>{try{localStorage.setItem('adeverse-lounge-collection',JSON.stringify(collection))}catch{}},[collection])
+ useEffect(()=>{try{localStorage.setItem('adeverse-lounge-sessions',JSON.stringify(sessions))}catch{}},[sessions])
+ useEffect(()=>{if(!active)return;const id=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(id)},[active])
+ const totalMinutes=sessions.reduce((sum,s)=>sum+s.duration,0)
+ const totalSessions=sessions.length
+ const favouriteGame=Object.entries(sessions.reduce((acc,s)=>({...acc,[s.game]:(acc[s.game]||0)+1}),{} as Record<string,number>)).sort((a,b)=>b[1]-a[1])[0]
+ const visible=useMemo(()=>games.filter(g=>filter==='all'||collection.includes(g)),[games,filter,collection])
+ const format=(seconds:number)=>{const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;return h?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+ function start(){if(!selected||active)return;setActive({game:selected,startedAt:new Date().toISOString()});setNote('')}
+ function stop(){if(!active)return;const endedAt=new Date().toISOString(),duration=Math.max(1,Math.round((Date.now()-new Date(active.startedAt).getTime())/1000));setSessions(old=>[{id:crypto.randomUUID(),game:active.game,startedAt:active.startedAt,endedAt,duration,note:note.trim()},...old].slice(0,100));setActive(null);setNote('')}
+ function toggleSaved(game:string){setCollection(old=>old.includes(game)?old.filter(x=>x!==game):[...old,game])}
+ return <section className="gaming-lounge">
+  <header className="lounge-hero"><div><span>YOUR PRIVATE PLAYER SPACE</span><h1>Gaming Lounge</h1><p>Keep your favourite titles close, track play sessions and save personal highlights from your gaming time.</p></div><div className="lounge-hero-icon"><Gamepad2 size={42}/></div></header>
+  <div className="lounge-stats"><article><Clock3/><b>{Math.floor(totalMinutes/60)}h {totalMinutes%60}m</b><small>RECORDED PLAY TIME</small></article><article><Gamepad2/><b>{totalSessions}</b><small>COMPLETED SESSIONS</small></article><article><Star/><b>{collection.length}</b><small>SAVED GAMES</small></article><article><Trophy/><b>{favouriteGame?.[0]||'—'}</b><small>MOST PLAYED</small></article></div>
+  <div className="lounge-session-grid"><section className="lounge-panel lounge-session"><div className="lounge-panel-heading"><div><span>SESSION TRACKER</span><h2>{active?'Session in progress':'Start a gaming session'}</h2></div><span className={active?'lounge-live':'lounge-idle'}>{active?'● LIVE':'READY'}</span></div>
+   {active?<><div className="lounge-active-game"><span>NOW PLAYING</span><strong>{active.game}</strong><b>{format(Math.floor((now-new Date(active.startedAt).getTime())/1000))}</b><small>Started {new Date(active.startedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div><label className="lounge-field">Session note / highlight<textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={500} placeholder="Record a personal highlight, score or thought from this session…"/></label><button className="lounge-stop" onClick={stop}><Square size={15}/> End session & save record</button></>:<><label className="lounge-field">Choose a game<select value={selected} onChange={e=>setSelected(e.target.value)}>{games.map(g=><option key={g}>{g}</option>)}</select></label><button className="lounge-start" onClick={start} disabled={!selected}><Play size={16}/> Start session</button><p className="lounge-footnote">The timer runs while this page stays open. End the session to save its duration and optional note.</p></>}
+  </section><section className="lounge-panel"><div className="lounge-panel-heading"><div><span>PLAYER COLLECTION</span><h2>Your game shelf</h2></div><BookmarkPlus size={20}/></div><div className="lounge-tabs"><button className={filter==='all'?'active':''} onClick={()=>setFilter('all')}>All games</button><button className={filter==='saved'?'active':''} onClick={()=>setFilter('saved')}>Saved ({collection.length})</button></div><div className="lounge-game-list">{visible.slice(0,16).map(game=><article key={game}><span>🎮</span><strong>{game}</strong><button onClick={()=>toggleSaved(game)} aria-label={collection.includes(game)?'Remove from collection':'Save game'} className={collection.includes(game)?'saved':''}><Star size={15} fill={collection.includes(game)?'currentColor':'none'}/></button><button onClick={()=>onLaunch(game)} aria-label={'Play '+game}><ArrowUpRight size={15}/></button></article>)}{visible.length===0&&<p className="lounge-empty">No saved games yet. Browse All games and tap the star to build your shelf.</p>}</div></section></div>
+  <section className="lounge-panel lounge-history"><div className="lounge-panel-heading"><div><span>YOUR PLAY JOURNAL</span><h2>Recent sessions</h2></div><small>{sessions.length} / 100 RECORDS</small></div>{sessions.length?<div className="lounge-session-history">{sessions.slice(0,20).map(s=><article key={s.id}><div><strong>{s.game}</strong><small>{new Date(s.startedAt).toLocaleDateString()} · {new Date(s.startedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small>{s.note&&<p>{s.note}</p>}</div><b>{format(s.duration)}</b></article>)}</div>:<div className="lounge-empty"><NotebookPen size={25}/><strong>Your gaming journal starts here.</strong><p>Completed sessions, play duration and your personal notes will appear here.</p></div>}</section>
+  <p className="lounge-disclaimer">Gaming Lounge records are stored locally in this browser on this device. Cloud synchronisation and online multiplayer are not enabled by this feature.</p>
+ </section>
+}
