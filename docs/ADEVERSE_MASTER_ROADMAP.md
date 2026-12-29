@@ -344,7 +344,7 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 
 ### Game Foundry — consolidated game production register (29 December 2026)
 - Added a dedicated Game Foundry facility to the Entertainment & Recreation Centre, separate from the quick-launch Game Library.
-- Added a searchable, filterable production register covering the 22 currently catalogued browser games (including the new 2048 release) and 55 additional proposed game concepts across arcade, puzzle, strategy, adventure, sports, racing, action, simulation, music and detective genres.
+- Added a searchable, filterable production register covering the 23 currently catalogued browser games (including the new 2048 release) and 54 additional proposed game concepts across arcade, puzzle, strategy, adventure, sports, racing, action, simulation, music and detective genres.
 - Added live/planned status labels, genre filters, gameplay-style summaries and explicit platform direction. The register distinguishes existing browser titles from ideas that have not yet been implemented.
 - Responsive card layout supports phone and desktop widths. Search covers title, genre and gameplay style.
 - Unity remains the native engine for advanced 2D/3D productions. This register is a production tracker, not a claim that all listed games have been built. Online multiplayer, cross-device cloud saves and public rankings remain separate engineering milestones.
@@ -367,3 +367,14 @@ The Game Library is a discovery catalogue, not the game screen. Selected games o
 - Added a dedicated 10×20 Tetris playfield with seven tetromino shapes, rotation with wall-kick offsets, collision checks, soft drop, hard drop, automatic gravity, line clearing, score multipliers, progressive levels and game-over detection.
 - Added next-piece preview, pause/resume, restart, keyboard controls and touch-friendly directional/drop controls. Personal best is stored on the current device.
 - Registered Tetris as a playable title in the Game Library and Game Foundry. No online leaderboard, cloud save or multiplayer service is claimed.
+
+
+### Tetris Arena — dedicated puzzle release (29 December 2026)
+- Added a dedicated 10×20 Tetris playfield with seven tetromino shapes, rotation with wall-kick offsets, collision checks, soft drop, hard drop, automatic gravity, line clearing, score multipliers, progressive levels and game-over detection.
+- Added next-piece preview, pause/resume, restart, keyboard controls and touch-friendly directional/drop controls. Personal best is stored on the current device.
+- Registered Tetris as a playable title in the Game Library and Game Foundry. No online leaderboard, cloud save or multiplayer service is claimed.
+
+### Sudoku Studio — dedicated logic-puzzle release (29 December 2026)
+- Added a 9×9 Sudoku board with Easy, Medium and Hard puzzle profiles, fixed clues, row/column/box conflict highlighting, selected-cell and related-cell focus, number pad, pencil-note mode, limited hints, board validation and completion detection.
+- Added elapsed-time tracking and best-time persistence on the current device. The puzzle set uses a bundled known solution and does not require an external service.
+- Registered Sudoku as a playable title in the Game Library and Game Foundry. This is a local single-player puzzle; online competition and cloud score sync are not claimed.
