@@ -86,7 +86,7 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
           }
         }else{
           b.x+=b.vx*dt;b.y+=b.vy*dt
-          const goalY=h*.22,goalLeft=w*.27,goalRight=w*.73,keeperY=h*.25
+          const goalY=h*.22,goalLeft=w*.27,goalRight=w*.73
           scene.current.keeperX+=(scene.current.keeperTarget-scene.current.keeperX)*Math.min(1,dt*4.8)
           const keeperPx=w*scene.current.keeperX
           if(b.y<=goalY+10){
