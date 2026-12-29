@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { ArrowLeft, ArrowUp, Bot, BrainCircuit, Clock3, LoaderCircle, MessageSquarePlus, Plus, Search, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import './adeverse-ai.css'
@@ -9,7 +9,7 @@ type Conversation = { id: string; title: string; assistant_key: string; updated_
 type Message = { id: string; role: 'user' | 'assistant'; content: string; created_at: string }
 type Companion = { id: string; display_name: string; companion_type: 'friend' | 'girlfriend'; relationship_stage: string }\n
 function renderPlainAnswer(value:string) {
-  const inline=(line:string):React.ReactNode[]=>{
+  const inline=(line:string):ReactNode[]=>{
     const parts=line.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\`[^\`]+\`)/g)
     return parts.map((part,index)=>{
       if(part.startsWith('**')&&part.endsWith('**')) return <strong key={index}>{part.slice(2,-2)}</strong>
@@ -19,7 +19,7 @@ function renderPlainAnswer(value:string) {
     })
   }
   const lines=value.replace(/\r/g,'').split('\n')
-  const blocks:React.ReactNode[]=[]
+  const blocks:ReactNode[]=[]
   let list:string[]=[]
   const flush=()=>{if(list.length){blocks.push(<ul key={'list-'+blocks.length}>{list.map((item,i)=><li key={i}>{inline(item)}</li>)}</ul>);list=[]}}
   lines.forEach((raw,index)=>{
