@@ -4,10 +4,19 @@
  * a 20px safe margin on every side. The complete source is contained
  * without cropping or creating a second scrollable page.
  */
+export const ANDROID_PNG_LAYOUT = {
+  width: 360,
+  height: 800,
+  sideMargin: 20,
+  buttonHeight: 52,
+  inputHeight: 56,
+  borderRadius: 14,
+  titleFontSize: 24,
+  bodyFontSize: 15,
+} as const;
+
 export function fitCanvasToAndroidScreen(source: HTMLCanvasElement): HTMLCanvasElement {
-  const width = 360;
-  const height = 800;
-  const padding = 20;
+  const { width, height, sideMargin: padding } = ANDROID_PNG_LAYOUT;
   const output = document.createElement('canvas');
   output.width = width;
   output.height = height;
