@@ -58,13 +58,14 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
   const [winner,setWinner] = useState<number|null>(null)
   const [message,setMessage] = useState('Tap the die to roll. A six brings a token out of base.')
   const [paused,setPaused] = useState(false)
-  const [rules,setRules] = useState(false)
+  const [rules,setRules] = useState(()=>{try{return localStorage.getItem('adeverse-ludo-tutorial-seen')!=='1'}catch{return true}})
   const [chat,setChat] = useState(false)
   const [sound,setSound] = useState(true)
   const [reaction,setReaction] = useState('')
   const possible = useMemo(()=>die===null?[]:legalMoves(tokens[turn],die),[die,tokens,turn])
   const homeCounts = tokens.map(row=>row.filter(v=>v===57).length)
 
+  function closeRules() { setRules(false); try{localStorage.setItem('adeverse-ludo-tutorial-seen','1')}catch{} }
   function fx(frequency=520) {
     if(!sound) return
     try { const Ctx = window.AudioContext || (window as any).webkitAudioContext; const ctx = new Ctx(); const osc=ctx.createOscillator(); const gain=ctx.createGain(); osc.frequency.value=frequency; gain.gain.value=.035; osc.connect(gain);gain.connect(ctx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.stop(ctx.currentTime+.1);osc.onended=()=>ctx.close() } catch {}
@@ -174,6 +175,6 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
     {chat&&<div className="game-reaction-tray">{['👏','😂','😮','🔥','😎','💀'].map(e=><button key={e} onClick={()=>{setReaction(e);setChat(false);window.setTimeout(()=>setReaction(''),1600)}}>{e}</button>)}</div>}
     {reaction&&<div className="game-reaction-pop">{reaction}</div>}
     {paused&&<div className="game-overlay"><div><span>GAME PAUSED</span><h2>Take a breath.</h2><p>Your match is safely paused on this device.</p><button className="game-primary-button" onClick={()=>setPaused(false)}><Play size={16}/> Resume match</button></div></div>}
-    {rules&&<div className="game-overlay"><div className="game-rules-card"><button className="game-overlay-close" onClick={()=>setRules(false)}>×</button><span>CLASSIC LUDO</span><h2>How to play</h2><ul><li>Roll a six to move a token out of base.</li><li>Tap a highlighted token to move it along the track.</li><li>Capture rival tokens on unprotected squares to send them home.</li><li>A six or a capture earns another turn.</li><li>Reach the centre with all four tokens to win.</li></ul><button className="game-primary-button" onClick={()=>setRules(false)}>Got it</button></div></div>}
+    {rules&&<div className="game-overlay"><div className="game-rules-card"><button className="game-overlay-close" onClick={closeRules}>×</button><span>CLASSIC LUDO</span><h2>How to play</h2><ul><li>Roll a six to move a token out of base.</li><li>Tap a highlighted token to move it along the track.</li><li>Capture rival tokens on unprotected squares to send them home.</li><li>A six or a capture earns another turn.</li><li>Reach the centre with all four tokens to win.</li></ul><button className="game-primary-button" onClick={closeRules}>Got it</button></div></div>}
   </section>
 }
