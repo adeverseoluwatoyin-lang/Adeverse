@@ -3,10 +3,10 @@ import { ArrowLeft, Volume2, VolumeX, MessageCircle, BookOpen, Pause, Play, Rota
 
 type Player = { name: string; colour: string; start: number; key: string; avatar: string }
 const players: Player[] = [
-  { name: 'Azure', colour: '#438cf5', start: 24, key: 'azure', avatar: '🧑🏽‍🚀' },
-  { name: 'You', colour: '#e94b55', start: 11, key: 'ruby', avatar: '🙂' },
-  { name: 'Gold', colour: '#e5b33f', start: 37, key: 'gold', avatar: '🦊' },
-  { name: 'Emerald', colour: '#28b985', start: 50, key: 'emerald', avatar: '🧑🏽‍🎤' },
+  { name: 'Azure', colour: '#438cf5', start: 27, key: 'azure', avatar: '🧑🏽‍🚀' },
+  { name: 'You', colour: '#e94b55', start: 40, key: 'ruby', avatar: '🙂' },
+  { name: 'Gold', colour: '#e5b33f', start: 14, key: 'gold', avatar: '🦊' },
+  { name: 'Emerald', colour: '#28b985', start: 1, key: 'emerald', avatar: '🧑🏽‍🎤' },
 ]
 const track: [number, number][] = [
   [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
@@ -14,8 +14,8 @@ const track: [number, number][] = [
   [8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],
   [14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],
   [8,2],[8,1],[8,0],[7,0],[6,0],
-]
-const safeSquares = [0,8,13,21,26,34,39,47]
+].reverse()
+const safeSquares = [4,12,17,25,30,38,43,51]
 // Home-lane order follows each player's final approach square on the track.
 const homeLanes: [number, number][][] = [
   [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
@@ -160,6 +160,8 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
           
           {[[0,0],[360,0],[0,360],[360,360]].map(([x,y],i)=>{const colour=players[[1,3,0,2][i]].colour;const l=i===0?[[0,0,240,40],[0,0,40,240]]:i===1?[[0,0,240,40],[200,0,40,240]]:i===2?[[0,200,240,40],[0,0,40,240]]:[[0,200,240,40],[200,0,40,240]];return <g key={i}><rect x={x} y={y} width="240" height="240" fill="#fff" stroke="#111" strokeWidth="1"/>{l.map(([dx,dy,w,h],j)=><rect key={j} x={x+dx} y={y+dy} width={w} height={h} fill={colour} stroke="#111" strokeWidth="1"/>)}<rect x={x+40} y={y+40} width="160" height="160" fill="#fff" stroke="#111" strokeWidth="2"/>{[[80,80],[160,80],[80,160],[160,160]].map(([dx,dy],j)=><g key={j}><circle cx={x+dx} cy={y+dy+4} r="23" fill="#34291f" opacity=".22"/><circle cx={x+dx} cy={y+dy} r="22" fill={colour} stroke="#111" strokeWidth="2"/></g>)}</g>})}
           {track.map(([x,y],i)=><g key={i}><rect x={x*40} y={y*40} width="40" height="40" fill={safeSquares.includes(i)?'#e7e1d4':'#fff'} stroke="#d7d1c4" strokeWidth="2"/>{safeSquares.includes(i)&&<text x={x*40+20} y={y*40+27} textAnchor="middle" fontSize="19" fill="#8b826e">✦</text>}</g>)}
+          {/* Each player's coloured launch square is where a token enters after rolling six. */}
+          {players.map((player,i)=>{const [sx,sy]=track[player.start];return <g key={'start-'+player.key}><rect x={sx*40+2} y={sy*40+2} width="36" height="36" rx="3" fill={player.colour} stroke="#111" strokeWidth="2"/><circle cx={sx*40+20} cy={sy*40+20} r="7" fill="#fff" stroke="#111" strokeWidth="1.5"/></g>})}
           {homeLanes.map((lane,i)=>lane.map(([x,y],j)=><rect key={i+'-'+j} x={x*40} y={y*40} width="40" height="40" fill={players[i].colour} opacity=".78" stroke="#fff" strokeWidth="2"/>))}
           {/* Home-entry arrows: centred in the four white entry squares. */}
           <g fill="none" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
@@ -168,12 +170,12 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
             <path d="M593 300 H571 M580 290 L570 300 L580 310" stroke="#e5b33f"/>
             <path d="M300 593 V571 M290 580 L300 570 L310 580" stroke="#438cf5"/>
           </g>
-          {/* Small black track-direction arrows, each kept inside its specified white cell. */}
-          <g fill="none" stroke="#111" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M340 88 V112 M335 106 L340 112 L345 106"/>
-            <path d="M128 260 H152 M146 255 L152 260 L146 265"/>
-            <path d="M448 340 H472 M466 335 L472 340 L466 345"/>
-            <path d="M260 448 V472 M255 454 L260 448 L265 454"/>
+          {/* Clockwise track guides: top → right → bottom → left. */}
+          <g fill="none" stroke="#111" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M250 20 H270 M263 13 L270 20 L263 27"/>
+            <path d="M580 250 V270 M573 263 L580 270 L587 263"/>
+            <path d="M350 580 H330 M337 573 L330 580 L337 587"/>
+            <path d="M20 350 V330 M13 337 L20 330 L27 337"/>
           </g>
           {/* Four diagonal markers immediately outside the central square. */}
           <g fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
