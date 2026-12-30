@@ -173,7 +173,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
             <path d="M340 88 V112 M335 106 L340 112 L345 106"/>
             <path d="M128 260 H152 M146 255 L152 260 L146 265"/>
             <path d="M92 340 H108 M98 335 L92 340 L98 345"/>
-            <path d="M20 368 V392 M15 374 L20 368 L25 374"/>
+            <path d="M260 488 V512 M255 494 L260 488 L265 494"/>
           </g>
           {/* Four diagonal markers immediately outside the central square. */}
           <g fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
