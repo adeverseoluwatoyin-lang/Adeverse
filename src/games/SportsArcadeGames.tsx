@@ -7,6 +7,20 @@ type Ball = { x:number; y:number; vx:number; vy:number; r:number }
 type Scene = { ball:Ball|null; keeperX:number; keeperTarget:number; particles:{x:number;y:number;vx:number;vy:number;life:number}[]; shake:number; result:string }
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v))
+function recommendedBasketballAngle(width:number,height:number,power=72){
+  const speed=500+power*4.5
+  const horizontalDistance=width*(.77-.18)
+  const verticalDrop=height*(.82-.29)
+  let bestAngle=45,bestError=Infinity
+  for(let angle=20;angle<=70;angle+=.1){
+    const radians=angle*Math.PI/180
+    const time=horizontalDistance/(speed*Math.cos(radians))
+    const achievedDrop=speed*Math.sin(radians)*time-450*time*time
+    const error=Math.abs(achievedDrop-verticalDrop)
+    if(error<bestError){bestError=error;bestAngle=angle}
+  }
+  return Math.round(bestAngle)
+}
 
 export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
   const basketball=name==='Basketball Shootout'
@@ -17,7 +31,7 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
   const [phase,setPhase]=useState<Phase>('ready')
   const [round,setRound]=useState(0)
   const [score,setScore]=useState(0)
-  const [aim,setAim]=useState(basketball?52:50)
+  const [aim,setAim]=useState(basketball?45:50)
   const [power,setPower]=useState(72)
   const [paused,setPaused]=useState(false)
   const [sound,setSound]=useState(true)
@@ -27,7 +41,7 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
   const title=basketball?'Basketball Shootout':'Football Penalty Shootout'
 
   function tone(freq=560){if(!sound)return;try{const C=window.AudioContext||(window as any).webkitAudioContext;const c=new C();const o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;g.gain.value=.035;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.18);o.stop(c.currentTime+.19);o.onended=()=>c.close()}catch{}}
-  function reset(){scene.current={ball:null,keeperX:.5,keeperTarget:.5,particles:[],shake:0,result:''};setPhase('ready');setRound(0);setScore(0);setAim(basketball?52:50);setPower(72);setPaused(false);setLastResult(basketball?'Ten shots. Drag your aim and tune the power.':'Five penalties. Pick a corner and beat the goalkeeper.')}
+  function reset(){scene.current={ball:null,keeperX:.5,keeperTarget:.5,particles:[],shake:0,result:''};setPhase('ready');setRound(0);setScore(0);const canvas=canvasRef.current;setAim(basketball&&canvas?recommendedBasketballAngle(canvas.clientWidth,canvas.clientHeight):basketball?45:50);setPower(72);setPaused(false);setLastResult(basketball?'Ten shots. Drag your aim and tune the power.':'Five penalties. Pick a corner and beat the goalkeeper.')}
   function burst(x:number,y:number){scene.current.particles=Array.from({length:22},()=>({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.8)*260,life:.65+Math.random()*.45}))}
   function takeShot(){
     if(phase==='flight'||phase==='complete'||paused)return
@@ -63,6 +77,12 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
   function nextAttempt(){if(phase==='result'){setPhase('ready');setLastResult('Attempt '+(round+1)+'. Adjust your shot and go again.')}}
 
   useEffect(()=>{
+    if(!basketball)return
+    const canvas=canvasRef.current
+    if(canvas)setAim(recommendedBasketballAngle(canvas.clientWidth,canvas.clientHeight))
+  },[basketball])
+
+  useEffect(()=>{
     const canvas=canvasRef.current;if(!canvas)return
     const ctx=canvas.getContext('2d');if(!ctx)return
     const resize=()=>{const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(canvas.clientWidth*dpr));canvas.height=Math.max(1,Math.floor(canvas.clientHeight*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
@@ -72,17 +92,23 @@ export default function SportsArcadeGames({name,onBack,onSpeak}:Props){
       if(!paused&&phase==='flight'&&scene.current.ball){
         const b=scene.current.ball
         if(basketball){
+          const previousX=b.x,previousY=b.y
           b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=900*dt
-          const rimX=w*.77,rimY=h*.27
-          if(!scene.current.result&&Math.abs(b.x-rimX)<Math.max(8,b.r*.7)&&Math.abs(b.y-rimY)<b.r+8){
-            const made=b.vy>0&&b.y<rimY+8
-            scene.current.result=made?'made':'rim'
-            if(made)burst(rimX,rimY+10)
+          const rimX=w*.77,rimY=h*.29
+          if(!scene.current.result&&b.vy>0&&previousY<rimY&&b.y>=rimY){
+            const crossingX=previousX+(b.x-previousX)*(rimY-previousY)/(b.y-previousY)
+            const offset=Math.abs(crossingX-rimX)
+            if(offset<=w*.075){
+              const made=offset<=Math.max(10,w*.045)
+              scene.current.result=made?'made':'rim'
+              if(made)burst(crossingX,rimY+10)
+            }
           }
           if(b.x>w+40||b.y>h+30||b.y< -40){
-            const made=scene.current.result==='made'
+            const result=scene.current.result
+            const made=result==='made'
             scene.current.ball=null
-            finishShot(made,made?'SWISH! Clean basket.':'MISS! Adjust the arc and power.')
+            finishShot(made,made?'SWISH! Clean basket.':result==='rim'?'OFF THE RIM! Adjust your line and power.':'MISS! Adjust the arc and power.')
           }
         }else{
           b.x+=b.vx*dt;b.y+=b.vy*dt
