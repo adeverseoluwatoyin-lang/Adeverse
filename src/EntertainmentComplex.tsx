@@ -231,15 +231,16 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   useEffect(()=>{try{localStorage.setItem('adeverse-tournament-players',JSON.stringify(tournamentPlayers));localStorage.setItem('adeverse-tournament-matches',JSON.stringify(tournamentMatches));localStorage.setItem('adeverse-competition-history',JSON.stringify(competitionHistory));localStorage.setItem('adeverse-active-tournament-name',activeTournamentName)}catch{setMessage('Competition records could not be saved on this device.')}},[tournamentPlayers,tournamentMatches,competitionHistory,activeTournamentName])
 
   const filteredCategories = useMemo(() => categories.filter(item => item.toLowerCase().includes(categoryQuery.toLowerCase())), [categoryQuery])
-  const playableGames = ['Pattern Rush','Tic-Tac-Toe','Number Sprint','Grammar Quest','Word Bakery','Neon Lane Dash','Spelling Showdown','Word Scramble','Snake Classic','Memory Match','Connect Four','Penalty Shootout','Checkers','Pong Arena','Breakout Blitz','Ludo Kingdom','Racing Championship','Basketball Shootout','Football Penalty League','Whot','2048','Tetris','Sudoku','Speed Tap','Star Defender','Chess Master']
-  const gameGenres:Record<string,string> = {'Pattern Rush':'Brain Games','Tic-Tac-Toe':'Board Games','Number Sprint':'Educational Games','Grammar Quest':'Educational Games','Word Bakery':'Word Games','Neon Lane Dash':'Arcade','Spelling Showdown':'Word Games','Word Scramble':'Word Games','Snake Classic':'Arcade','Memory Match':'Brain Games','Connect Four':'Board Games','Penalty Shootout':'Sports','Checkers':'Board Games','Pong Arena':'Arcade','Breakout Blitz':'Arcade','Ludo Kingdom':'Board Games','Racing Championship':'Racing','Basketball Shootout':'Sports','Football Penalty League':'Sports','Whot':'Card Games','2048':'Puzzle','Tetris':'Puzzle','Sudoku':'Brain Games','Speed Tap':'Arcade','Star Defender':'Action','Chess Master':'Board Games'}
+  const playableGames = ['Ludo Kingdom','Penalty Shootout','Basketball Shootout','Racing Championship','Chess Master','Whot','Tic-Tac-Toe']
+  const gameGenres:Record<string,string> = {'Ludo Kingdom':'Board Games','Penalty Shootout':'Sports','Basketball Shootout':'Sports','Racing Championship':'Racing','Chess Master':'Board Games','Whot':'Card Games','Tic-Tac-Toe':'Board Games'}
   const libraryGenres=['All','Action','Arcade','Board Games','Card Games','Puzzle','Brain Games','Word Games','Educational Games','Sports','Racing']
   const visibleGames = playableGames.filter(name=>(gameFilter==='All'||(gameFilter==='Favourites'&&favourites.includes(name)))&&(selectedGenre==='All'||gameGenres[name]===selectedGenre)&&[name,gameGenres[name]||''].join(' ').toLowerCase().includes(categoryQuery.toLowerCase()))
-  const gameIcons:Record<string,string> = {'Pattern Rush':'🧠','Tic-Tac-Toe':'⭕','Number Sprint':'✖️','Grammar Quest':'📚','Word Bakery':'🍪','Neon Lane Dash':'⚡','Spelling Showdown':'✍️','Word Scramble':'🔤','Snake Classic':'🐍','Memory Match':'🃏','Connect Four':'🔴','Penalty Shootout':'⚽','Checkers':'♟️','Pong Arena':'🏓','Breakout Blitz':'🧱','Ludo Kingdom':'🎲','Racing Championship':'🏎️','Basketball Shootout':'🏀','Football Penalty League':'🥅','Whot':'🃏','2048':'🔢','Tetris':'🧱','Sudoku':'🔢','Speed Tap':'⚡','Star Defender':'🚀','Chess Master':'♟️'}
+  const gameIcons:Record<string,string> = {'Ludo Kingdom':'🎲','Penalty Shootout':'⚽','Basketball Shootout':'🏀','Racing Championship':'🏎️','Chess Master':'♟️','Whot':'🃏','Tic-Tac-Toe':'⭕'}
   const launchGame = (name:string) => {
+    if (!playableGames.includes(name)) return
     setRecentGames(old=>{const next=[name,...old.filter(item=>item!==name)].slice(0,8);try{localStorage.setItem('adeverse-game-recent',JSON.stringify(next))}catch{};return next})
-    if(name==='Ludo Kingdom'||name==='Whot'||name==='2048'||name==='Tetris'||name==='Sudoku'||name==='Speed Tap'||name==='Star Defender'||name==='Chess Master'){setFocusedGame(null);setActiveGame(name);return}
-    setFocusedGame(name)
+    setFocusedGame(null)
+    setActiveGame(name)
   }
   function recordBrainResult(name:string,score:number,max:number){const result={score,max,completedAt:new Date().toISOString()};setBrainResults(old=>{const previous=old[name];const next={...old,[name]:!previous||score/max>=previous.score/previous.max?result:previous};localStorage.setItem('adeverse-brain-results',JSON.stringify(next));return next})}
   const certifiedGames=Object.entries(brainResults).filter(([name,result])=>['Pattern Rush','Number Sprint','Grammar Quest','Word Bakery','Spelling Showdown','Word Scramble','Memory Match','Snake Classic'].includes(name)&&result.max>0&&result.score/result.max>=0.7)
@@ -700,7 +701,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
           {facilities.map(item => <button key={item.id} className={!activeGame && section===item.id?'selected':''} onClick={()=>openSection(item.id)}><item.icon size={17}/>{item.label}</button>)}
           <div className="ent-side-note"><Sparkles size={15}/><span>Unity is ADEVERSE's official interactive game engine.</span></div>
         </aside>
-        <main className="ent-main">
+        <main className="ent-main">\n          <style>{'.ent-playable-card,.ent-brain-awards,.ent-section-title,.ent-quick-games,.ent-expanded-games,.ent-category-grid{display:none!important}'}</style>
           <div className="ent-game-voice" role="region" aria-label="Game voice commentator">
             <div><span className="ent-voice-pulse">●</span><strong>Game Voice Commentator</strong><small>{gameVoiceStatus} · Spoken game tips and reactions</small></div>
             <button type="button" className={gameVoiceEnabled ? 'active' : ''} onClick={toggleGameVoice}>{gameVoiceEnabled ? '🔊 Voice on' : '🔇 Turn voice on'}</button>
