@@ -8,13 +8,13 @@ const players: Player[] = [
   { name: 'Gold', colour: '#e5b33f', start: 14, key: 'gold', avatar: '🦊' },
   { name: 'Emerald', colour: '#28b985', start: 1, key: 'emerald', avatar: '🧑🏽‍🎤' },
 ]
-const track: [number, number][] = [
+const track: [number, number][] = ([
   [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
   [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],
   [8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],
   [14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],
   [8,2],[8,1],[8,0],[7,0],[6,0],
-].reverse()
+] as [number, number][]).reverse()
 const safeSquares = [4,12,17,25,30,38,43,51]
 // Home-lane order follows each player's final approach square on the track.
 const homeLanes: [number, number][][] = [
@@ -161,7 +161,7 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
           {[[0,0],[360,0],[0,360],[360,360]].map(([x,y],i)=>{const colour=players[[1,3,0,2][i]].colour;const l=i===0?[[0,0,240,40],[0,0,40,240]]:i===1?[[0,0,240,40],[200,0,40,240]]:i===2?[[0,200,240,40],[0,0,40,240]]:[[0,200,240,40],[200,0,40,240]];return <g key={i}><rect x={x} y={y} width="240" height="240" fill="#fff" stroke="#111" strokeWidth="1"/>{l.map(([dx,dy,w,h],j)=><rect key={j} x={x+dx} y={y+dy} width={w} height={h} fill={colour} stroke="#111" strokeWidth="1"/>)}<rect x={x+40} y={y+40} width="160" height="160" fill="#fff" stroke="#111" strokeWidth="2"/>{[[80,80],[160,80],[80,160],[160,160]].map(([dx,dy],j)=><g key={j}><circle cx={x+dx} cy={y+dy+4} r="23" fill="#34291f" opacity=".22"/><circle cx={x+dx} cy={y+dy} r="22" fill={colour} stroke="#111" strokeWidth="2"/></g>)}</g>})}
           {track.map(([x,y],i)=><g key={i}><rect x={x*40} y={y*40} width="40" height="40" fill={safeSquares.includes(i)?'#e7e1d4':'#fff'} stroke="#d7d1c4" strokeWidth="2"/>{safeSquares.includes(i)&&<text x={x*40+20} y={y*40+27} textAnchor="middle" fontSize="19" fill="#8b826e">✦</text>}</g>)}
           {/* Each player's coloured launch square is where a token enters after rolling six. */}
-          {players.map((player,i)=>{const [sx,sy]=track[player.start];return <g key={'start-'+player.key}><rect x={sx*40+2} y={sy*40+2} width="36" height="36" rx="3" fill={player.colour} stroke="#111" strokeWidth="2"/><circle cx={sx*40+20} cy={sy*40+20} r="7" fill="#fff" stroke="#111" strokeWidth="1.5"/></g>})}
+          {players.map((player)=>{const [sx,sy]=track[player.start];return <g key={'start-'+player.key}><rect x={sx*40+2} y={sy*40+2} width="36" height="36" rx="3" fill={player.colour} stroke="#111" strokeWidth="2"/><circle cx={sx*40+20} cy={sy*40+20} r="7" fill="#fff" stroke="#111" strokeWidth="1.5"/></g>})}
           {homeLanes.map((lane,i)=>lane.map(([x,y],j)=><rect key={i+'-'+j} x={x*40} y={y*40} width="40" height="40" fill={players[i].colour} opacity=".78" stroke="#fff" strokeWidth="2"/>))}
           {/* Home-entry arrows: centred in the four white entry squares. */}
           <g fill="none" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
