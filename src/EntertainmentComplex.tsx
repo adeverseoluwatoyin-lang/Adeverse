@@ -412,8 +412,8 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   async function addMedia(event: ChangeEvent<HTMLInputElement>, type: 'audio' | 'video') {
     const input = event.target
     const files = Array.from(input.files || [])
-    const audioExtensions = /\\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|weba)$/i
-    const videoExtensions = /\\.(mp4|m4v|webm|ogv|mov|3gp|mkv)$/i
+    const audioExtensions = /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|weba)$/i
+    const videoExtensions = /\.(mp4|m4v|webm|ogv|mov|3gp|mkv)$/i
     const isSupported = (file: File) => type === 'audio'
       ? file.type.startsWith('audio/') || audioExtensions.test(file.name)
       : file.type.startsWith('video/') || videoExtensions.test(file.name)
