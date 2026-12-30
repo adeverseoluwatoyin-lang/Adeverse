@@ -15,7 +15,8 @@ const activities=[
 {title:'Take a screen break',detail:'Put your phone down and sit quietly for a moment.',time:'5 min'},
 {title:'Enjoy a mindful moment',detail:'Notice your breathing and the sounds around you without rushing.',time:'2 min'},
 ]
-const phases=[{name:'Breathe in',duration:4,instruction:'Gently draw your breath in.'},{name:'Hold',duration:4,instruction:'Pause comfortably. Do not strain.'},{name:'Breathe out',duration:6,instruction:'Slowly release your breath.'}]\ntype BreakRecord={id:string;title:string;completedAt:string;duration:string}
+const phases=[{name:'Breathe in',duration:4,instruction:'Gently draw your breath in.'},{name:'Hold',duration:4,instruction:'Pause comfortably. Do not strain.'},{name:'Breathe out',duration:6,instruction:'Slowly release your breath.'}]
+type BreakRecord={id:string;title:string;completedAt:string;duration:string}
 export default function RecreationCentre(){
  const [active,setActive]=useState(false),[elapsed,setElapsed]=useState(0),[done,setDone]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-recreation-completed')||'[]')}catch{return []}}),[activity,setActivity]=useState(activities[0]),[history,setHistory]=useState<BreakRecord[]>(()=>{try{return JSON.parse(localStorage.getItem('adeverse-recreation-history')||'[]')}catch{return []}})
  useEffect(()=>{if(!active)return;const id=window.setInterval(()=>setElapsed(v=>{if(v>=69){setActive(false);return 70}return v+1}),1000);return()=>window.clearInterval(id)},[active])
