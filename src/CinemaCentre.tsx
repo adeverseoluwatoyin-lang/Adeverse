@@ -16,7 +16,7 @@ export default function CinemaCentre({onOpenVideo}:{onOpenVideo:()=>void}){
   if(!items.length)return
   const quote=(value:string)=>'"'+String(value).replace(/"/g,'""')+'"'
   const rows=[['Title','Genre','Year','Status','Rating','Notes','Added'],...items.map(item=>[item.title,item.genre,item.year,item.status,item.rating?item.rating+'/5':'',item.notes,new Date(item.addedAt).toLocaleDateString()])]
-  const csv='\\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\\r\\n')
+  const csv='\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n')
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
   const link=document.createElement('a');link.href=url;link.download='adeverse-cinema-library.csv';link.click()
   window.setTimeout(()=>URL.revokeObjectURL(url),1000)
