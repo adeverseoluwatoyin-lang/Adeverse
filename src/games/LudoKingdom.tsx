@@ -161,12 +161,27 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
           {[[36,36],[396,36],[396,396],[36,396]].map(([x,y],i)=><g key={i}><rect x={x} y={y} width="168" height="168" rx="12" fill="#f9f5e9" stroke="#fff" strokeWidth="5"/><rect x={x+8} y={y+8} width="152" height="152" rx="9" fill="none" stroke={players[[2,3,1,0][i]].colour} strokeWidth="5" opacity=".45"/>{[[50,50],[118,50],[50,118],[118,118]].map(([dx,dy],j)=><g key={j}><circle cx={x+dx} cy={y+dy+4} r="23" fill="#34291f" opacity=".22"/><circle cx={x+dx} cy={y+dy} r="22" fill={players[[2,3,1,0][i]].colour} stroke="#fff" strokeWidth="5"/><circle cx={x+dx-6} cy={y+dy-7} r="6" fill="#fff" opacity=".35"/></g>)}</g>)}
           {track.map(([x,y],i)=><g key={i}><rect x={x*40} y={y*40} width="40" height="40" fill={safeSquares.includes(i)?'#e7e1d4':'#fff'} stroke="#d7d1c4" strokeWidth="2"/>{safeSquares.includes(i)&&<text x={x*40+20} y={y*40+27} textAnchor="middle" fontSize="19" fill="#8b826e">✦</text>}</g>)}
           {homeLanes.map((lane,i)=>lane.map(([x,y],j)=><rect key={i+'-'+j} x={x*40} y={y*40} width="40" height="40" fill={players[i].colour} opacity=".78" stroke="#fff" strokeWidth="2"/>))}
-           <g fontSize="28" fontWeight="900" textAnchor="middle" dominantBaseline="central">
-             <text x="300" y="20" fill="#168b4e">⬇</text>
-             <text x="20" y="300" fill="#e5b900">➡</text>
-             <text x="580" y="300" fill="#d71920">⬅</text>
-             <text x="300" y="580" fill="#168bd0">⬆</text>
-           </g>
+          {/* Home-entry arrows: centred in the four white entry squares. */}
+          <g fill="none" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M300 7 V29 M290 20 L300 30 L310 20" stroke="#25a875"/>
+            <path d="M7 300 H29 M20 290 L30 300 L20 310" stroke="#e94b55"/>
+            <path d="M593 300 H571 M580 290 L570 300 L580 310" stroke="#e5b33f"/>
+            <path d="M300 593 V571 M290 580 L300 570 L310 580" stroke="#438cf5"/>
+          </g>
+          {/* Small black track-direction arrows, each kept inside its specified white cell. */}
+          <g fill="none" stroke="#111" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M340 88 V112 M335 106 L340 112 L345 106"/>
+            <path d="M128 260 H152 M146 255 L152 260 L146 265"/>
+            <path d="M92 340 H108 M98 335 L92 340 L98 345"/>
+            <path d="M20 368 V392 M15 374 L20 368 L25 374"/>
+          </g>
+          {/* Four diagonal markers immediately outside the central square. */}
+          <g fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M226 226 L214 214 M214 222 L214 214 L222 214"/>
+            <path d="M374 254 L386 266 M378 266 L386 266 L386 258"/>
+            <path d="M234 366 L222 378 M222 370 L222 378 L230 378"/>
+            <path d="M374 374 L362 386 M362 378 L362 386 L370 386"/>
+          </g>
           <path d="M300 240 L360 300 L300 360 L240 300 Z" fill="#fff" stroke="#d7d1c4" strokeWidth="2"/>
           <path d="M300 240 L360 300 L300 300 Z" fill={players[3].colour}/><path d="M360 300 L300 360 L300 300 Z" fill={players[1].colour}/><path d="M300 360 L240 300 L300 300 Z" fill={players[0].colour}/><path d="M240 300 L300 240 L300 300 Z" fill={players[2].colour}/>
           {tokens.map((row,player)=>row.map((progress,index)=>{const {cx,cy}=tokenPosition(player,progress,index);const active=player===turn&&die!==null&&possible.includes(index)&&(mode!=='cpu'||turn===1);return <g key={player+'-'+index} className={active?'ludo-token-ready':'ludo-token'} onClick={()=>chooseToken(index)} onKeyDown={event=>{if(active&&(event.key==='Enter'||event.key===' ')){event.preventDefault();chooseToken(index)}}} role="button" tabIndex={active?0:-1} aria-disabled={!active} aria-label={active?'Move '+players[player].name+' token '+(index+1)+' by '+die+' spaces':players[player].name+' token '+(index+1)}><circle className="ludo-token-hitarea" cx={cx} cy={cy} r="25"/><circle className="ludo-token-shadow" cx={cx} cy={cy+4} r="16"/><circle cx={cx} cy={cy} r="16" fill={players[player].colour} stroke="#fff" strokeWidth="4"/><circle cx={cx-4} cy={cy-4} r="4" fill="#fff" opacity=".72"/>{active&&<><circle cx={cx} cy={cy} r="22" fill="none" stroke={players[player].colour} strokeWidth="3"/><circle cx={cx} cy={cy} r="26" fill="none" stroke="#fff2b6" strokeWidth="2" strokeDasharray="3 4"/></>}</g>}))}
