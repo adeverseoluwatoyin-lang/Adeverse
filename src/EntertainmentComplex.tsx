@@ -16,6 +16,46 @@ import {
 } from 'lucide-react'
 
 type MediaItem = { id: string; name: string; url: string; type: 'audio' | 'video'; size: number }
+type StoredMediaItem = { id: string; name: string; type: 'audio' | 'video'; size: number; blob: Blob }
+const MEDIA_DB_NAME = 'adeverse-entertainment-media'
+const MEDIA_STORE_NAME = 'library'
+function openEntertainmentMediaDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(MEDIA_DB_NAME, 1)
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(MEDIA_STORE_NAME)) request.result.createObjectStore(MEDIA_STORE_NAME, { keyPath: 'id' }) }
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error || new Error('Could not open the media library.'))
+  })
+}
+async function saveEntertainmentMedia(item: StoredMediaItem): Promise<void> {
+  const db = await openEntertainmentMediaDb()
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(MEDIA_STORE_NAME, 'readwrite')
+    transaction.objectStore(MEDIA_STORE_NAME).put(item)
+    transaction.oncomplete = () => { db.close(); resolve() }
+    transaction.onerror = () => { db.close(); reject(transaction.error || new Error('Could not save this media file.')) }
+  })
+}
+async function loadEntertainmentMedia(): Promise<MediaItem[]> {
+  const db = await openEntertainmentMediaDb()
+  const records = await new Promise<StoredMediaItem[]>((resolve, reject) => {
+    const transaction = db.transaction(MEDIA_STORE_NAME, 'readonly')
+    const request = transaction.objectStore(MEDIA_STORE_NAME).getAll()
+    request.onsuccess = () => resolve(request.result as StoredMediaItem[])
+    request.onerror = () => reject(request.error || new Error('Could not read the media library.'))
+    transaction.oncomplete = () => db.close()
+  })
+  return records.map(item => ({ id: item.id, name: item.name, type: item.type, size: item.size, url: URL.createObjectURL(item.blob) }))
+}
+async function deleteEntertainmentMedia(id: string): Promise<void> {
+  const db = await openEntertainmentMediaDb()
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(MEDIA_STORE_NAME, 'readwrite')
+    transaction.objectStore(MEDIA_STORE_NAME).delete(id)
+    transaction.oncomplete = () => { db.close(); resolve() }
+    transaction.onerror = () => { db.close(); reject(transaction.error || new Error('Could not remove this media file.')) }
+  })
+}
 type GameProject = { id: string; name: string; genre: string; format: '2D' | '3D'; createdAt: string }
 type CompetitionMatch = { id: string; playerA: string; playerB: string; winner: string | 'draw' | null; resultId?: string }
 type CompetitionRecord = { id?: string; playerA: string; playerB: string; winner: string | 'draw'; tournament: string; playedAt: string }
@@ -50,6 +90,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const speechBusy = useRef(false)
   const [categoryQuery, setCategoryQuery] = useState('')
   const [media, setMedia] = useState<MediaItem[]>([])
+  const [mediaLoading, setMediaLoading] = useState(true)
   const [activeMedia, setActiveMedia] = useState<MediaItem | null>(null)
   const [projects, setProjects] = useState<GameProject[]>(() => {
     try { return JSON.parse(localStorage.getItem('adeverse-game-projects') || '[]') as GameProject[] } catch { return [] }
@@ -155,6 +196,16 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => { mediaRef.current = media }, [media])
+  useEffect(() => {
+    let cancelled = false
+    loadEntertainmentMedia().then(items => {
+      if (cancelled) items.forEach(item => URL.revokeObjectURL(item.url))
+      else { setMedia(items); setMediaLoading(false) }
+    }).catch(() => {
+      if (!cancelled) { setMediaLoading(false); setMessage('Persistent media storage is unavailable in this browser. Check browser storage permissions.') }
+    })
+    return () => { cancelled = true }
+  }, [])
   function speakGameLine(line: string) {
     if (!gameVoiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return
     const cleanLine = line.trim()
@@ -357,22 +408,38 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
   const audioItems = media.filter(item => item.type === 'audio')
   const videoItems = media.filter(item => item.type === 'video')
 
-  function addMedia(event: ChangeEvent<HTMLInputElement>, type: 'audio' | 'video') {
-    const files = Array.from(event.target.files || [])
-    const next = files.map(file => ({ id: crypto.randomUUID(), name: file.name, url: URL.createObjectURL(file), type, size: file.size }))
-    setMedia(old => [...old, ...next])
-    if (!activeMedia && next.length) setActiveMedia(next[0])
-    setMessage(next.length ? `${next.length} local ${type} file(s) added. They are available in this session only.` : '')
-    event.target.value = ''
+  async function addMedia(event: ChangeEvent<HTMLInputElement>, type: 'audio' | 'video') {
+    const input = event.target
+    const files = Array.from(input.files || [])
+    const accepted = files.filter(file => type === 'audio' ? file.type.startsWith('audio/') : file.type.startsWith('video/'))
+    if (accepted.length !== files.length) setMessage('Some files were skipped because their format did not match this library.')
+    const added: MediaItem[] = []
+    try {
+      for (const file of accepted) {
+        const id = crypto.randomUUID()
+        await saveEntertainmentMedia({ id, name: file.name, type, size: file.size, blob: file })
+        added.push({ id, name: file.name, type, size: file.size, url: URL.createObjectURL(file) })
+      }
+      if (added.length) {
+        setMedia(old => [...old, ...added])
+        setActiveMedia(current => current || added[0])
+        setMessage(added.length + ' ' + type + ' file(s) saved to this browser media library. They remain available after reopening ADEVERSE on this device.')
+      } else if (!files.length) setMessage('')
+    } catch {
+      added.forEach(item => URL.revokeObjectURL(item.url))
+      setMessage('The browser could not store these files. Check available device storage and try smaller files.')
+    } finally { input.value = '' }
   }
 
-  function removeMedia(id: string) {
-    setMedia(old => {
-      const item = old.find(entry => entry.id === id)
+  async function removeMedia(id: string) {
+    const item = media.find(entry => entry.id === id)
+    try {
+      await deleteEntertainmentMedia(id)
       if (item) URL.revokeObjectURL(item.url)
-      return old.filter(entry => entry.id !== id)
-    })
-    if (activeMedia?.id === id) setActiveMedia(null)
+      setMedia(old => old.filter(entry => entry.id !== id))
+      if (activeMedia?.id === id) setActiveMedia(null)
+      setMessage('Media removed from your local library.')
+    } catch { setMessage('This media file could not be removed. Please try again.') }
   }
 
   function createProject(event: FormEvent) {
@@ -803,7 +870,7 @@ export default function EntertainmentComplex({ onClose }: { onClose: () => void 
             <SportsArcadeExpansion focusedGame={focusedGame} />
             <div className="ent-section-title"><div><span>27 GENRES</span><h2>Explore the library</h2></div><small>{filteredCategories.length} CATEGORIES</small></div><div className="ent-category-grid">{filteredCategories.map((name,index)=><article className="ent-category-card" key={name}><span className="ent-category-number">{String(index+1).padStart(2,'0')}</span><div className="ent-category-icon"><Gamepad2 size={19}/></div><strong>{name}</strong><small>Category · Library space</small><span className="ent-coming">MORE TITLES IN DEVELOPMENT</span></article>)}</div>{filteredCategories.length===0&&<p className="ent-empty">No categories match that search.</p>}{focusedGame&&<div className="ent-focused-footer"><button onClick={()=>setFocusedGame(null)}><ArrowLeft size={17}/> Return to Game Library</button><span>Scores and progress remain local to this device where supported.</span></div>}</div>}
           {!activeGame && section==='creator' && <><div className="ent-page-heading"><span>MAKE YOUR OWN EXPERIENCE</span><h1>Game Creator Studio</h1><p>Start a game concept, organise its genre and choose a 2D or 3D direction. Native scene editing and builds will run through Unity tooling.</p></div><div className="ent-creator-layout"><form className="ent-create-form" onSubmit={createProject}><div className="ent-form-title"><FolderPlus size={20}/><strong>New game project</strong></div><label>Project name<input required value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="e.g. Kingdoms of Iwo"/></label><label>Primary genre<select value={projectGenre} onChange={e=>setProjectGenre(e.target.value)}>{categories.map(item=><option key={item}>{item}</option>)}</select></label><div className="ent-format-choice"><button type="button" className={projectFormat==='2D'?'chosen':''} onClick={()=>setProjectFormat('2D')}>2D Project</button><button type="button" className={projectFormat==='3D'?'chosen':''} onClick={()=>setProjectFormat('3D')}>3D Project</button></div><button className="ent-primary" type="submit"><Plus size={16}/>Create project workspace</button><small>Projects are currently saved in this browser on this device.</small></form><div className="ent-creator-roadmap"><h3>Creator toolchain</h3>{['Game concept & design brief','World and level planning','Character and NPC design','Gameplay rules and progression','Visual scripting & C# planning','Audio, animation and effects','Testing, versioning and publishing'].map((item,index)=><div key={item}><span>{String(index+1).padStart(2,'0')}</span>{item}<small>PLANNED</small></div>)}<p>Unity integration is a separate implementation milestone. This workspace does not claim to edit Unity scenes or compile game builds yet.</p></div></div><div className="ent-section-title"><div><span>YOUR WORK</span><h2>Game projects</h2></div><small>{projects.length} PROJECTS</small></div>{projects.length===0?<p className="ent-empty">Your game projects will appear here after you create one.</p>:<div className="ent-project-grid">{projects.map(project=><article key={project.id} className="ent-project-card"><span>{project.format}</span><strong>{project.name}</strong><small>{project.genre} · Created {new Date(project.createdAt).toLocaleDateString()}</small><button onClick={()=>setMessage('Project details and Unity file synchronisation are part of the next Creator Studio milestone.')}>Open project</button></article>)}</div>}</>}
-          {(section==='music'||section==='video') && <><div className="ent-page-heading"><span>YOUR PERSONAL MEDIA LIBRARY</span><h1>{!activeGame && section==='music'?'Music Centre':'Video Centre'}</h1><p>{!activeGame && section==='music'?'Listen to your music and soundtracks while exploring supported gameplay experiences.':'Keep gameplay recordings, trailers, tutorials and entertainment videos together.'}</p></div><div className="ent-media-toolbar"><label className="ent-upload"><Upload size={16}/>Add {!activeGame && section==='music'?'music':'videos'}<input hidden type="file" accept={!activeGame && section==='music'?'audio/*':'video/*'} multiple onChange={event=>addMedia(event,section==='music'?'audio':'video')}/></label><span>Local playback · This browser session</span></div><div className="ent-media-layout"><div className="ent-media-list"><h3>{!activeGame && section==='music'?'Your tracks':'Your videos'}</h3>{(section==='music'?audioItems:videoItems).length===0?<div className="ent-empty">No {!activeGame && section==='music'?'music':'videos'} added yet. Use the button above to choose files from your device.</div>:(section==='music'?audioItems:videoItems).map(item=><div className={activeMedia?.id===item.id?'ent-media-row active':'ent-media-row'} key={item.id}><button className="ent-media-select" onClick={()=>setActiveMedia(item)}>{!activeGame && section==='music'?<Music2 size={17}/>:<Video size={17}/>}<span><strong>{item.name}</strong><small>{(item.size/1024/1024).toFixed(1)} MB</small></span></button><button className="ent-media-remove" onClick={()=>removeMedia(item.id)} aria-label="Remove media"><X size={15}/></button></div>)}</div><div className="ent-player-card">{activeMedia?.type===(section==='music'?'audio':'video')?<><div className="ent-player-art">{!activeGame && section==='music'?<AudioLines size={48}/>:<MonitorPlay size={48}/>}</div><strong>{activeMedia.name}</strong>{!activeGame && section==='music'?<audio ref={audioRef} key={activeMedia.id} src={activeMedia.url} controls autoPlay/>:<video ref={videoRef} key={activeMedia.id} src={activeMedia.url} controls playsInline/>}<small>Playback is local to this device. Background playback during a separate game depends on the game/browser audio behaviour.</small></>:<div className="ent-player-empty"><Volume2 size={35}/><strong>Select a {!activeGame && section==='music'?'track':'video'}</strong><span>Your player will appear here.</span></div>}</div></div></>}
+          {(section==='music'||section==='video') && <><div className="ent-page-heading"><span>YOUR PERSONAL MEDIA LIBRARY</span><h1>{!activeGame && section==='music'?'Music Centre':'Video Centre'}</h1><p>{!activeGame && section==='music'?'Listen to your music and soundtracks while exploring supported gameplay experiences.':'Keep personal videos, gameplay recordings, trailers, tutorials and entertainment clips together. Files are stored locally in this browser for return visits.'}</p></div><div className="ent-media-toolbar"><label className="ent-upload"><Upload size={16}/>Add {!activeGame && section==='music'?'music':'videos'}<input hidden type="file" accept={!activeGame && section==='music'?'audio/*':'video/*'} multiple onChange={event=>addMedia(event,section==='music'?'audio':'video')}/></label><span>Saved on this device · Local playback</span></div><div className="ent-media-layout"><div className="ent-media-list"><h3>{!activeGame && section==='music'?'Your tracks':'Your videos'}</h3>{mediaLoading?<div className="ent-empty">Restoring your saved media library…</div>:(section==='music'?audioItems:videoItems).length===0?<div className="ent-empty">No {!activeGame && section==='music'?'music':'videos'} added yet. Use the button above to choose files from your device.</div>:(section==='music'?audioItems:videoItems).map(item=><div className={activeMedia?.id===item.id?'ent-media-row active':'ent-media-row'} key={item.id}><button className="ent-media-select" onClick={()=>setActiveMedia(item)}>{!activeGame && section==='music'?<Music2 size={17}/>:<Video size={17}/>}<span><strong>{item.name}</strong><small>{(item.size/1024/1024).toFixed(1)} MB</small></span></button><button className="ent-media-remove" onClick={()=>removeMedia(item.id)} aria-label="Remove media"><X size={15}/></button></div>)}</div><div className="ent-player-card">{activeMedia?.type===(section==='music'?'audio':'video')?<><div className="ent-player-art">{!activeGame && section==='music'?<AudioLines size={48}/>:<MonitorPlay size={48}/>}</div><strong>{activeMedia.name}</strong>{!activeGame && section==='music'?<audio ref={audioRef} key={activeMedia.id} src={activeMedia.url} controls autoPlay/>:<video ref={videoRef} key={activeMedia.id} src={activeMedia.url} controls playsInline/>}<small>Playback is local to this device. Background playback during a separate game depends on the game/browser audio behaviour.</small></>:<div className="ent-player-empty"><Volume2 size={35}/><strong>Select a {!activeGame && section==='music'?'track':'video'}</strong><span>Your player will appear here.</span></div>}</div></div></>}
           {!activeGame && section==='cinema' && <CinemaCentre onOpenVideo={()=>openSection('video')}/>}
           {!activeGame && section==='lounge' && <GamingLounge games={playableGames} onLaunch={launchGame}/>}
           {!activeGame && section==='competition' && <div className="ent-competition">
