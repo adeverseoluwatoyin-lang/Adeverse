@@ -3,9 +3,9 @@ import { ArrowLeft, Volume2, VolumeX, MessageCircle, BookOpen, Pause, Play, Rota
 
 type Player = { name: string; colour: string; start: number; key: string; avatar: string }
 const players: Player[] = [
-  { name: 'Azure', colour: '#438cf5', start: 13, key: 'azure', avatar: '🧑🏽‍🚀' },
-  { name: 'You', colour: '#e94b55', start: 26, key: 'ruby', avatar: '🙂' },
-  { name: 'Gold', colour: '#e5b33f', start: 39, key: 'gold', avatar: '🦊' },
+  { name: 'Azure', colour: '#438cf5', start: 26, key: 'azure', avatar: '🧑🏽‍🚀' },
+  { name: 'You', colour: '#e94b55', start: 39, key: 'ruby', avatar: '🙂' },
+  { name: 'Gold', colour: '#e5b33f', start: 13, key: 'gold', avatar: '🦊' },
   { name: 'Emerald', colour: '#28b985', start: 0, key: 'emerald', avatar: '🧑🏽‍🎤' },
 ]
 const track: [number, number][] = [
@@ -18,16 +18,16 @@ const track: [number, number][] = [
 const safeSquares = [0,8,13,21,26,34,39,47]
 // Home-lane order follows each player's final approach square on the track.
 const homeLanes: [number, number][][] = [
-  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
   [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
   [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
   [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
 ]
 const bases: [number, number][][] = [
   [[1.65,10.65],[3.35,10.65],[1.65,12.35],[3.35,12.35]],
   [[10.65,10.65],[12.35,10.65],[10.65,12.35],[12.35,12.35]],
-  [[10.65,1.65],[12.35,1.65],[10.65,3.35],[12.35,3.35]],
   [[1.65,1.65],[3.35,1.65],[1.65,3.35],[3.35,3.35]],
+  [[10.65,1.65],[12.35,1.65],[10.65,3.35],[12.35,3.35]],
 ]
 function tokenPosition(player:number, progress:number, token:number) {
   let point: [number,number]
@@ -157,12 +157,12 @@ export default function LudoKingdom({ onBack, onSpeak }: { onBack:()=>void; onSp
       <div className="ludo-board-wrap">
         <svg className="ludo-board" viewBox="0 0 600 600" role="img" aria-label="Interactive four-colour Ludo board">
           <rect width="600" height="600" rx="20" fill="#f4f0e7"/>
-          <rect x="0" y="0" width="240" height="240" rx="18" fill="#25a875"/><rect x="360" y="0" width="240" height="240" rx="18" fill="#e8b43f"/><rect x="360" y="360" width="240" height="240" rx="18" fill="#e94b55"/><rect x="0" y="360" width="240" height="240" rx="18" fill="#438cf5"/>
-          {[[36,36],[396,36],[396,396],[36,396]].map(([x,y],i)=><g key={i}><rect x={x} y={y} width="168" height="168" rx="12" fill="#f9f5e9" stroke="#fff" strokeWidth="5"/><rect x={x+8} y={y+8} width="152" height="152" rx="9" fill="none" stroke={players[[3,2,1,0][i]].colour} strokeWidth="5" opacity=".45"/>{[[50,50],[118,50],[50,118],[118,118]].map(([dx,dy],j)=><g key={j}><circle cx={x+dx} cy={y+dy+4} r="23" fill="#34291f" opacity=".22"/><circle cx={x+dx} cy={y+dy} r="22" fill={players[[3,2,1,0][i]].colour} stroke="#fff" strokeWidth="5"/><circle cx={x+dx-6} cy={y+dy-7} r="6" fill="#fff" opacity=".35"/></g>)}</g>)}
+          <rect x="0" y="0" width="240" height="240" rx="18" fill="#e8b43f"/><rect x="360" y="0" width="240" height="240" rx="18" fill="#25a875"/><rect x="360" y="360" width="240" height="240" rx="18" fill="#e94b55"/><rect x="0" y="360" width="240" height="240" rx="18" fill="#438cf5"/>
+          {[[36,36],[396,36],[396,396],[36,396]].map(([x,y],i)=><g key={i}><rect x={x} y={y} width="168" height="168" rx="12" fill="#f9f5e9" stroke="#fff" strokeWidth="5"/><rect x={x+8} y={y+8} width="152" height="152" rx="9" fill="none" stroke={players[[2,3,1,0][i]].colour} strokeWidth="5" opacity=".45"/>{[[50,50],[118,50],[50,118],[118,118]].map(([dx,dy],j)=><g key={j}><circle cx={x+dx} cy={y+dy+4} r="23" fill="#34291f" opacity=".22"/><circle cx={x+dx} cy={y+dy} r="22" fill={players[[3,2,1,0][i]].colour} stroke="#fff" strokeWidth="5"/><circle cx={x+dx-6} cy={y+dy-7} r="6" fill="#fff" opacity=".35"/></g>)}</g>)}
           {track.map(([x,y],i)=><g key={i}><rect x={x*40} y={y*40} width="40" height="40" fill={safeSquares.includes(i)?'#e7e1d4':'#fff'} stroke="#d7d1c4" strokeWidth="2"/>{safeSquares.includes(i)&&<text x={x*40+20} y={y*40+27} textAnchor="middle" fontSize="19" fill="#8b826e">✦</text>}</g>)}
           {homeLanes.map((lane,i)=>lane.map(([x,y],j)=><rect key={i+'-'+j} x={x*40} y={y*40} width="40" height="40" fill={players[i].colour} opacity=".78" stroke="#fff" strokeWidth="2"/>))}
           <path d="M300 240 L360 300 L300 360 L240 300 Z" fill="#fff" stroke="#d7d1c4" strokeWidth="2"/>
-          <path d="M300 240 L360 300 L300 300 Z" fill={players[2].colour}/><path d="M360 300 L300 360 L300 300 Z" fill={players[1].colour}/><path d="M300 360 L240 300 L300 300 Z" fill={players[0].colour}/><path d="M240 300 L300 240 L300 300 Z" fill={players[3].colour}/>
+          <path d="M300 240 L360 300 L300 300 Z" fill={players[3].colour}/><path d="M360 300 L300 360 L300 300 Z" fill={players[1].colour}/><path d="M300 360 L240 300 L300 300 Z" fill={players[0].colour}/><path d="M240 300 L300 240 L300 300 Z" fill={players[2].colour}/>
           {tokens.map((row,player)=>row.map((progress,index)=>{const {cx,cy}=tokenPosition(player,progress,index);const active=player===turn&&die!==null&&possible.includes(index)&&(mode!=='cpu'||turn===1);return <g key={player+'-'+index} className={active?'ludo-token-ready':'ludo-token'} onClick={()=>chooseToken(index)} onKeyDown={event=>{if(active&&(event.key==='Enter'||event.key===' ')){event.preventDefault();chooseToken(index)}}} role="button" tabIndex={active?0:-1} aria-disabled={!active} aria-label={active?'Move '+players[player].name+' token '+(index+1)+' by '+die+' spaces':players[player].name+' token '+(index+1)}><circle className="ludo-token-hitarea" cx={cx} cy={cy} r="25"/><circle className="ludo-token-shadow" cx={cx} cy={cy+4} r="16"/><circle cx={cx} cy={cy} r="16" fill={players[player].colour} stroke="#fff" strokeWidth="4"/><circle cx={cx-4} cy={cy-4} r="4" fill="#fff" opacity=".72"/>{active&&<><circle cx={cx} cy={cy} r="22" fill="none" stroke={players[player].colour} strokeWidth="3"/><circle cx={cx} cy={cy} r="26" fill="none" stroke="#fff2b6" strokeWidth="2" strokeDasharray="3 4"/></>}</g>}))}
         </svg>
         <div className={'ludo-centre-dice '+(diceRolling?'rolling':'')} aria-label="Tap a die to roll" aria-live="polite">{(diceValues.length?diceValues:Array.from({length:diceMode==='double'?2:1},()=>0)).map((v,i)=><button type="button" key={i} className={'ludo-die-face '+(selectedDieIndex===i?'selected':'')+' '+(!remainingDice.length?'ready-to-roll':'')} onClick={()=>remainingDice.length?selectDie(i):roll()} disabled={paused||winner!==null||diceRolling||(mode==='cpu'&&turn!==1)} aria-label={remainingDice.length?'Select die showing '+v:'Tap to roll '+(diceMode==='double'?'both dice':'the die')}>{v||'⚄'}</button>)}</div>
