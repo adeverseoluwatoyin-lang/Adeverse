@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AudioWaveform, Download, FileAudio, Music2, Pause, Play, Scissors, Sparkles, Upload, WandSparkles } from 'lucide-react'
+import { AudioWaveform, Download, FileAudio, Pause, Play, Scissors, Sparkles, Upload, WandSparkles } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Props={mode:'editor'|'ai'}
