@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowLeft,Download,Mic,Pause,Play,Radio,RefreshCw,Trash2,Volume2} from 'lucide-react'
+import {ArrowLeft,Download,Mic,Pause,Play,RefreshCw,Trash2,Volume2} from 'lucide-react'
+import './recording-voice-studio.css'
 type Take={id:string,name:string,url:string,blob:Blob,duration:number,created:string}
 export default function RecordingVoiceStudio({onClose}:{onClose:()=>void}){
  const [devices,setDevices]=useState<MediaDeviceInfo[]>([]),[device,setDevice]=useState(''),[takes,setTakes]=useState<Take[]>([]),[recording,setRecording]=useState(false),[monitor,setMonitor]=useState(false),[status,setStatus]=useState('Connect a microphone and record your first take.'),[elapsed,setElapsed]=useState(0),[gain,setGain]=useState(1),[highpass,setHighpass]=useState(80),[compression,setCompression]=useState(3),[reverb,setReverb]=useState(0),[title,setTitle]=useState('My recording session')
