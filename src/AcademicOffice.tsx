@@ -26,16 +26,10 @@ const jan4TeamLetter: Letter = {
   subject: "MONDAY'S COMMENCEMENT – 200L COURSE REGISTRATION GUIDANCE",
   salutation: 'Dear Team,',
   body: [
-    'As we prepare to commence our first activity under the Academic Team calendar on Monday, 4th January 2027, I want to emphasise the importance of everyone’s participation.',
-    'We are beginning with research and brainstorming on 200L Course Registration Guidance. Monday is therefore not simply another date on our calendar; it marks the beginning of the work we have committed ourselves to undertake.',
-    'Our responsibility is to make informed decisions, develop useful resources and provide meaningful academic support to the students who are counting on us.',
-    'I will need everyone to be active, available and willing to contribute ideas. Let us research, ask questions, challenge assumptions, share useful information and collectively arrive at decisions that will benefit the students.',
-    'Nobody is expected to have all the answers. What matters is our willingness to work together, learn, investigate and establish reliable information.',
-    'Please let us avoid a situation where only one or two people make contributions while others remain passive. Every member has a role, and every meaningful contribution matters.',
-    'We all have individual responsibilities, but we must also recognise the commitment we accepted when we joined this team.',
-    'We are not gathering merely to discuss what should be done. We are gathering to determine how it should be done and begin doing it.',
-    'Let us make Monday productive. The students we intend to support deserve accurate information, genuine commitment and a team that takes its responsibility seriously.',
-    'I look forward to everyone’s active participation and constructive contributions.'
+    'Our first activity under the Academic Team calendar begins on Monday, 4th January 2027, with research and brainstorming for 200L Course Registration Guidance.',
+    'I encourage every member to participate actively, share ideas, ask questions and help verify reliable information. Our goal is to make informed decisions and develop useful guidance for the students counting on us.',
+    'Everyone has other responsibilities, but the commitment we accepted as a team also requires our attention. Let us communicate, contribute and share the work rather than leave the effort to a few members.',
+    'Let us make Monday productive and begin turning our plans into meaningful support for our students.'
   ].join('\\n\\n'),
   closing: 'Thank you for your commitment and cooperation.',
   signer: 'Abdul Rahman Shuaib',
