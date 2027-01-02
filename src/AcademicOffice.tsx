@@ -30,7 +30,7 @@ const jan4TeamLetter: Letter = {
     'I encourage every member to participate actively, share ideas, ask questions and help verify reliable information. Our goal is to make informed decisions and develop useful guidance for the students counting on us.',
     'Everyone has other responsibilities, but the commitment we accepted as a team also requires our attention. Let us communicate, contribute and share the work rather than leave the effort to a few members.',
     'Let us make Monday productive and begin turning our plans into meaningful support for our students.'
-  ].join('\\n\\n'),
+  ].join('\n\n'),
   closing: 'Thank you for your commitment and cooperation.',
   signer: 'Abdul Rahman Shuaib',
   designation: 'Director, Academic Team | U25 Microbiology'
@@ -94,10 +94,36 @@ function DocumentStudio({ onClose }: { onClose: () => void }) {
     const node=document.getElementById('academic-export-sheet')
     if(!node){setMessage('The document preview is not available.');return}
     try{
-      const fullHeight=Math.max(node.scrollHeight,node.getBoundingClientRect().height);const documentCanvas=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,windowWidth:node.scrollWidth,windowHeight:fullHeight,height:fullHeight,scrollX:0,scrollY:0})
-      const filename=tab==='letter'?'U25-Academic-Team-Letter-android-screen.png':'U25-Tutorial-Timetable-android-screen.png'
+      // Export a true A4 page, not the narrow mobile preview dimensions.
+      const pageWidth=794
+      const pageHeight=1123
+      const documentCanvas=await html2canvas(node,{
+        scale:2,
+        backgroundColor:'#ffffff',
+        useCORS:true,
+        allowTaint:false,
+        width:pageWidth,
+        height:pageHeight,
+        windowWidth:pageWidth,
+        windowHeight:pageHeight,
+        scrollX:0,
+        scrollY:0,
+        onclone:(clonedDocument)=>{
+          const page=clonedDocument.getElementById('academic-export-sheet')
+          if(page){
+            page.style.width=pageWidth+'px'
+            page.style.height=pageHeight+'px'
+            page.style.minHeight=pageHeight+'px'
+            page.style.maxHeight=pageHeight+'px'
+            page.style.boxSizing='border-box'
+            page.style.overflow='hidden'
+            page.style.margin='0'
+          }
+        }
+      })
+      const filename=tab==='letter'?'U25-Academic-Team-Letter-A4.png':'U25-Tutorial-Timetable-A4.png'
       await downloadSinglePng(documentCanvas,filename)
-      setMessage('PNG downloaded from the same live document layout used for the PDF preview.')
+      setMessage('A4 PNG downloaded in standard page proportions.')
     }catch(error){setMessage('PNG export failed: '+(error instanceof Error?error.message:'Unable to render the document.'))}
   }
   const addRow=()=>setRows(old=>[...old,{day:'New day',time:'Time',course:'Course',topic:'Topic',tutor:'Tutor',venue:'Venue'}])
